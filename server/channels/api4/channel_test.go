@@ -1015,6 +1015,8 @@ func TestUpdateChannel(t *testing.T) {
 	require.Equal(t, channel.Purpose, newChannel.Purpose, "Update failed for Purpose")
 
 	// Test GroupConstrained flag
+	_, linkErr := th.App.UpsertGroupSyncable(model.NewGroupChannel(th.CreateGroup(t).Id, channel.Id, false))
+	require.Nil(t, linkErr)
 	channel.GroupConstrained = new(true)
 	rchannel, resp, err := client.UpdateChannel(context.Background(), channel)
 	require.NoError(t, err)
@@ -1187,11 +1189,10 @@ func TestPatchChannelGroupConstrained(t *testing.T) {
 		// Test GroupConstrained flag
 		patch := &model.ChannelPatch{}
 		patch.GroupConstrained = new(true)
-		rchannel, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
-		require.NoError(t, err)
-		CheckOKStatus(t, resp)
+		_, resp, err := client.PatchChannel(context.Background(), th.BasicChannel.Id, patch)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
 
-		require.Equal(t, *rchannel.GroupConstrained, *patch.GroupConstrained, "GroupConstrained flags do not match")
 		patch.GroupConstrained = nil
 
 		_, resp, err = client.PatchChannel(context.Background(), "junk", patch)
@@ -1386,6 +1387,475 @@ func TestPatchChannelGroupConstrained(t *testing.T) {
 			}
 		}
 	})
+}
+
+func TestChannelGroupConstrainedMember(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// Developer mode returns DetailedError, which names the permission that was denied.
+	th.App.UpdateConfig(func(cfg *model.Config) { *cfg.ServiceSettings.EnableDeveloper = true })
+
+	memberUser := th.CreateUser(t)
+	require.False(t, memberUser.IsGuest())
+	require.False(t, memberUser.IsSystemAdmin())
+	th.LinkUserToTeam(t, memberUser, th.BasicTeam)
+
+	memberClient := th.CreateClient()
+	_, _, err := memberClient.Login(context.Background(), memberUser.Email, memberUser.Password)
+	require.NoError(t, err)
+
+	teamAdminClient := th.CreateClient()
+	_, _, err = teamAdminClient.Login(context.Background(), th.TeamAdminUser.Email, th.TeamAdminUser.Password)
+	require.NoError(t, err)
+
+	const (
+		callPatch  = "patch"
+		callUpdate = "update"
+	)
+
+	const noGroupsErrorID = "api.channel.patch_update_channel.group_constrained_no_groups.app_error"
+
+	testCases := []struct {
+		name                string
+		channelType         model.ChannelType
+		call                string
+		asSystemAdmin       bool
+		asChannelAdmin      bool
+		asTeamAdmin         bool
+		archived            bool
+		linkGroup           bool
+		presetConstrained   bool
+		groupConstrained    *bool
+		displayNameOnly     bool
+		expectStatus        int
+		expectErrorID       string
+		expectPermission    *model.Permission
+		expectMemberRemoved bool
+	}{
+		{
+			name:             "open channel patch true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "open channel patch false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "private channel patch true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callPatch,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "private channel patch false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callPatch,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "open channel update true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "open channel update false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "private channel update true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:              "private channel update false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManageChannelRoles,
+		},
+		{
+			name:            "open channel patch display name",
+			channelType:     model.ChannelTypeOpen,
+			call:            callPatch,
+			displayNameOnly: true,
+		},
+		{
+			name:            "open channel update display name",
+			channelType:     model.ChannelTypeOpen,
+			call:            callUpdate,
+			displayNameOnly: true,
+		},
+		{
+			name:             "system admin update open channel true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "system admin update open channel false",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			asSystemAdmin:     true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "system admin update private channel true",
+			channelType:      model.ChannelTypePrivate,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "system admin update private channel false",
+			channelType:       model.ChannelTypePrivate,
+			call:              callUpdate,
+			asSystemAdmin:     true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "open channel patch unchanged false",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			groupConstrained: new(false),
+		},
+		{
+			name:             "open channel update unchanged false",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(false),
+		},
+		{
+			name:             "open channel update unchanged false with display name",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			groupConstrained: new(false),
+			displayNameOnly:  true,
+		},
+		{
+			name:              "open channel update unchanged true with display name",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			presetConstrained: true,
+			groupConstrained:  new(true),
+			displayNameOnly:   true,
+		},
+		{
+			name:             "direct channel update true",
+			channelType:      model.ChannelTypeDirect,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "group channel update true",
+			channelType:      model.ChannelTypeGroup,
+			call:             callUpdate,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "archived open channel patch true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			archived:         true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusForbidden,
+			expectPermission: model.PermissionManageChannelRoles,
+		},
+		{
+			name:             "archived open channel update true",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			archived:         true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    "api.channel.update_channel.deleted.app_error",
+		},
+		{
+			name:                "open channel patch true by channel admin",
+			channelType:         model.ChannelTypeOpen,
+			call:                callPatch,
+			asChannelAdmin:      true,
+			linkGroup:           true,
+			groupConstrained:    new(true),
+			expectMemberRemoved: true,
+		},
+		{
+			name:              "open channel patch false by channel admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			asChannelAdmin:    true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:             "open channel update true by channel admin",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asChannelAdmin:   true,
+			linkGroup:        true,
+			groupConstrained: new(true),
+		},
+		{
+			name:              "open channel update false by channel admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callUpdate,
+			asChannelAdmin:    true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+		},
+		{
+			name:              "open channel patch false by team admin",
+			channelType:       model.ChannelTypeOpen,
+			call:              callPatch,
+			asTeamAdmin:       true,
+			presetConstrained: true,
+			groupConstrained:  new(false),
+			expectStatus:      http.StatusForbidden,
+			expectPermission:  model.PermissionManagePublicChannelProperties,
+		},
+		{
+			name:             "channel admin patch true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			asChannelAdmin:   true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+		{
+			name:             "system admin patch true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callPatch,
+			asSystemAdmin:    true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+		{
+			name:             "system admin update true without linked groups",
+			channelType:      model.ChannelTypeOpen,
+			call:             callUpdate,
+			asSystemAdmin:    true,
+			groupConstrained: new(true),
+			expectStatus:     http.StatusBadRequest,
+			expectErrorID:    noGroupsErrorID,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var channel *model.Channel
+			switch tc.channelType {
+			case model.ChannelTypePrivate:
+				channel = th.CreatePrivateChannel(t)
+			case model.ChannelTypeDirect:
+				other := th.CreateUser(t)
+				var createErr error
+				channel, _, createErr = memberClient.CreateDirectChannel(context.Background(), memberUser.Id, other.Id)
+				require.NoError(t, createErr)
+			case model.ChannelTypeGroup:
+				other1 := th.CreateUser(t)
+				other2 := th.CreateUser(t)
+				var createErr error
+				channel, _, createErr = memberClient.CreateGroupChannel(context.Background(), []string{memberUser.Id, other1.Id, other2.Id})
+				require.NoError(t, createErr)
+			default:
+				channel = th.CreatePublicChannel(t)
+			}
+
+			if tc.channelType != model.ChannelTypeDirect && tc.channelType != model.ChannelTypeGroup {
+				added := th.AddUserToChannel(t, memberUser, channel)
+				require.Equal(t, channel.Id, added.ChannelId)
+				require.Equal(t, memberUser.Id, added.UserId)
+				require.False(t, added.SchemeAdmin)
+				require.False(t, added.SchemeGuest)
+				require.True(t, added.SchemeUser)
+			}
+
+			if tc.linkGroup || tc.presetConstrained {
+				// The group holds the channel admin but not memberUser, so enabling the
+				// constraint through PATCH removes only memberUser.
+				group := th.CreateGroup(t)
+				_, appErr := th.App.UpsertGroupMember(group.Id, th.BasicUser.Id)
+				require.Nil(t, appErr)
+				_, appErr = th.App.UpsertGroupSyncable(model.NewGroupChannel(group.Id, channel.Id, false))
+				require.Nil(t, appErr)
+			}
+
+			if tc.presetConstrained {
+				current, resp, getErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+				require.NoError(t, getErr)
+				CheckOKStatus(t, resp)
+
+				body := current.DeepCopy()
+				body.GroupConstrained = new(true)
+				updated, resp, updateErr := th.SystemAdminClient.UpdateChannel(context.Background(), body)
+				require.NoError(t, updateErr)
+				CheckOKStatus(t, resp)
+				require.NotNil(t, updated.GroupConstrained)
+				require.True(t, *updated.GroupConstrained)
+			}
+
+			membership, resp, getErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+			require.NoError(t, getErr)
+			CheckOKStatus(t, resp)
+			require.Equal(t, memberUser.Id, membership.UserId)
+			require.False(t, membership.SchemeAdmin)
+			require.False(t, membership.SchemeGuest)
+			require.True(t, membership.SchemeUser)
+			require.False(t, memberUser.IsGuest())
+
+			if tc.archived {
+				deleteResp, deleteErr := th.SystemAdminClient.DeleteChannel(context.Background(), channel.Id)
+				require.NoError(t, deleteErr)
+				CheckOKStatus(t, deleteResp)
+			}
+
+			before, resp, getErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+			require.NoError(t, getErr)
+			CheckOKStatus(t, resp)
+
+			client := memberClient
+			switch {
+			case tc.asSystemAdmin:
+				client = th.SystemAdminClient
+			case tc.asTeamAdmin:
+				client = teamAdminClient
+			case tc.asChannelAdmin:
+				client = th.Client
+				adminMember, adminResp, adminErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser.Id, "")
+				require.NoError(t, adminErr)
+				CheckOKStatus(t, adminResp)
+				require.Equal(t, th.BasicUser.Id, adminMember.UserId)
+				require.True(t, adminMember.SchemeAdmin)
+				require.False(t, adminMember.SchemeGuest)
+			}
+
+			displayName := ""
+			if tc.displayNameOnly {
+				displayName = "Name " + model.NewId()
+			}
+
+			var updated *model.Channel
+			var callResp *model.Response
+			var callErr error
+			switch tc.call {
+			case callPatch:
+				patch := &model.ChannelPatch{}
+				if tc.displayNameOnly {
+					patch.DisplayName = &displayName
+				}
+				if tc.groupConstrained != nil {
+					patch.GroupConstrained = tc.groupConstrained
+				}
+				updated, callResp, callErr = client.PatchChannel(context.Background(), channel.Id, patch)
+			case callUpdate:
+				body := before.DeepCopy()
+				if tc.displayNameOnly {
+					body.DisplayName = displayName
+				}
+				if tc.groupConstrained != nil {
+					body.GroupConstrained = tc.groupConstrained
+				}
+				updated, callResp, callErr = client.UpdateChannel(context.Background(), body)
+			default:
+				require.FailNow(t, "unknown call "+tc.call)
+			}
+
+			if tc.expectStatus != 0 && tc.expectStatus != http.StatusOK {
+				// The call is rejected and the stored group_constrained value is unchanged.
+				require.Error(t, callErr)
+				checkHTTPStatus(t, callResp, tc.expectStatus)
+				if tc.expectErrorID != "" {
+					CheckErrorID(t, callErr, tc.expectErrorID)
+				}
+				if tc.expectPermission != nil {
+					CheckErrorID(t, callErr, "api.context.permissions.app_error")
+					var appErr *model.AppError
+					require.ErrorAs(t, callErr, &appErr)
+					assert.Contains(t, appErr.DetailedError, "permission="+tc.expectPermission.Id)
+				}
+
+				stored, storedResp, storedErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+				require.NoError(t, storedErr)
+				CheckOKStatus(t, storedResp)
+				assert.Equal(t, before.GroupConstrained, stored.GroupConstrained)
+
+				stillMember, memberResp, memberErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+				require.NoError(t, memberErr)
+				CheckOKStatus(t, memberResp)
+				assert.Equal(t, memberUser.Id, stillMember.UserId)
+				return
+			}
+
+			// The call returns OK. A display name change is stored, and a submitted group_constrained value is stored.
+			require.NoError(t, callErr)
+			CheckOKStatus(t, callResp)
+
+			stored, storedResp, storedErr := th.SystemAdminClient.GetChannel(context.Background(), channel.Id)
+			require.NoError(t, storedErr)
+			CheckOKStatus(t, storedResp)
+
+			if tc.displayNameOnly {
+				assert.Equal(t, displayName, updated.DisplayName)
+				assert.Equal(t, displayName, stored.DisplayName)
+			}
+			if tc.groupConstrained != nil {
+				require.NotNil(t, updated.GroupConstrained)
+				assert.Equal(t, *tc.groupConstrained, *updated.GroupConstrained)
+				require.NotNil(t, stored.GroupConstrained)
+				assert.Equal(t, *tc.groupConstrained, *stored.GroupConstrained)
+			}
+
+			if tc.expectMemberRemoved {
+				require.Eventually(t, func() bool {
+					_, removedResp, removedErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, memberUser.Id, "")
+					return removedErr != nil && removedResp.StatusCode == http.StatusNotFound
+				}, 5*time.Second, 100*time.Millisecond, "member outside the linked group was not removed")
+
+				admin, adminResp, adminErr := th.SystemAdminClient.GetChannelMember(context.Background(), channel.Id, th.BasicUser.Id, "")
+				require.NoError(t, adminErr)
+				CheckOKStatus(t, adminResp)
+				assert.Equal(t, th.BasicUser.Id, admin.UserId)
+			}
+		})
+	}
 }
 
 func TestPatchChannel(t *testing.T) {
