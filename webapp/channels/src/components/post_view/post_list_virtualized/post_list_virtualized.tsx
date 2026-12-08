@@ -386,13 +386,13 @@ export default class PostList extends React.PureComponent<Props, State> {
         scrollUpdateWasRequested,
         clientHeight,
         scrollHeight}:
-    {
-        scrollDirection: string;
-        scrollOffset: number;
-        scrollUpdateWasRequested: boolean;
-        clientHeight: number;
-        scrollHeight: number;
-    }) => {
+        {
+            scrollDirection: string;
+            scrollOffset: number;
+            scrollUpdateWasRequested: boolean;
+            clientHeight: number;
+            scrollHeight: number;
+        }) => {
         if (scrollHeight <= 0) {
             return;
         }
