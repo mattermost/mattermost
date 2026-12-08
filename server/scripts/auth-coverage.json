@@ -1,0 +1,43 @@
+{
+  "modules": {
+    "github.com/mattermost/mattermost/server/v8": "server",
+    "github.com/mattermost/mattermost/server/public": "server/public"
+  },
+  "new_packages": [
+    "server/platform/services/authprovider",
+    "server/platform/services/authprovider/providertest",
+    "server/channels/app/signin",
+    "server/channels/app/authpolicy",
+    "server/channels/app/sessionpolicy"
+  ],
+  "new_package_min": 95,
+  "legacy_files": [
+    "server/channels/app/login.go",
+    "server/channels/app/authentication.go",
+    "server/channels/app/desktop_login.go",
+    "server/channels/app/session.go",
+    "server/channels/web/oauth.go",
+    "server/channels/web/saml.go",
+    "server/channels/web/magic_link.go"
+  ],
+  "legacy_file_min": 90,
+  "patch_paths": [
+    "server/platform/services/authprovider",
+    "server/channels/app/signin",
+    "server/channels/app/authpolicy",
+    "server/channels/app/sessionpolicy",
+    "server/channels/app/login.go",
+    "server/channels/app/authentication.go",
+    "server/channels/app/desktop_login.go",
+    "server/channels/app/session.go",
+    "server/channels/app/oauth.go",
+    "server/channels/app/session_attributes.go",
+    "server/channels/web/oauth.go",
+    "server/channels/web/saml.go",
+    "server/channels/web/magic_link.go",
+    "server/channels/api4/user.go",
+    "server/channels/store/sqlstore/sign_in_event_store.go",
+    "server/public/model/sign_in.go"
+  ],
+  "patch_min": 95
+}

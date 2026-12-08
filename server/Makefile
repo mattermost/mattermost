@@ -516,6 +516,10 @@ check-go-fix: setup-go-work ## Check if go fix would modify any files.
 .PHONY: check-style
 check-style: plugin-checker vet golangci-lint check-go-fix ## Runs style/lint checks
 
+.PHONY: check-auth-coverage
+check-auth-coverage: ## Check authentication coverage gates; set AUTH_COVERAGE_PROFILES and AUTH_COVERAGE_BASE as needed.
+	./scripts/check-auth-coverage.sh
+
 .PHONY: gotestsum
 gotestsum:
 	$(GO) install gotest.tools/gotestsum@v1.13.0

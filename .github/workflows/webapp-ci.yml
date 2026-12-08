@@ -300,6 +300,8 @@ jobs:
           npx nyc merge coverage .nyc_output/merged-coverage.json
           npx nyc report --reporter=text-summary --reporter=lcov --temp-dir .nyc_output --report-dir coverage/merged
           echo "Coverage merged successfully"
+      - name: ci/check-auth-coverage
+        run: node scripts/check_auth_coverage.mjs .nyc_output/merged-coverage.json 90
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@671740ac38dd9b0130fbe1cec585b89eea48d3de # v5.5.2
         with:
