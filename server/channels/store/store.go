@@ -227,6 +227,9 @@ type ChannelStore interface {
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
+	// UpdatePrivacy writes only the channel's Type and Discoverable flag. Unlike
+	// Update, it also accepts an archived channel.
+	UpdatePrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error
