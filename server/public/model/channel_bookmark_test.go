@@ -4,6 +4,7 @@
 package model
 
 import (
+	"net/http"
 	"strings"
 	"testing"
 
@@ -703,5 +704,38 @@ func TestChannelBookmarkIsValidTargetID(t *testing.T) {
 		err := b.IsValid()
 		require.NotNil(t, err)
 		require.Equal(t, "model.channel_bookmark.is_valid.target_id.app_error", err.Id)
+	})
+}
+
+func TestChannelBookmarkIsValidDisplayName(t *testing.T) {
+	newLinkBookmark := func(displayName string) *ChannelBookmark {
+		return &ChannelBookmark{
+			Id:          NewId(),
+			CreateAt:    GetMillis(),
+			UpdateAt:    GetMillis(),
+			ChannelId:   NewId(),
+			OwnerId:     NewId(),
+			DisplayName: displayName,
+			LinkUrl:     "https://mattermost.com",
+			Type:        ChannelBookmarkLink,
+		}
+	}
+
+	t.Run("empty display name is reported as missing", func(t *testing.T) {
+		err := newLinkBookmark("").IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.channel_bookmark.is_valid.display_name.app_error", err.Id)
+		require.Equal(t, http.StatusBadRequest, err.StatusCode)
+	})
+
+	t.Run("display name at the limit counted in runes is valid", func(t *testing.T) {
+		require.Nil(t, newLinkBookmark(strings.Repeat("a", DisplayNameMaxRunes-1)+"😀").IsValid())
+	})
+
+	t.Run("display name over the limit is reported as too long", func(t *testing.T) {
+		err := newLinkBookmark(strings.Repeat("a", DisplayNameMaxRunes) + "😀").IsValid()
+		require.NotNil(t, err)
+		require.Equal(t, "model.channel_bookmark.is_valid.display_name.too_long.app_error", err.Id)
+		require.Equal(t, http.StatusBadRequest, err.StatusCode)
 	})
 }

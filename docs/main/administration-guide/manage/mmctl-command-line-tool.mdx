@@ -3793,7 +3793,7 @@ mmctl health check --packet mm_support_packet.zip
 -h, --help               help for check
 --include-muted          Include muted findings
 --include-resolved       Include resolved findings
---packet string          Path to a Support Packet zip to evaluate without a server
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
 
 **Options inherited from parent commands**
@@ -3836,7 +3836,7 @@ mmctl health export md --packet mm_support_packet.zip
 ``` sh
 -h, --help               help for export
 -o, --output string      File to write the report to, instead of stdout
---packet string          Path to a Support Packet zip to evaluate without a server
+--packet string          Path to a Support Packet zip, or the directory it was unzipped to, to evaluate without a server
 ```
 
 **Options inherited from parent commands**

@@ -4,6 +4,16 @@ Explicitly import subdirectory instruction files that must always be in context:
 @server/AGENTS.md
 @e2e-tests/playwright/AGENTS.md
 
+## Translations
+
+Never edit a non-English catalog (`server/i18n/*.json` or
+`webapp/channels/src/i18n/*.json` other than `en.json`) unless you are doing a
+translation run on a `translations/*` branch. No exceptions: not to remove keys
+`en.json` dropped, not to fix a translation your English change broke, not for
+a native speaker's correction. A feature or bug fix changes only `en.json`; the
+next translation run prunes, retranslates and repairs the rest. CI fails any
+other branch that changes a locale catalog. See `i18n/README.md`.
+
 ## Pull Requests
 
 When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:

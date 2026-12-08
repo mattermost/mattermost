@@ -85,7 +85,7 @@ func TestWorkersWatcherSkipsPolling(t *testing.T) {
 	}{
 		"while the feature flag is off": {flag: false, license: enterpriseLicense()},
 		"without a license":             {flag: true, license: nil},
-		"below Professional":            {flag: true, license: model.NewTestLicenseSKU(model.LicenseShortSkuE20)},
+		"below Professional":            {flag: true, license: model.NewTestLicense()},
 	} {
 		t.Run(name, func(t *testing.T) {
 			cfg := &model.Config{}
