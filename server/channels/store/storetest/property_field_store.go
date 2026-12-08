@@ -6377,6 +6377,27 @@ func testSearchGlobalAttributeListing(t *testing.T, rctx request.CTX, ss store.S
 		names := f.search(rctx)
 		require.Equal(t, []string{"zzz_name_first_alphabetically", "apple", "banana", "Cherry", "dragonfruit"}, names)
 
+		t.Run("numeric sort_order leads and unset rows stay alphabetical after it", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			ordered.template("mango")
+			first := ordered.template("zebra", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 0}))
+			second := ordered.template("apple", withAttrs(map[string]any{model.PropertyFieldAttrSortOrder: 1}))
+
+			require.Equal(t, []string{first.Name, second.Name, "mango"}, ordered.search(rctx))
+		})
+
+		t.Run("SetGlobalAttributeSortOrders persists the given order", func(t *testing.T) {
+			ordered := newListingFixture(t, ss)
+			alpha := ordered.template("alpha")
+			bravo := ordered.template("bravo")
+			require.NoError(t, ss.PropertyField().SetGlobalAttributeSortOrders(ordered.groupID, []string{bravo.ID, alpha.ID}))
+			require.Equal(t, []string{bravo.Name, alpha.Name}, ordered.search(rctx))
+
+			saved, err := ss.PropertyField().Get(rctx, ordered.groupID, alpha.ID)
+			require.NoError(t, err)
+			require.EqualValues(t, 1, saved.Attrs[model.PropertyFieldAttrSortOrder])
+		})
+
 		t.Run("breaks ties on the id", func(t *testing.T) {
 			tied := newListingFixture(t, ss)
 			ids := []string{

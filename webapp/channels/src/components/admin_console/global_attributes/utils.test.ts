@@ -1,6 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {GlobalAttributeListing} from '@mattermost/types/global_attributes';
 import type {PropertyField} from '@mattermost/types/properties';
 
 import {GeneralTypes} from 'mattermost-redux/action_types';
@@ -34,6 +35,27 @@ describe('global_attributes/utils', () => {
     describe('createAttributeField', () => {
         beforeEach(() => {
             jest.restoreAllMocks();
+            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({rows: []});
+        });
+
+        it('appends sort_order when the listing already has one', async () => {
+            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({
+                rows: [{
+                    field: {attrs: {sort_order: 2}},
+                    applies_to: [],
+                    owners: [],
+                    source_kind: 'managed',
+                    sync_sources: [],
+                    is_classification: false,
+                }],
+            } as GlobalAttributeListing);
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
+
+            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
+
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
+                attrs: expect.objectContaining({sort_order: 3}),
+            }));
         });
 
         it('calls Client4.createPropertyField with the expected bare-text template shape', async () => {

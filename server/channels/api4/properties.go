@@ -49,6 +49,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(getPropertyFields)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldsSearch.Handle("", api.APISessionRequired(searchPropertyFields)).Methods(http.MethodPost)
 		api.BaseRoutes.GlobalAttributesSearch.Handle("", api.APISessionRequired(searchGlobalAttributeListing)).Methods(http.MethodPost)
+		api.BaseRoutes.GlobalAttributesOrder.Handle("", api.APISessionRequired(reorderGlobalAttributes)).Methods(http.MethodPut)
 		api.BaseRoutes.PropertyValues.Handle("", api.APISessionRequired(getPropertyValues)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertySystemValues.Handle("", api.APISessionRequired(getSystemPropertyValues)).Methods(http.MethodGet)
 

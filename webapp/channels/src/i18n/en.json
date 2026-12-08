@@ -6955,6 +6955,10 @@
     "defaultMessage": "There was an error while loading attributes.",
     "description": "Error message displayed in place of the attributes table when fetching the attribute list fails."
   },
+  "admin.global_attributes.table.reorder_error": {
+    "defaultMessage": "There was an error while reordering attributes.",
+    "description": "Error banner on the Attribute Management listing when saving a new row order fails."
+  },
   "admin.global_attributes.table.options": {
     "defaultMessage": "Options",
     "description": "Column header in the attributes table for the attribute's preset option values. Noun, plural."

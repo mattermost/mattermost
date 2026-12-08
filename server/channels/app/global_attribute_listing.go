@@ -58,3 +58,58 @@ func (a *App) SearchGlobalAttributeListing(rctx request.CTX, search model.Global
 	}
 	return listing, nil
 }
+
+// ReorderGlobalAttributes saves the unfiltered Attribute Management listing
+// order. order must be a permutation of the rows a system admin would see
+// from an empty search. sort_order is written on every one of those fields,
+// including plugin-owned rows the per-field patch API would refuse.
+func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.GlobalAttributeListing, *model.AppError) {
+	if !model.MinimumEnterpriseLicense(a.License()) {
+		return nil, mapPropertyServiceError("ReorderGlobalAttributes", properties.ErrLicenseRequired)
+	}
+
+	current, appErr := a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+	if appErr != nil {
+		return nil, appErr
+	}
+	if !listingOrderIsPermutation(current, order) {
+		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.invalid_order.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	group, err := a.Srv().propertyService.Group(model.AccessControlPropertyGroupName)
+	if err != nil {
+		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_group.get.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	if err := a.Srv().Store().PropertyField().SetGlobalAttributeSortOrders(group.ID, order); err != nil {
+		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+	}
+
+	return a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+}
+
+// listingOrderIsPermutation reports whether order contains each listing row's
+// field id exactly once.
+func listingOrderIsPermutation(listing *model.GlobalAttributeListing, order []string) bool {
+	if listing == nil || len(order) != len(listing.Rows) {
+		return false
+	}
+	ids := make(map[string]struct{}, len(listing.Rows))
+	for _, row := range listing.Rows {
+		if row == nil || row.Field == nil {
+			return false
+		}
+		ids[row.Field.ID] = struct{}{}
+	}
+	seen := make(map[string]struct{}, len(order))
+	for _, id := range order {
+		if _, ok := ids[id]; !ok {
+			return false
+		}
+		if _, dup := seen[id]; dup {
+			return false
+		}
+		seen[id] = struct{}{}
+	}
+	return len(seen) == len(ids)
+}

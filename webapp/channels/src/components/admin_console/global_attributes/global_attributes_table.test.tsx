@@ -242,6 +242,46 @@ describe('GlobalAttributesTable', () => {
         expect(names).toEqual(['zeta_field', 'alpha_field']);
     });
 
+    it('saves a keyboard reorder of the unfiltered listing', async () => {
+        mockListing([
+            makeField({id: 'f1', name: 'first'}),
+            makeField({id: 'f2', name: 'second'}),
+        ]);
+        const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue(makeListing([]));
+
+        renderWithContext(<GlobalAttributesTable/>, getBaseState());
+        await screen.findByText('first');
+
+        const handles = screen.getAllByRole('button', {name: /reorder row/i});
+        handles[0].focus();
+        await userEvent.keyboard('{ArrowDown}');
+
+        await waitFor(() => {
+            expect(reorder).toHaveBeenCalledWith(['f2', 'f1']);
+        });
+        const names = screen.getAllByTestId('global-attribute-name').map((cell) => cell.textContent);
+        expect(names).toEqual(['second', 'first']);
+    });
+
+    it('hides reorder handles while a search is active', async () => {
+        mockListing([makeField({id: 'f1', name: 'first'})]);
+        renderWithContext(<GlobalAttributesTable searchQuery='first'/>, getBaseState());
+        await screen.findByText('first');
+        expect(screen.queryByRole('button', {name: /reorder row/i})).not.toBeInTheDocument();
+    });
+
+    it('shows a disabled handle for classification and plugin-owned rows', async () => {
+        mockListing([
+            makeRow(makeClassificationField({id: 'class'})),
+            makeRow(makeField({id: 'plug', name: 'plugin_attr'}), {source_kind: 'plugin'}),
+            makeField({id: 'managed', name: 'managed_attr'}),
+        ]);
+        const {container} = renderWithContext(<GlobalAttributesTable/>, getReachableState());
+        await screen.findByText('managed_attr');
+        expect(screen.getAllByRole('button', {name: /reorder row/i})).toHaveLength(1);
+        expect(container.querySelectorAll('.dragHandle--disabled')).toHaveLength(2);
+    });
+
     describe('Non-template fields', () => {
         it('lists an unlinked field from each resource scope alongside templates, applying to its own resource', async () => {
             mockListing([

@@ -12020,6 +12020,27 @@ func (s *RetryLayerPropertyFieldStore) SearchPropertyFields(rctx request.CTX, op
 
 }
 
+func (s *RetryLayerPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string) error {
+
+	tries := 0
+	for {
+		err := s.PropertyFieldStore.SetGlobalAttributeSortOrders(groupID, orderedIDs)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerPropertyFieldStore) Update(groupID string, fields []*model.PropertyField, expectedUpdateAts map[string]int64) ([]*model.PropertyField, error) {
 
 	tries := 0

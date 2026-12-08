@@ -162,7 +162,17 @@ func (s *SqlPropertyFieldStore) SearchGlobalAttributeListing(rctx request.CTX, o
 	db := s.DBXFromContext(rctx.Context())
 	builder := s.tableSelectQuery.
 		Where(listingWhere(opts)).
-		OrderByClause("LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC", model.PropertyFieldAttrDisplayName)
+		// Numeric attrs.sort_order leads. Rows without one (nothing has been
+		// reordered yet, or a field created before custom order existed) keep
+		// today's display-name order among themselves, after every numbered row.
+		// Squirrel treats every '?' as a placeholder, including one inside a
+		// string, so the number pattern is written without one.
+		OrderByClause(
+			"CASE WHEN (Attrs->>?::text) ~ '^(-|)[0-9]+([.][0-9]+){0,1}$' THEN CAST(Attrs->>?::text AS double precision) ELSE NULL END ASC NULLS LAST, LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC",
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrDisplayName,
+		)
 
 	fields := []*model.PropertyField{}
 	if err := db.SelectBuilder(&fields, builder); err != nil {
@@ -226,4 +236,47 @@ func (s *SqlPropertyFieldStore) GetLiveUserFieldsByNames(groupID string, names [
 		return nil, errors.Wrap(err, "property_field_get_live_user_fields_by_names_hydrate_options")
 	}
 	return fields, nil
+}
+
+// SetGlobalAttributeSortOrders persists listing order as attrs.sort_order.
+// See PropertyFieldStore.SetGlobalAttributeSortOrders.
+func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, orderedIDs []string) (err error) {
+	if len(orderedIDs) == 0 {
+		return nil
+	}
+
+	transaction, err := s.GetMaster().Begin()
+	if err != nil {
+		return errors.Wrap(err, "property_field_set_global_attribute_sort_orders_begin")
+	}
+	defer finalizeTransactionX(transaction, &err)
+
+	now := model.GetMillis()
+	for i, id := range orderedIDs {
+		builder := s.getQueryBuilder().
+			Update("PropertyFields").
+			// Attrs can be SQL NULL or a JSON scalar. jsonb_set only accepts an object.
+			Set("Attrs", sq.Expr("jsonb_set(CASE WHEN jsonb_typeof(Attrs) = 'object' THEN Attrs ELSE '{}'::jsonb END, '{sort_order}', to_jsonb(?::numeric), true)", i)).
+			Set("UpdateAt", sq.Expr("GREATEST(?::bigint, UpdateAt + 1)", now)).
+			Where(sq.Eq{"GroupID": groupID, "id": id, "DeleteAt": 0})
+		result, execErr := transaction.ExecBuilder(builder)
+		if execErr != nil {
+			err = errors.Wrap(execErr, "property_field_set_global_attribute_sort_orders_update")
+			return err
+		}
+		affected, affErr := result.RowsAffected()
+		if affErr != nil {
+			err = errors.Wrap(affErr, "property_field_set_global_attribute_sort_orders_rows")
+			return err
+		}
+		if affected != 1 {
+			err = errors.Errorf("property_field_set_global_attribute_sort_orders: field %s was not updated", id)
+			return err
+		}
+	}
+
+	if err = transaction.Commit(); err != nil {
+		return errors.Wrap(err, "property_field_set_global_attribute_sort_orders_commit")
+	}
+	return nil
 }

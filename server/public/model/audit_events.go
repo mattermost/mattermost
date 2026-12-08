@@ -166,7 +166,8 @@ const (
 	AuditEventGetPropertyFields   = "getPropertyFields"   // list property fields
 	AuditEventPatchPropertyField  = "patchPropertyField"  // update property field
 
-	AuditEventSearchGlobalAttributeListing = "searchGlobalAttributeListing" // search the Global Attributes listing
+	AuditEventSearchGlobalAttributeListing  = "searchGlobalAttributeListing"  // search the Global Attributes listing
+	AuditEventReorderGlobalAttributeListing = "reorderGlobalAttributeListing" // reorder the Global Attributes listing
 )
 
 // Property Field Options

@@ -242,7 +242,7 @@ export function findNameConflicts(name: string, fields: PropertyField[], templat
 // positional args), keyed by source so its same-typed strings can't be swapped
 // with each other or with displayName/name, and every existing call site keeps
 // compiling unchanged.
-export function createAttributeField(
+export async function createAttributeField(
     displayName: string,
     name: string,
     typeId: AttributeTypeId,
@@ -252,6 +252,7 @@ export function createAttributeField(
     const fieldType = toServerFieldType(typeId);
     const valueType = toValueType(typeId);
     const optionsAttr = buildOptionsAttr(fieldType, options);
+    const sortOrder = await nextListingSortOrder();
     return Client4.createPropertyField(GLOBAL_ATTRIBUTES_GROUP_NAME, GLOBAL_ATTRIBUTES_OBJECT_TYPE, {
         name,
         type: fieldType as PropertyField['type'],
@@ -261,9 +262,29 @@ export function createAttributeField(
             display_name: displayName.trim() || undefined,
             ...(optionsAttr ? {options: optionsAttr} : {}),
             ...(valueType ? {value_type: valueType} : {}),
+            ...(sortOrder === undefined ? {} : {sort_order: sortOrder}),
             ...Object.fromEntries(ALL_EXTERNAL_SOURCES.filter((source) => links?.[source]).map((source) => [source, links?.[source]])),
         },
     });
+}
+
+// Once any row has a saved listing order, new attributes append after it.
+// Before that, omit sort_order so the row stays in the alphabetical cohort.
+async function nextListingSortOrder(): Promise<number | undefined> {
+    try {
+        const listing = await Client4.searchGlobalAttributes({});
+        let max: number | undefined;
+        for (const row of listing.rows) {
+            const raw = row.field.attrs?.sort_order;
+            if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+                continue;
+            }
+            max = max === undefined ? raw : Math.max(max, raw);
+        }
+        return max === undefined ? undefined : max + 1;
+    } catch {
+        return undefined;
+    }
 }
 
 export type UpdateAttributeFieldPatch = {

@@ -19,6 +19,7 @@ import type {FieldType, PropertyField, PropertyFieldOption} from '@mattermost/ty
 import {valueRefersToOptions} from '@mattermost/types/properties';
 
 import PropertyTypes from 'mattermost-redux/action_types/properties';
+import {Client4} from 'mattermost-redux/client';
 import {getConfig as getAdminConfig} from 'mattermost-redux/selectors/entities/admin';
 import {getLicense} from 'mattermost-redux/selectors/entities/general';
 import {getPropertyFieldLabel, isPropertyFieldSynced} from 'mattermost-redux/utils/property_utils';
@@ -467,8 +468,11 @@ type GlobalAttributesTableProps = {
 };
 
 export default function GlobalAttributesTable({searchQuery = '', source, resourceType, onClearFilters, disabled = false}: GlobalAttributesTableProps) {
+    const {formatMessage} = useIntl();
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [reorderError, setReorderError] = useState<string | null>(null);
     const [deleteModalExited, setDeleteModalExited] = useState(false);
+    const [orderOverride, setOrderOverride] = useState<ListingTableRow[] | null>(null);
     const bannerRef = useRef<HTMLDivElement>(null);
 
     const classificationAttributePageReachable = useClassificationAttributePageReachable();
@@ -476,10 +480,56 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
 
     const {rows: listingRows, loaded, error: loadError, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
 
-    const rows = useMemo<ListingTableRow[]>(
+    const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
         [listingRows],
     );
+
+    useEffect(() => {
+        setOrderOverride(null);
+    }, [serverRows]);
+
+    useEffect(() => {
+        if (!reorderError) {
+            return;
+        }
+        bannerRef.current?.focus({preventScroll: true});
+        bannerRef.current?.closest('.admin-console__wrapper')?.scrollTo({top: 0});
+    }, [reorderError]);
+
+    const rows = orderOverride ?? serverRows;
+    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType;
+    const reorderQueue = useRef<Promise<void>>(Promise.resolve());
+    const reorderEpoch = useRef(0);
+
+    const handleReorder = useCallback((prev: number, next: number) => {
+        if (!canReorder || prev === next || prev < 0 || next < 0 || prev >= rows.length || next >= rows.length) {
+            return;
+        }
+        const nextRows = [...rows];
+        const [moved] = nextRows.splice(prev, 1);
+        nextRows.splice(next, 0, moved);
+        setOrderOverride(nextRows);
+        setReorderError(null);
+
+        // Apply saves one at a time. A failed save invalidates anything queued
+        // behind it so a stale order cannot land after the listing is reloaded.
+        const epoch = reorderEpoch.current;
+        const order = nextRows.map((row) => row.id);
+        reorderQueue.current = reorderQueue.current.then(async () => {
+            if (reorderEpoch.current !== epoch) {
+                return;
+            }
+            try {
+                await Client4.reorderGlobalAttributes(order);
+            } catch {
+                reorderEpoch.current += 1;
+                setOrderOverride(null);
+                setReorderError(formatMessage(messages.reorderError));
+                refetch();
+            }
+        });
+    }, [canReorder, formatMessage, refetch, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest
@@ -633,6 +683,13 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
             tableId: 'globalAttributes',
             disablePaginationControls: true,
             onRowClick: handleRowClick,
+            ...(canReorder ? {
+                onReorder: handleReorder,
+                isRowDragDisabled: (rowId: string) => {
+                    const row = rows.find((candidate) => candidate.id === rowId);
+                    return row?.is_classification === true || row?.source_kind === 'plugin';
+                },
+            } : {}),
         } as TableMeta,
         manualPagination: true,
         enableColumnPinning: false,
@@ -700,6 +757,14 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 // without becoming a stop in the normal tab order.
                 tabIndex={-1}
             >
+                {reorderError && (
+                    <AlertBanner
+                        id='global-attributes-reorder-error'
+                        mode='danger'
+                        message={reorderError}
+                        onDismiss={() => setReorderError(null)}
+                    />
+                )}
                 {deleteError && (
                     <AlertBanner
                         id='global-attributes-delete-error'
@@ -741,6 +806,10 @@ const messages = defineMessages({
     },
     clearFilters: {id: 'admin.global_attributes.table.clear_filters', defaultMessage: 'Clear filters'},
     loadError: {id: 'admin.global_attributes.table.load_error', defaultMessage: 'There was an error while loading attributes.'},
+    reorderError: {
+        id: 'admin.global_attributes.table.reorder_error',
+        defaultMessage: 'There was an error while reordering attributes.',
+    },
 });
 
 export const typeLabels = {
