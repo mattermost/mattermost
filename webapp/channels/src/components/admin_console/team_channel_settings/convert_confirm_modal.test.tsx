@@ -153,6 +153,17 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
     });
 
+    test('names a missing attribute whose options were withheld and disables confirm', () => {
+        const program = {...attributeField('program'), attrs: {required: true, display_name: 'Program', options_omitted: true}};
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [program], createOnly: [program], enabled: true, loading: false});
+
+        renderWithContext(<ConvertConfirmModal {...baseProps}/>);
+
+        expect(screen.getByText('Program has too many options to be set here.')).toBeInTheDocument();
+        expect(screen.queryByText(/can only be set when a channel is created/)).not.toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeDisabled();
+    });
+
     // The server skips a missing field nobody may write, so it doesn't block the conversion.
     test('leaves confirm enabled for a set_on_create attribute the person could not write anyway', () => {
         const level = {...attributeField('level'), mutability: 'set_on_create' as const, permission_values: 'none' as const};

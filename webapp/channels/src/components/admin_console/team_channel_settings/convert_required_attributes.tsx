@@ -7,7 +7,7 @@ import {FormattedMessage} from 'react-intl';
 import type {ChannelPropertyValuePatchItems} from '@mattermost/types/channels';
 import type {PropertyField} from '@mattermost/types/properties';
 
-import {getPropertyFieldLabel} from 'mattermost-redux/utils/property_utils';
+import {getPropertyFieldLabel, optionListWithheld} from 'mattermost-redux/utils/property_utils';
 
 import type {ChannelAttributeSelection} from 'components/channel_attributes/channel_attributes_form';
 import ChannelAttributesForm from 'components/channel_attributes/channel_attributes_form';
@@ -54,7 +54,7 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
 
     const fields = useMemo(() => (active ? toAsk.fields.filter((field) => !hasValue(pendingValues?.[field.id])) : []), [active, toAsk.fields, pendingValues]);
 
-    // Making a channel private can't give these a value, so they're named rather than asked for.
+    // Making a channel private can't give these a value here, so they're named rather than asked for.
     const createOnly = active ? toAsk.createOnly : NONE;
 
     const handleChange = useCallback((fieldId: string, value: string | string[] | undefined) => {
@@ -91,17 +91,25 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
                     key={field.id}
                     data-testid={`convertRequiredAttributesCreateOnly-${field.name}`}
                 >
-                    <FormattedMessage
-                        id='admin.team_channel_settings.convertConfirmModal.setOnCreate'
-                        defaultMessage='{name} can only be set when a channel is created.'
-                        values={{name: getPropertyFieldLabel(field)}}
-                    />
+                    {optionListWithheld(field) ? (
+                        <FormattedMessage
+                            id='channel_attributes.required.options_omitted'
+                            defaultMessage='{name} has too many options to be set here.'
+                            values={{name: getPropertyFieldLabel(field)}}
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='admin.team_channel_settings.convertConfirmModal.setOnCreate'
+                            defaultMessage='{name} can only be set when a channel is created.'
+                            values={{name: getPropertyFieldLabel(field)}}
+                        />
+                    )}
                 </p>
             ))}
         </div>
     ) : null;
 
-    // The server counts a createOnly field as missing yet refuses a value for it on this write, so Confirm could only fail.
+    // The server counts a createOnly field as missing, and this dialog can't give it a value, so Confirm could only fail.
     return children({
         content,
         confirmDisabled: (active && toAsk.enabled && (toAsk.loading || !filled)) || createOnly.length > 0,

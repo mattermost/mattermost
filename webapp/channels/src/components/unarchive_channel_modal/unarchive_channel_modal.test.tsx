@@ -288,6 +288,17 @@ describe('components/unarchive_channel_modal', () => {
             expect(unarchiveChannel).toHaveBeenCalledWith(channel.id);
         });
 
+        // The server counts it as missing, and there is no option to pick, so the restore can only fail.
+        test('names a missing attribute whose options were withheld and disables Unarchive', () => {
+            const program = propertyField({id: 'f1', name: 'program', attrs: {required: true, display_name: 'Program', options_omitted: true}});
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [program], createOnly: [program], enabled: true, loading: false});
+            renderWithContext(<UnarchiveChannelModal {...baseProps}/>);
+
+            expect(screen.getByText('Program has too many options to be set here.')).toBeInTheDocument();
+            expect(screen.queryByTestId('unarchiveChannelModalFlaggedNotice')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Unarchive'})).toBeDisabled();
+        });
+
         test('promises no message for missing attributes nobody can edit', async () => {
             mockUseRequiredChannelAttributesToAsk.mockReturnValue({
                 fields: [],

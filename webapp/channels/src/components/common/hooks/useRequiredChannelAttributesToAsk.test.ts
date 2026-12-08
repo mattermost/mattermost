@@ -321,6 +321,23 @@ describe('useRequiredChannelAttributesToAsk', () => {
             expect(result.current.createOnly).toEqual([]);
         });
 
+        // The server would take a value, but there is no option to pick, so an
+        // action that requires one can only fail, restore included.
+        test('a missing select field whose options were withheld is createOnly', async () => {
+            useFields([field('program', {attrs: {required: true, display_name: 'program', options_omitted: true}})]);
+            const {result} = render(makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(result.current.loading).toBe(false));
+
+            expect(result.current.fields).toEqual([]);
+            expect(result.current.createOnly.map((f) => f.id)).toEqual(['program']);
+
+            const {result: restore} = renderHookWithContext(() => useRequiredChannelAttributesToAsk({teamId: TEAM_ID, channelId: CHANNEL_ID}, {restoring: true}), makeState({isSystemAdmin: true}));
+            await waitFor(() => expect(restore.current.loading).toBe(false));
+
+            expect(restore.current.fields).toEqual([]);
+            expect(restore.current.createOnly.map((f) => f.id)).toEqual(['program']);
+        });
+
         test('always fetches the channel values fresh, ignoring a cached copy', async () => {
             const state = makeState();
             state.entities!.properties!.values = {

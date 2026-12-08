@@ -19,6 +19,7 @@ import {
     isPropertyFieldSyncedForAuthService,
     isPropertyValueSet,
     isPSAv1PropertyField,
+    optionListWithheld,
     sortOptionsByRank,
 } from './property_utils';
 
@@ -582,12 +583,20 @@ describe('allowedOptions', () => {
             expect(allowedOptions(makeField({type: 'text', mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
         });
 
-        test('a graph field, or one whose option list was withheld, locks only through its mutability', () => {
+        test('a graph field locks only through its mutability, even with its options withheld', () => {
             const graph = (overrides: Partial<PropertyField> = {}) => makeField({type: 'graph', object_type: 'channel', attrs: {options_omitted: true}, ...overrides});
             expect(allowedOptions(graph(), [], {enforced: true}).locked).toBe(false);
             expect(allowedOptions(graph({mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
-            const withheld = channelField({attrs: {options_omitted: true}});
-            expect(allowedOptions(withheld, [], {enforced: true}).locked).toBe(false);
+            expect(optionListWithheld(graph())).toBe(false);
+        });
+
+        test.each(['select', 'multiselect', 'rank'] as const)('a %s field whose option list was withheld is locked, set or not, licensed or not', (type) => {
+            const withheld = channelField({type, attrs: {options_omitted: true}});
+            expect(optionListWithheld(withheld)).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: true}).locked).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: true, stored: 'mid'}).locked).toBe(true);
+            expect(allowedOptions(withheld, [], {enforced: false}).locked).toBe(true);
+            expect(optionListWithheld(channelField({type}))).toBe(false);
         });
 
         test('an unknown mutability is treated as mutable', () => {

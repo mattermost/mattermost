@@ -9,7 +9,7 @@ import type {PropertyField} from '@mattermost/types/properties';
 
 import type {ResolvedChannelAttribute} from 'mattermost-redux/selectors/entities/properties';
 
-import {renderWithContext, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, waitFor} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
 import ChannelAttributesSettings from './channel_attributes_settings';
@@ -305,6 +305,54 @@ describe('ChannelAttributesSettings', () => {
             expect(within(screen.getByTestId('channelAttributesSettingsRow-stamped')).queryByText(reason)).not.toBeInTheDocument();
             expect(within(screen.getByTestId('channelAttributesSettingsRow-other')).queryByText(reason)).not.toBeInTheDocument();
             expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
+        });
+
+        // There is no option to pick, so it can't hold back Save either.
+        test('locks a required attribute whose options were withheld, says why, and doesn\'t report it', async () => {
+            const withheld = makeField({mutability: 'set_on_create', attrs: {display_name: 'Program', required: true, options_omitted: true}});
+            const other = sibling({required: true});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [withheld, other]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(withheld), makeResolved(other)]);
+
+            const onMissingRequiredChange = jest.fn();
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                    onMissingRequiredChange={onMissingRequiredChange}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            await waitFor(() => expect(onMissingRequiredChange).toHaveBeenLastCalledWith([{fieldId: other.id, label: 'Other', cleared: false}]));
+            const row = screen.getByTestId('channelAttributesSettingsRow-program');
+            expect(within(row).getByText('This attribute has too many options to be edited here')).toBeInTheDocument();
+            expect(within(row).queryByText('This attribute can only be set when a channel is created')).not.toBeInTheDocument();
+            expect(screen.getByTestId('channelAttributesSettings-program')).toBeDisabled();
+        });
+
+        // Until the channel's values land, a set_on_create attribute that holds one reads as empty.
+        test.each([
+            ['pending', () => new Promise(() => {})],
+            ['rejected', () => Promise.reject(new Error('network'))],
+        ])('gives no set_on_create reason while the values fetch is %s', async (_, fetchValues) => {
+            const field = rankField({mutability: 'set_on_create', attrs: {display_name: 'Level', options: RANKS, required: true}});
+            mockUseChannelAttributes.mockReturnValue({enabled: true, loading: false, failed: false, fields: [field]});
+            mockUseResolvedChannelAttributes.mockReturnValue([makeResolved(field)]);
+            const {Client4} = jest.requireMock('mattermost-redux/client');
+            Client4.getPropertyValues.mockImplementationOnce(fetchValues);
+
+            renderSettings(
+                <ChannelAttributesSettings
+                    channelId='channel1'
+                    onChange={jest.fn()}
+                />,
+                {...advanced, config: {FeatureFlagChannelAttributes: 'true', FeatureFlagChannelAttributesRequired: 'true'}},
+            );
+
+            await waitFor(() => expect(Client4.getPropertyValues).toHaveBeenCalled());
+            await act(async () => {});
+            expect(screen.queryByText('This attribute can only be set when a channel is created')).not.toBeInTheDocument();
         });
     });
 

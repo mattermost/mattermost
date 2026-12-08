@@ -20,7 +20,7 @@ jest.mock('mattermost-redux/actions/channels', () => ({
 // The inline attribute editor is replaced by a stub handle so a test can stage edits.
 const mockAttributeCalls: string[] = [];
 let mockStagedAttributeValues: Record<string, string | string[] | null> = {};
-let mockFlushResult = 'saved';
+let mockFlushResult = true;
 jest.mock('components/channel_attributes/channel_info_attributes', () => {
     const ReactModule = require('react');
     return ReactModule.forwardRef((_props: unknown, ref: React.Ref<unknown>) => {
@@ -766,12 +766,10 @@ describe('ChannelSettingsInfoTab', () => {
         mockStagedAttributeValues = {};
     });
 
-    // The tab never renders the attributes error itself: a failed row says so in
-    // Channel Info, and an explained refusal has its own dialog there.
-    it.each(['failed', 'explained'])('should stop the save when the attributes flush is %s', async (result) => {
+    it('should stop the save when the attributes flush fails', async () => {
         const {patchChannel} = require('mattermost-redux/actions/channels');
         patchChannel.mockClear();
-        mockFlushResult = result;
+        mockFlushResult = false;
 
         renderWithContext(<ChannelSettingsInfoTab {...baseProps}/>);
 
@@ -782,7 +780,7 @@ describe('ChannelSettingsInfoTab', () => {
 
         expect(patchChannel).not.toHaveBeenCalled();
         expect(screen.getByText(/There are errors in the form above/)).toBeInTheDocument();
-        mockFlushResult = 'saved';
+        mockFlushResult = true;
     });
 
     it('should not convert channel when canceling in ConvertConfirmModal', async () => {
