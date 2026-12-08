@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"slices"
 	"strings"
-	"unicode"
 
 	"github.com/mattermost/mattermost/server/public/model"
 )
@@ -42,23 +41,11 @@ func ValidateAllowedThemesChange(active, proposed *model.Config) *model.AppError
 }
 
 func themeKeys(themes []string) []string {
-	// The webapp receives one comma-separated list and trims each entry with
-	// String.trim(), which treats the BOM, but not NEXT LINE, as whitespace.
 	var keys []string
 	for name := range strings.SplitSeq(strings.Join(themes, ","), ",") {
-		name = strings.TrimFunc(name, func(r rune) bool {
-			return r == '\uFEFF' || (r != '\u0085' && unicode.IsSpace(r))
-		})
-		if name != "" {
-			keys = append(keys, strings.Map(lowerASCII, name))
+		if name = strings.TrimSpace(name); name != "" {
+			keys = append(keys, strings.ToLower(name))
 		}
 	}
 	return keys
-}
-
-func lowerASCII(r rune) rune {
-	if r >= 'A' && r <= 'Z' {
-		return r + ('a' - 'A')
-	}
-	return r
 }

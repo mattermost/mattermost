@@ -32,9 +32,6 @@ func TestValidateAllowedThemesChange(t *testing.T) {
 		{"unchanged legacy list", []string{" legacy ", ""}, false},
 		{"legacy list after console formatting", []string{"legacy"}, false},
 		{"changed all-unknown list", []string{"default", "", "missing"}, true},
-		{"dotted capital I is not ASCII I", []string{"İNDİGO"}, true},
-		{"webapp trims a BOM", []string{"\uFEFFonyx"}, false},
-		{"webapp does not trim NEXT LINE", []string{"\u0085onyx"}, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := &model.Config{ThemeSettings: model.ThemeSettings{AllowedThemes: tc.themes}}

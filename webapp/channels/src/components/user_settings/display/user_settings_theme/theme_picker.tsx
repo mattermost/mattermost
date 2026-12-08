@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useState} from 'react';
 import {FormattedMessage} from 'react-intl';
 
 import {Radio} from '@mattermost/compass-ui/components/radio';
@@ -30,6 +30,8 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
     useEffect(() => {
         setShowCustom(isCustomTheme);
     }, [isCustomTheme]);
+    const showPremade = useCallback(() => setShowCustom(false), []);
+    const showCustomChooser = useCallback(() => setShowCustom(true), []);
     const idPrefix = scheme ? `${scheme}-` : '';
     const headingId = `${idPrefix}themeHeading`;
 
@@ -69,7 +71,7 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                         name={`${idPrefix}theme`}
                         value='premade'
                         checked={!showCustom}
-                        onChange={() => setShowCustom(false)}
+                        onChange={showPremade}
                     >
                         <FormattedMessage
                             id='user.settings.display.theme.premadeThemes'
@@ -81,7 +83,7 @@ export default function ThemePicker({theme, updateTheme, allowCustomThemes, sche
                         name={`${idPrefix}theme`}
                         value='custom'
                         checked={showCustom}
-                        onChange={() => setShowCustom(true)}
+                        onChange={showCustomChooser}
                     >
                         <FormattedMessage
                             id='user.settings.display.theme.customTheme'
