@@ -110,7 +110,7 @@ func TestCheckInputFile(t *testing.T) {
 	checked, warning, err := checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Empty(t, warning)
-	require.Equal(t, file, checked, "callers read the path as given, made absolute")
+	require.Equal(t, resolved, checked, "callers read the file that was checked")
 
 	owners[resolved] = pathOwnership{mode: 0o644}
 	_, warning, err = checkInputFile("--database-url-file", file, stat, nil)
@@ -167,28 +167,6 @@ func TestCheckInputFileFollowsSymlinks(t *testing.T) {
 	_, _, err = checkInputFile("--database-url-file", link, stat, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), resolvedDir)
-}
-
-func TestCheckInputFileChecksLinkDirectory(t *testing.T) {
-	t.Parallel()
-	target := filepath.Join(t.TempDir(), "database.url")
-	require.NoError(t, os.WriteFile(target, []byte("postgres://db/mm\n"), 0600))
-	linkDir := t.TempDir()
-	link := filepath.Join(linkDir, "database.url")
-	require.NoError(t, os.Symlink(target, link))
-	stat := func(p string) (pathOwnership, error) {
-		if p == linkDir {
-			return pathOwnership{uid: 1000, gid: 1000, mode: os.ModeDir | 0o755}, nil
-		}
-		if strings.HasSuffix(p, "database.url") {
-			return pathOwnership{mode: 0o600}, nil
-		}
-		return pathOwnership{mode: os.ModeDir | 0o755}, nil
-	}
-
-	_, _, err := checkInputFile("--database-url-file", link, stat, nil)
-	require.Error(t, err, "another user could swap the link")
-	require.Contains(t, err.Error(), linkDir)
 }
 
 func TestSetupRefusesInputFileWritableByNonRoot(t *testing.T) {
@@ -827,8 +805,9 @@ func TestHostPortsPreferEnvFile(t *testing.T) {
 	require.Equal(t, 9074, gossip)
 
 	require.NoError(t, os.WriteFile(envFile, []byte("MM_CLUSTERSETTINGS_GOSSIPPORT=gossip\n"), 0600))
-	_, _, err = hostPorts(cfg, envFile)
-	require.Error(t, err)
+	_, gossip, err = hostPorts(cfg, envFile)
+	require.NoError(t, err)
+	require.Equal(t, *cfg.ClusterSettings.GossipPort, gossip, "the server ignores a gossip port that is not a number")
 }
 
 func TestPreflightRefusesRelativeEnvFile(t *testing.T) {

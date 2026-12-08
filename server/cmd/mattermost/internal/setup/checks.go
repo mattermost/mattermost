@@ -390,33 +390,22 @@ func ownershipFix(paths []string, svc *serviceAccount) string {
 // checkInputFile refuses a file that setup reads as root when a user other than
 // root or svc can change it or a directory above it: that user would choose the
 // database setup connects to, or the configuration it imports. Symlinks are
-// resolved, and the directories holding the link are checked too, so the link cannot be
-// swapped after the check. Callers read the returned absolute path,
-// which keeps the directory a configuration's relative files are found in.
-// The returned warning flags a file other users can read.
-func checkInputFile(flag, path string, stat func(string) (pathOwnership, error), svc *serviceAccount) (absPath, warning string, err error) {
+// resolved first, and callers read the returned target, so no link can be
+// swapped between the check and the read. A symlinked --migrate-from therefore
+// resolves relative files next to its target. The returned warning flags a
+// file other users can read.
+func checkInputFile(flag, path string, stat func(string) (pathOwnership, error), svc *serviceAccount) (resolved, warning string, err error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", "", errors.Wrapf(err, "cannot resolve %s %s", flag, path)
 	}
-	resolved, err := filepath.EvalSymlinks(abs)
+	resolved, err = filepath.EvalSymlinks(abs)
 	if err != nil {
 		return "", "", errors.Wrapf(err, "cannot read %s %s", flag, path)
 	}
 	unsafe, err := untrustedWritablePaths(resolved, stat, svc)
 	if err != nil {
 		return "", "", err
-	}
-	if resolved != abs {
-		linkDirs, linkErr := untrustedWritablePaths(filepath.Dir(abs), stat, svc)
-		if linkErr != nil {
-			return "", "", linkErr
-		}
-		for _, dir := range linkDirs {
-			if !slices.Contains(unsafe, dir) {
-				unsafe = append(unsafe, dir)
-			}
-		}
 	}
 	if len(unsafe) > 0 {
 		return "", "", errors.Errorf("setup trusts %s %s as root, but %s can change %s. %s", flag, path, untrustedWho(svc), strings.Join(unsafe, ", "), ownershipFix(unsafe, svc))
@@ -429,7 +418,7 @@ func checkInputFile(flag, path string, stat func(string) (pathOwnership, error),
 	if perm&0o004 != 0 || (perm&0o040 != 0 && owner.gid != 0) {
 		warning = fmt.Sprintf("Users other than root can read %s, which can hold the database password. Run `chmod 600 %s`.", resolved, resolved)
 	}
-	return abs, warning, nil
+	return resolved, warning, nil
 }
 
 func needsPrivilegeProbe(hasMigrations bool) bool {

@@ -991,7 +991,8 @@ func gossipPort(cfg *model.Config) int {
 
 // hostPorts returns the listen address and gossip port the service will use.
 // The env file keeps per-host settings, and its values win over the stored
-// configuration.
+// configuration. A gossip port that is not a number is ignored, as the server
+// ignores it.
 func hostPorts(cfg *model.Config, envFile string) (string, int, error) {
 	listen, gossip := listenAddress(cfg), gossipPort(cfg)
 	values, _, err := readEnvValues(envFile)
@@ -1001,11 +1002,7 @@ func hostPorts(cfg *model.Config, envFile string) (string, int, error) {
 	if value := values["MM_SERVICESETTINGS_LISTENADDRESS"]; value != "" {
 		listen = value
 	}
-	if value := values["MM_CLUSTERSETTINGS_GOSSIPPORT"]; value != "" {
-		port, convErr := strconv.Atoi(value)
-		if convErr != nil {
-			return "", 0, errors.Errorf("MM_CLUSTERSETTINGS_GOSSIPPORT in %s is not a port number", envFile)
-		}
+	if port, convErr := strconv.Atoi(values["MM_CLUSTERSETTINGS_GOSSIPPORT"]); convErr == nil {
 		gossip = port
 	}
 	return listen, gossip, nil
