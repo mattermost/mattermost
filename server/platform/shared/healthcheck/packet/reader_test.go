@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"time"
 
 	"github.com/goccy/go-yaml"
@@ -863,22 +864,25 @@ func TestReadDirectory(t *testing.T) {
 	})
 }
 
-func TestSplitNodeFiles(t *testing.T) {
-	root, byNode := splitNodeFiles([]string{
-		"metadata.yaml",
-		"stats.yaml",
-		"app-1/diagnostics.yaml",
-		"app-1/sanitized_config.json",
-		"app-2/diagnostics.yaml",
-		"app-2/sanitized_config.json",
-		"com.mattermost.calls/diagnostics.yaml",
-	})
+func TestNodeDirs(t *testing.T) {
+	file := &fstest.MapFile{Data: []byte("x")}
+	fsys := fstest.MapFS{
+		"metadata.yaml":                         file,
+		"diagnostics.yaml":                      file,
+		"app-2/diagnostics.yaml":                file,
+		"app-2/sanitized_config.json":           file,
+		"app-1/diagnostics.yaml":                file,
+		"app-1/sanitized_config.json":           file,
+		"app-1/advancedLogs/audit.log":          file,
+		"com.mattermost.calls/diagnostics.yaml": file,
+		"no-config/diagnostics.yaml":            file,
+		"dir-not-file/diagnostics.yaml/x":       file,
+		"dir-not-file/sanitized_config.json":    file,
+	}
 
-	assert.ElementsMatch(t, []string{"metadata.yaml", "stats.yaml", "com.mattermost.calls/diagnostics.yaml"}, root)
-	assert.Equal(t, map[string][]string{
-		"app-1": {"diagnostics.yaml", "sanitized_config.json"},
-		"app-2": {"diagnostics.yaml", "sanitized_config.json"},
-	}, byNode)
+	dirs, err := nodeDirs(fsys)
+	require.NoError(t, err)
+	assert.Equal(t, []string{"app-1", "app-2"}, dirs)
 }
 
 // The reader ignores unknown keys, so a fixture key the writer renamed or dropped would
@@ -916,21 +920,16 @@ func TestFixturesMatchTheModel(t *testing.T) {
 
 	for _, fixture := range []string{"standalone", "ha"} {
 		files := fixtureFiles(t, fixture)
-		root, byNode := splitNodeFiles(slices.Collect(maps.Keys(files)))
+		dirs, err := nodeDirs(os.DirFS(filepath.Join("testdata", fixture)))
+		require.NoError(t, err)
 
-		members := map[string]string{}
-		for _, name := range root {
-			members[name] = name
-		}
-		for node, names := range byNode {
-			for _, name := range names {
-				members[path.Join(node, name)] = name
+		for member := range files {
+			dir, name, nested := strings.Cut(member, "/")
+			if !nested {
+				name = member
 			}
-		}
-
-		for member, name := range members {
 			decode, ok := decoders[name]
-			if !ok {
+			if !ok || (nested && !slices.Contains(dirs, dir)) {
 				// Plugin diagnostics are free-form, so there is no model to check them against.
 				continue
 			}
