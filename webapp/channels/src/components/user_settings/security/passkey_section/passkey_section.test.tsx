@@ -212,7 +212,7 @@ describe('PasskeySection', () => {
             expect(laptop.closest('ul')).toHaveClass('m-0');
         });
 
-        test('keeps the add form clear of the description when the list could not be loaded', async () => {
+        test('keeps the add button clear of the description when the list could not be loaded', async () => {
             getPasskeys.mockRejectedValue({message: 'could not list passkeys'});
             renderWithContext(
                 <PasskeySection
@@ -224,7 +224,7 @@ describe('PasskeySection', () => {
             await screen.findByText('could not list passkeys');
 
             expect(document.querySelector('.alert-transparent')).toBeNull();
-            expect(screen.getByLabelText(/name/i).parentElement!.parentElement!.parentElement).toHaveClass('mt-5');
+            expect(screen.getByRole('button', {name: 'Add passkey'}).parentElement).toHaveClass('mt-5');
         });
     });
 
@@ -644,6 +644,125 @@ describe('PasskeySection', () => {
         });
     });
 
+    describe('renaming a passkey', () => {
+        let renamePasskey: jest.SpyInstance;
+
+        const renderExpanded = async () => {
+            renderWithContext(
+                <PasskeySection
+                    {...baseProps}
+                    active={true}
+                />,
+                enabledState,
+            );
+            await screen.findByText('Laptop');
+        };
+
+        const startRename = async () => {
+            await userEvent.click(screen.getByRole('button', {name: 'Rename passkey Laptop'}));
+            return screen.getByRole('textbox', {name: 'Passkey name'});
+        };
+
+        beforeEach(() => {
+            renamePasskey = jest.spyOn(Client4, 'renamePasskey').mockImplementation(async (_userId, id, name) => ({...passkeys.find((p) => p.id === id)!, name}));
+        });
+
+        test('renames in place with the trimmed name and returns focus to the Rename button', async () => {
+            await renderExpanded();
+
+            const input = await startRename();
+            expect(input).toHaveValue('Laptop');
+            expect(input).toHaveFocus();
+            expect(input).toHaveAttribute('maxLength', '64');
+
+            await userEvent.clear(input);
+            await userEvent.type(input, '  Work laptop ');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(renamePasskey).toHaveBeenCalledWith('me', 'pk1', 'Work laptop');
+            expect(await screen.findByText('Work laptop')).toBeInTheDocument();
+            expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Rename passkey Work laptop'})).toHaveFocus();
+            expect(screen.getByText('Phone')).toBeInTheDocument();
+        });
+
+        test('saves on Enter', async () => {
+            await renderExpanded();
+
+            const input = await startRename();
+            await userEvent.clear(input);
+            await userEvent.type(input, 'Desk{enter}');
+
+            expect(await screen.findByText('Desk')).toBeInTheDocument();
+            expect(renamePasskey).toHaveBeenCalledWith('me', 'pk1', 'Desk');
+        });
+
+        test('Escape and Cancel keep the old name and send nothing', async () => {
+            await renderExpanded();
+
+            let input = await startRename();
+            await userEvent.type(input, ' changed{escape}');
+            expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Rename passkey Laptop'})).toHaveFocus();
+
+            input = await startRename();
+            await userEvent.type(input, ' changed');
+            await userEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+
+            expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+            expect(screen.getByText('Laptop')).toBeInTheDocument();
+            expect(renamePasskey).not.toHaveBeenCalled();
+        });
+
+        test('does not save an empty name and asks for one', async () => {
+            await renderExpanded();
+
+            const input = await startRename();
+            await userEvent.clear(input);
+            await userEvent.type(input, '   ');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(screen.getByText('Enter a name.')).toBeInTheDocument();
+            expect(input).toHaveAttribute('aria-invalid', 'true');
+            expect(input).toHaveFocus();
+            expect(renamePasskey).not.toHaveBeenCalled();
+        });
+
+        test('shows the server error and keeps the form when the rename is refused', async () => {
+            renamePasskey.mockRejectedValue({message: 'Unable to rename the passkey.'});
+            await renderExpanded();
+
+            const input = await startRename();
+            await userEvent.type(input, ' 2');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            expect(await screen.findByText('Unable to rename the passkey.')).toBeInTheDocument();
+            expect(screen.getByRole('textbox', {name: 'Passkey name'})).toHaveValue('Laptop 2');
+        });
+
+        test('the delete dialog names the passkey by its new name', async () => {
+            await renderExpanded();
+
+            const input = await startRename();
+            await userEvent.clear(input);
+            await userEvent.type(input, 'Work laptop{enter}');
+            await userEvent.click(await screen.findByRole('button', {name: 'Delete passkey Work laptop'}));
+
+            expect(within(await screen.findByRole('dialog')).getByText(/"Work laptop"/)).toBeInTheDocument();
+        });
+
+        test('is offered to a session that started with a passkey', async () => {
+            document.cookie = 'MMLOGINMETHOD=passkey';
+            try {
+                await renderExpanded();
+
+                expect(screen.getByRole('button', {name: 'Rename passkey Laptop'})).toBeInTheDocument();
+            } finally {
+                document.cookie = 'MMLOGINMETHOD=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+            }
+        });
+    });
+
     describe('adding a passkey', () => {
         let beginRegistration: jest.SpyInstance;
         let finishRegistration: jest.SpyInstance;
@@ -697,7 +816,6 @@ describe('PasskeySection', () => {
 
                 expect(await screen.findByRole('button', {name: 'Sign in again'})).toBeInTheDocument();
                 expect(screen.getByText('To add a passkey, sign in again first.')).toBeInTheDocument();
-                expect(screen.queryByLabelText('Passkey name')).not.toBeInTheDocument();
                 expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
             });
 
@@ -749,7 +867,6 @@ describe('PasskeySection', () => {
 
                 expect(screen.getByText(hint)).toBeInTheDocument();
                 expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
-                expect(screen.queryByLabelText('Passkey name')).not.toBeInTheDocument();
                 expect(screen.queryByRole('button', {name: 'Sign in again'})).not.toBeInTheDocument();
                 expect(screen.getByRole('button', {name: 'Delete passkey Laptop'})).toBeInTheDocument();
                 expect(canAddPasskey).not.toHaveBeenCalled();
@@ -769,7 +886,6 @@ describe('PasskeySection', () => {
             await renderExpanded();
 
             expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
-            expect(screen.queryByLabelText('Passkey name')).not.toBeInTheDocument();
         });
 
         test('clears a failed add attempt\'s error when the section is collapsed and reopened', async () => {
@@ -816,7 +932,6 @@ describe('PasskeySection', () => {
 
             expect(await screen.findByText('Laptop')).toBeInTheDocument();
             expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
-            expect(screen.queryByLabelText('Passkey name')).not.toBeInTheDocument();
         });
 
         test('is hidden inside the desktop app', async () => {
@@ -849,20 +964,19 @@ describe('PasskeySection', () => {
             expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
         });
 
-        test('registers a passkey with the trimmed name and refetches the list', async () => {
+        test('registers a passkey without asking for a name and refetches the list', async () => {
             await renderExpanded();
             getPasskeys.mockClear();
 
-            await userEvent.type(screen.getByLabelText('Passkey name'), '  Work laptop  ');
+            expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
             await clickAdd();
 
             await waitFor(() => expect(finishRegistration).toHaveBeenCalled());
             expect(beginRegistration).toHaveBeenCalledWith('me');
             const options = create.mock.calls[0][0].publicKey;
             expect(options.challenge).toBeInstanceOf(ArrayBuffer);
-            expect(finishRegistration).toHaveBeenCalledWith('me', 'cer1', 'Work laptop', expect.objectContaining({id: 'cred1', rawId: 'AQI'}));
-            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
-            expect(getPasskeys).toHaveBeenCalledWith('me');
+            expect(finishRegistration).toHaveBeenCalledWith('me', 'cer1', expect.objectContaining({id: 'cred1', rawId: 'AQI'}));
+            await waitFor(() => expect(getPasskeys).toHaveBeenCalledWith('me'));
         });
 
         test('disables the button while the ceremony runs', async () => {
@@ -900,7 +1014,7 @@ describe('PasskeySection', () => {
 
         test.each([
             ['limit reached', 'app.passkey.limit_reached.app_error', 'You already have the maximum number of passkeys.'],
-            ['name too long', 'app.passkey.name_too_long.app_error', 'Passkey name is too long.'],
+            ['already registered', 'app.passkey.already_registered.app_error', 'This passkey is already registered.'],
         ])('shows the server message when finish is refused: %s', async (_name, id, message) => {
             finishRegistration.mockRejectedValue({server_error_id: id, message});
             await renderExpanded();
@@ -925,13 +1039,11 @@ describe('PasskeySection', () => {
             create.mockRejectedValue(domError(name));
             await renderExpanded();
 
-            await userEvent.type(screen.getByLabelText('Passkey name'), 'Keep me');
             await clickAdd();
 
             await waitFor(() => expect(create).toHaveBeenCalled());
             await waitFor(() => expect(screen.getByRole('button', {name: 'Add passkey'})).toBeEnabled());
             expect(finishRegistration).not.toHaveBeenCalled();
-            expect(screen.getByLabelText('Passkey name')).toHaveValue('Keep me');
             expect(screen.queryByText(/passkey for your account/)).not.toBeInTheDocument();
             expect(document.querySelector('.has-error')).not.toBeInTheDocument();
         });
@@ -968,12 +1080,10 @@ describe('PasskeySection', () => {
             localStorage.clear();
             await renderExpanded();
             expect(LocalStorageStore.isPasskeyPromptDue('me', 'login')).toBe(true);
-            await userEvent.type(screen.getByLabelText('Passkey name'), 'Work');
 
             await clickAdd();
 
-            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
-            expect(LocalStorageStore.isPasskeyPromptDue('me', 'login')).toBe(false);
+            await waitFor(() => expect(LocalStorageStore.isPasskeyPromptDue('me', 'login')).toBe(false));
             expect(LocalStorageStore.isPasskeyPromptDue('other', 'login')).toBe(true);
         });
 
@@ -996,12 +1106,10 @@ describe('PasskeySection', () => {
             jest.spyOn(console, 'warn').mockImplementation(() => {});
             await renderExpanded();
             getPasskeys.mockClear();
-            await userEvent.type(screen.getByLabelText('Passkey name'), 'Work');
 
             await clickAdd();
 
-            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
-            expect(getPasskeys).toHaveBeenCalledWith('me');
+            await waitFor(() => expect(getPasskeys).toHaveBeenCalledWith('me'));
         });
 
         test('does not forget anything when begin is refused', async () => {
@@ -1026,11 +1134,11 @@ describe('PasskeySection', () => {
 
         test('does not forget the passkey after a successful add', async () => {
             await renderExpanded();
-            await userEvent.type(screen.getByLabelText('Passkey name'), 'Work');
+            getPasskeys.mockClear();
 
             await clickAdd();
 
-            await waitFor(() => expect(screen.getByLabelText('Passkey name')).toHaveValue(''));
+            await waitFor(() => expect(getPasskeys).toHaveBeenCalledWith('me'));
             expect(signalUnknownCredential).not.toHaveBeenCalled();
         });
 

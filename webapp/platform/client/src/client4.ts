@@ -1358,6 +1358,13 @@ export default class Client4 {
         );
     };
 
+    renamePasskey = (userId: string, passkeyId: string, name: string) => {
+        return this.doFetch<Passkey>(
+            `${this.getUserRoute(userId)}/passkeys/${passkeyId}`,
+            {method: 'PATCH', body: JSON.stringify({name})},
+        );
+    };
+
     beginPasskeyRegistration = (userId: string) => {
         return this.doFetch<PasskeyRegistrationOptions>(
             `${this.getUserRoute(userId)}/passkeys/registration/begin`,
@@ -1365,10 +1372,10 @@ export default class Client4 {
         );
     };
 
-    finishPasskeyRegistration = (userId: string, ceremonyId: string, name: string, credential: PasskeyRegistrationCredential) => {
+    finishPasskeyRegistration = (userId: string, ceremonyId: string, credential: PasskeyRegistrationCredential) => {
         return this.doFetch<Passkey>(
             `${this.getUserRoute(userId)}/passkeys/registration/finish`,
-            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, name, credential})},
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
         );
     };
 
@@ -1400,10 +1407,10 @@ export default class Client4 {
         );
     };
 
-    finishPasskeyEnrollmentRegistration = (ceremonyId: string, name: string, credential: PasskeyRegistrationCredential) => {
+    finishPasskeyEnrollmentRegistration = (ceremonyId: string, credential: PasskeyRegistrationCredential) => {
         return this.doFetch<Passkey>(
             `${this.getUsersRoute()}/passkeys/enrollment/registration/finish`,
-            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, name, credential})},
+            {method: 'post', body: JSON.stringify({ceremony_id: ceremonyId, credential})},
         );
     };
 

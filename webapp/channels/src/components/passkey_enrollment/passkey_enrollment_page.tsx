@@ -325,7 +325,7 @@ export default function PasskeyEnrollmentPage() {
 
     const add = () => run('add', async () => (await createPasskey(
         () => (ticket ? Client4.beginPasskeyEnrollmentRegistration(ticket) : Client4.beginPasskeyRegistration('me')),
-        (ceremonyId, credential) => (ticket ? Client4.finishPasskeyEnrollmentRegistration(ceremonyId, '', credential) : Client4.finishPasskeyRegistration('me', ceremonyId, '', credential)),
+        (ceremonyId, credential) => (ticket ? Client4.finishPasskeyEnrollmentRegistration(ceremonyId, credential) : Client4.finishPasskeyRegistration('me', ceremonyId, credential)),
     ))?.user_id ?? null, 'added');
 
     const verifyExisting = () => run('verify', async () => {

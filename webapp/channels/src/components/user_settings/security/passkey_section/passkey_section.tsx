@@ -55,12 +55,17 @@ const messages = defineMessages({
     nameLabel: {
         id: 'user.settings.passkeys.nameLabel',
         defaultMessage: 'Passkey name',
-        description: 'Label of the optional text field naming a passkey that is about to be added.',
+        description: 'Accessible name of the text field that renames a passkey on its row in the passkey list.',
     },
-    namePlaceholder: {
-        id: 'user.settings.passkeys.namePlaceholder',
-        defaultMessage: 'e.g. Work laptop',
-        description: 'Placeholder in the passkey name field; the example is a name a user might give a passkey.',
+    nameRequired: {
+        id: 'user.settings.passkeys.nameRequired',
+        defaultMessage: 'Enter a name.',
+        description: 'Error under the passkey name field when the user tries to save an empty name.',
+    },
+    renameLabel: {
+        id: 'user.settings.passkeys.renameLabel',
+        defaultMessage: 'Rename passkey {name}',
+        description: 'Accessible name of the Rename button on one row of the passkey list; {name} is the passkey\'s current name.',
     },
     deleteLabel: {
         id: 'user.settings.passkeys.deleteLabel',
@@ -98,8 +103,16 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
 
     // Separate from toDelete so the dialog keeps the passkey's name while it fades out.
     const [showDelete, setShowDelete] = useState(false);
-    const [name, setName] = useState('');
     const [adding, setAdding] = useState(false);
+    const [renamingId, setRenamingId] = useState<string | null>(null);
+    const [newName, setNewName] = useState('');
+    const [nameMissing, setNameMissing] = useState(false);
+    const [savingName, setSavingName] = useState(false);
+    const nameInput = useRef<HTMLInputElement>(null);
+    const renameButtons = useRef(new Map<string, HTMLButtonElement>());
+
+    // The passkey whose Rename button gets focus back once its edit closes.
+    const returnFocusTo = useRef<string | null>(null);
     const [loginKey] = useState(() => Client4.getCSRFFromCookie());
 
     // A passkey session cannot add a passkey, and "Sign in again" would only lead back to a passkey sign-in.
@@ -150,8 +163,19 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
     }, [visible, canAddPasskey, loginKey, passkeySession]);
 
     useEffect(() => {
+        if (renamingId) {
+            nameInput.current?.focus();
+            nameInput.current?.select();
+        } else if (returnFocusTo.current) {
+            renameButtons.current.get(returnFocusTo.current)?.focus();
+            returnFocusTo.current = null;
+        }
+    }, [renamingId]);
+
+    useEffect(() => {
         if (!active) {
             setServerError(null);
+            setRenamingId(null);
         } else if (!wasActive.current) {
             // Collapsing clears serverError, so re-fetch on expand: a still-failing fetch shows its error again instead of an empty list.
             load();
@@ -192,19 +216,53 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
         }
     };
 
+    const startRename = (passkey: Passkey) => {
+        setRenamingId(passkey.id);
+        setNewName(passkey.name);
+        setNameMissing(false);
+        setServerError(null);
+    };
+
+    const endRename = () => {
+        returnFocusTo.current = renamingId;
+        setRenamingId(null);
+    };
+
+    const saveName = async (passkey: Passkey) => {
+        const trimmed = newName.trim();
+        if (savingName) {
+            return;
+        }
+        if (!trimmed) {
+            setNameMissing(true);
+            nameInput.current?.focus();
+            return;
+        }
+        setSavingName(true);
+        setServerError(null);
+        try {
+            const renamed = await Client4.renamePasskey('me', passkey.id, trimmed);
+            setPasskeys((list) => list.map((p) => (p.id === renamed.id ? renamed : p)));
+            endRename();
+        } catch (e) {
+            setServerError((e as Error).message);
+        } finally {
+            setSavingName(false);
+        }
+    };
+
     const addPasskey = async () => {
         setAdding(true);
         setServerError(null);
         try {
             const passkey = await createPasskey(
                 () => Client4.beginPasskeyRegistration('me'),
-                (ceremonyId, credential) => Client4.finishPasskeyRegistration('me', ceremonyId, name.trim(), credential),
+                (ceremonyId, credential) => Client4.finishPasskeyRegistration('me', ceremonyId, credential),
             );
             if (!passkey) {
                 return;
             }
             LocalStorageStore.setPasskeyEnrolled(passkey.user_id);
-            setName('');
             await load();
         } catch (e) {
             const err = e as Error & {server_error_id?: string};
@@ -244,6 +302,71 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
         );
     }
 
+    const renameForm = (passkey: Passkey) => (
+        <form
+            className='d-flex align-items-start'
+            onSubmit={(e) => {
+                e.preventDefault();
+                saveName(passkey);
+            }}
+        >
+            <div className='flex-1 pr-3'>
+                <input
+                    ref={nameInput}
+                    className='form-control'
+                    type='text'
+                    aria-label={formatMessage(messages.nameLabel)}
+                    aria-invalid={nameMissing}
+                    aria-describedby={nameMissing ? 'passkeyNameError' : undefined}
+                    maxLength={MAX_NAME_LENGTH}
+                    value={newName}
+                    onChange={(e) => {
+                        setNewName(e.target.value);
+                        setNameMissing(false);
+                    }}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Escape') {
+                            // Escape would otherwise also close the settings modal.
+                            e.stopPropagation();
+                            endRename();
+                        }
+                    }}
+                />
+                {nameMissing && (
+                    <div
+                        id='passkeyNameError'
+                        className='has-error mt-2'
+                    >
+                        {formatMessage(messages.nameRequired)}
+                    </div>
+                )}
+            </div>
+            <Button
+                type='submit'
+                emphasis='primary'
+                size='small'
+                loading={savingName}
+            >
+                <FormattedMessage
+                    id='generic_btn.save'
+                    defaultMessage='Save'
+                />
+            </Button>
+            <Button
+                type='button'
+                emphasis='tertiary'
+                size='small'
+                disabled={savingName}
+                onClick={endRename}
+            >
+                <FormattedMessage
+                    id='generic_btn.cancel'
+                    defaultMessage='Cancel'
+                />
+            </Button>
+        </form>
+    );
+
     const rows = passkeys.length === 0 ? (
         !loadFailed && (
             <FormattedMessage
@@ -259,51 +382,72 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                     key={passkey.id}
                     className='setting-box__item'
                 >
-                    <div className='d-flex align-items-center'>
-                        <div className='flex-1 pr-3'>
-                            <strong className='word-break--all'>{passkey.name}</strong>
-                            <div className='light'>
-                                <FormattedMessage
-                                    id='user.settings.passkeys.created'
-                                    defaultMessage='Created {date}'
-                                    description='Date a passkey was added, shown on its row in the passkey list; {date} is a formatted date.'
-                                    values={{date: <Day value={passkey.create_at}/>}}
-                                />
-                                {' '}
-                                <span aria-hidden='true'>{'·'}</span>
-                                {' '}
-                                {passkey.last_used_at === 0 ? (
+                    {renamingId === passkey.id ? renameForm(passkey) : (
+                        <div className='d-flex align-items-center'>
+                            <div className='flex-1 pr-3'>
+                                <strong className='word-break--all'>{passkey.name}</strong>
+                                <div className='light'>
                                     <FormattedMessage
-                                        id='user.settings.passkeys.neverUsed'
-                                        defaultMessage='Never used'
-                                        description='Shown on a passkey row when the passkey has never been used to sign in.'
+                                        id='user.settings.passkeys.created'
+                                        defaultMessage='Created {date}'
+                                        description='Date a passkey was added, shown on its row in the passkey list; {date} is a formatted date.'
+                                        values={{date: <Day value={passkey.create_at}/>}}
                                     />
-                                ) : (
-                                    <FormattedMessage
-                                        id='user.settings.passkeys.lastUsed'
-                                        defaultMessage='Last used {date}'
-                                        description='Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date.'
-                                        values={{date: <Day value={passkey.last_used_at}/>}}
-                                    />
-                                )}
+                                    {' '}
+                                    <span aria-hidden='true'>{'·'}</span>
+                                    {' '}
+                                    {passkey.last_used_at === 0 ? (
+                                        <FormattedMessage
+                                            id='user.settings.passkeys.neverUsed'
+                                            defaultMessage='Never used'
+                                            description='Shown on a passkey row when the passkey has never been used to sign in.'
+                                        />
+                                    ) : (
+                                        <FormattedMessage
+                                            id='user.settings.passkeys.lastUsed'
+                                            defaultMessage='Last used {date}'
+                                            description='Date a passkey was last used to sign in, shown on its row in the passkey list; {date} is a formatted date.'
+                                            values={{date: <Day value={passkey.last_used_at}/>}}
+                                        />
+                                    )}
+                                </div>
                             </div>
+                            <Button
+                                emphasis='tertiary'
+                                size='small'
+                                ref={(el: HTMLButtonElement | null) => {
+                                    if (el) {
+                                        renameButtons.current.set(passkey.id, el);
+                                    } else {
+                                        renameButtons.current.delete(passkey.id);
+                                    }
+                                }}
+                                aria-label={formatMessage(messages.renameLabel, {name: passkey.name})}
+                                onClick={() => startRename(passkey)}
+                            >
+                                <FormattedMessage
+                                    id='user.settings.passkeys.rename'
+                                    defaultMessage='Rename'
+                                    description='Button on a passkey row that turns its name into an editable field.'
+                                />
+                            </Button>
+                            <Button
+                                emphasis='tertiary'
+                                size='small'
+                                aria-label={formatMessage(messages.deleteLabel, {name: passkey.name})}
+                                onClick={() => {
+                                    setToDelete(passkey);
+                                    setShowDelete(true);
+                                }}
+                            >
+                                <FormattedMessage
+                                    id='user.settings.passkeys.delete'
+                                    defaultMessage='Delete'
+                                    description='Button on a passkey row that starts deleting that passkey.'
+                                />
+                            </Button>
                         </div>
-                        <Button
-                            emphasis='tertiary'
-                            size='small'
-                            aria-label={formatMessage(messages.deleteLabel, {name: passkey.name})}
-                            onClick={() => {
-                                setToDelete(passkey);
-                                setShowDelete(true);
-                            }}
-                        >
-                            <FormattedMessage
-                                id='user.settings.passkeys.delete'
-                                defaultMessage='Delete'
-                                description='Button on a passkey row that starts deleting that passkey.'
-                            />
-                        </Button>
-                    </div>
+                    )}
                     <hr className='mb-3 mt-3'/>
                 </li>
             ))}
@@ -359,33 +503,6 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
         } else {
             addControl = (
                 <div className='mt-5'>
-                    <div className='row'>
-                        <label
-                            htmlFor='passkeyName'
-                            className='col-sm-auto control-label pr-3'
-                        >
-                            {formatMessage(messages.nameLabel)}
-                        </label>
-                        <div className='col-sm-5'>
-                            <input
-                                id='passkeyName'
-                                className='form-control'
-                                type='text'
-                                maxLength={MAX_NAME_LENGTH}
-                                placeholder={formatMessage(messages.namePlaceholder)}
-                                value={name}
-                                onChange={(e) => setName(e.target.value)}
-                                disabled={adding}
-                            />
-                        </div>
-                    </div>
-                    <div className='setting-list__hint pb-3'>
-                        <FormattedMessage
-                            id='user.settings.passkeys.nameHelp'
-                            defaultMessage='Leave blank to name it after this browser'
-                            description='Help text under the passkey name field: an empty name makes the server name the passkey after the browser.'
-                        />
-                    </div>
                     <Button
                         emphasis='primary'
                         disabled={adding}

@@ -174,7 +174,7 @@ describe('PasskeyEnrollmentPage', () => {
         expect(LocalStorageStore.isPasskeyPromptDue('u2', 'any-login')).toBe(true);
         expect(beginVerification).not.toHaveBeenCalled();
         expect(beginRegistration).toHaveBeenCalledWith('t1');
-        expect(finishRegistration).toHaveBeenCalledWith('cer1', '', expect.objectContaining({id: 'cred1'}));
+        expect(finishRegistration).toHaveBeenCalledWith('cer1', expect.objectContaining({id: 'cred1'}));
     });
 
     test('the error and both buttons share one container, and the error is a danger banner', async () => {
@@ -615,7 +615,7 @@ describe('PasskeyEnrollmentPage', () => {
 
             await waitFor(() => expect(at(history)).toBe(DEST));
             expect(beginOwn).toHaveBeenCalledWith('me');
-            expect(finishOwn).toHaveBeenCalledWith('me', 'cer1', '', expect.objectContaining({id: 'cred1'}));
+            expect(finishOwn).toHaveBeenCalledWith('me', 'cer1', expect.objectContaining({id: 'cred1'}));
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
             expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });

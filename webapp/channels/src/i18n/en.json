@@ -35671,17 +35671,13 @@
     "defaultMessage": "You have reached the limit of {max} passkeys. Delete one to add another.",
     "description": "Shown instead of the add-passkey control when the user already has the maximum number of passkeys; {max} is that maximum."
   },
-  "user.settings.passkeys.nameHelp": {
-    "defaultMessage": "Leave blank to name it after this browser",
-    "description": "Help text under the passkey name field: an empty name makes the server name the passkey after the browser."
-  },
   "user.settings.passkeys.nameLabel": {
     "defaultMessage": "Passkey name",
-    "description": "Label of the optional text field naming a passkey that is about to be added."
+    "description": "Accessible name of the text field that renames a passkey on its row in the passkey list."
   },
-  "user.settings.passkeys.namePlaceholder": {
-    "defaultMessage": "e.g. Work laptop",
-    "description": "Placeholder in the passkey name field; the example is a name a user might give a passkey."
+  "user.settings.passkeys.nameRequired": {
+    "defaultMessage": "Enter a name.",
+    "description": "Error under the passkey name field when the user tries to save an empty name."
   },
   "user.settings.passkeys.neverUsed": {
     "defaultMessage": "Never used",
@@ -35694,6 +35690,14 @@
   "user.settings.passkeys.passkeySessionHint": {
     "defaultMessage": "You signed in with a passkey. To add a passkey, sign out and sign in with your password or single sign-on.",
     "description": "Shown in place of the add-passkey controls when the current session started with a passkey, which cannot be used to add another one."
+  },
+  "user.settings.passkeys.rename": {
+    "defaultMessage": "Rename",
+    "description": "Button on a passkey row that turns its name into an editable field."
+  },
+  "user.settings.passkeys.renameLabel": {
+    "defaultMessage": "Rename passkey {name}",
+    "description": "Accessible name of the Rename button on one row of the passkey list; {name} is the passkey's current name."
   },
   "user.settings.passkeys.signInAgain": {
     "defaultMessage": "Sign in again",
