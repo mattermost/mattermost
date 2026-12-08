@@ -47,13 +47,6 @@ func postPriorityCheckWithContext(where string, c *Context, priority *model.Post
 	}
 }
 
-func postCardTypeCheckWithContext(where string, c *Context, postType string) {
-	if appErr := app.PostCardTypeCheckWithApp(where, c.App, postType); appErr != nil {
-		appErr.Where = where
-		c.Err = appErr
-	}
-}
-
 // postBurnOnReadCheckWithContext runs the channel/participant checks and then
 // the ABAC create_burn_on_read_post policy check.
 //
@@ -147,6 +140,9 @@ func postAttributeValuesForCreate(c *Context, post *model.Post) ([]*model.Proper
 
 	if !c.App.Config().FeatureFlags.PostAttributes {
 		return nil, model.NewAppError("Api4.createPost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
+		return nil, model.NewAppError("Api4.createPost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 	}
 
 	// Fetched only once there are values to check: the team ID decides which team-scoped

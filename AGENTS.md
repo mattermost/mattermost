@@ -4,6 +4,16 @@ Explicitly import subdirectory instruction files that must always be in context:
 @server/AGENTS.md
 @e2e-tests/playwright/AGENTS.md
 
+## Translations
+
+Never edit a non-English catalog (`server/i18n/*.json` or
+`webapp/channels/src/i18n/*.json` other than `en.json`) unless you are doing a
+translation run on a `translations/*` branch. No exceptions: not to remove keys
+`en.json` dropped, not to fix a translation your English change broke, not for
+a native speaker's correction. A feature or bug fix changes only `en.json`; the
+next translation run prunes, retranslates and repairs the rest. CI fails any
+other branch that changes a locale catalog. See `i18n/README.md`.
+
 ## Pull Requests
 
 When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:
@@ -46,3 +56,16 @@ When creating a pull request, follow `.github/PULL_REQUEST_TEMPLATE.md` exactly:
 
 Cursor Cloud Agents must follow `.cursor/AGENTS.md`, materialized by `.cursor/scripts/cloud-agent-start.sh`.
 
+## Access control (ABAC)
+
+Permission checks live in server/channels/app/authorization.go, and the
+handlers in server/channels/api4/ enforce them. Access control code also
+lives in server/channels/app/access_control*.go, server/einterfaces/,
+server/public/model/access_*.go and
+webapp/platform/types/src/render_permissions.ts, and in any code that asks
+for an access decision through AccessEvaluation.
+
+Before you change any of it, read the ABAC rules in the enterprise repo,
+checked out next to this one: ../enterprise/abac/rules/. Each rule's
+header lists the paths it covers. Follow every rule that covers your
+change. No exceptions, however small the change.

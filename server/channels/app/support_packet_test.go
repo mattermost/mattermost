@@ -10,8 +10,10 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/assert"
@@ -23,6 +25,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 	smocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
+	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 	"github.com/mattermost/mattermost/server/v8/channels/utils/fileutils"
 	"github.com/mattermost/mattermost/server/v8/config"
 )
@@ -142,7 +145,7 @@ func TestGenerateSupportPacket(t *testing.T) {
 
 		// Mock the post store to trigger an error
 		ps := &smocks.PostStore{}
-		ps.On("AnalyticsPostCount", &model.PostCountOptions{}).Return(int64(0), errors.New("all broken"))
+		ps.On("AnalyticsPostCountEstimate").Return(int64(0), false, errors.New("all broken"))
 		ps.On("ClearCaches")
 		mockStore.On("Post").Return(ps)
 
@@ -336,6 +339,32 @@ func TestGenerateSupportPacket(t *testing.T) {
 	})
 }
 
+func TestGenerateSupportPacketHAEnabledNotRunning(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	// With HA enabled but not running (e.g. empty ClusterName or no Cluster license feature),
+	// GetMyClusterInfo returns nil. The packet must still generate, with node files at the root.
+	th.Server.Platform().SetCluster(&testlib.FakeClusterInterface{})
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ClusterSettings.Enable = true
+		*cfg.ClusterSettings.ClusterName = ""
+	})
+
+	// Skip the CPU profile: it is process-global and would collide with TestGenerateSupportPacket running in parallel.
+	var noCPUProfile time.Duration
+	var fileDatas []model.FileData
+	require.NotPanics(t, func() {
+		fileDatas = th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: &noCPUProfile})
+	})
+
+	var names []string
+	for _, f := range fileDatas {
+		names = append(names, f.Filename)
+	}
+	assert.Contains(t, names, "goroutines")
+}
+
 func TestGetPluginsList(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
@@ -393,15 +422,30 @@ func TestGetPluginsList(t *testing.T) {
 	})
 }
 
+// disablePostsAutovacuum keeps autovacuum from analyzing Posts while the test creates posts.
+// The pooled test database keeps its change counter across TRUNCATE, so an autoanalyze that lands
+// mid-test records a partial row count that the post count estimate then trusts.
+func disablePostsAutovacuum(t *testing.T, th *TestHelper) {
+	t.Helper()
+
+	master := th.GetSqlStore().GetMaster()
+	_, err := master.Exec("ALTER TABLE Posts SET (autovacuum_enabled = false)")
+	require.NoError(t, err)
+
+	t.Cleanup(func() {
+		_, err := master.Exec("ALTER TABLE Posts RESET (autovacuum_enabled)")
+		assert.NoError(t, err)
+	})
+}
+
 func TestGetSupportPacketStats(t *testing.T) {
 	mainHelper.Parallel(t)
 
-	generateStats := func(t *testing.T, rctx request.CTX, a *App) *model.SupportPacketStats {
+	generateStats := func(t *testing.T, th *TestHelper) *model.SupportPacketStats {
 		t.Helper()
 
-		require.NoError(t, a.Srv().Store().Post().RefreshPostStats())
-
-		packet, err := a.getSupportPacketStats(rctx)
+		require.NoError(t, th.App.Srv().Store().Post().RefreshPostStats())
+		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
 		assert.NoError(t, err)
 
@@ -415,9 +459,31 @@ func TestGetSupportPacketStats(t *testing.T) {
 	}
 
 	th := Setup(t)
+	disablePostsAutovacuum(t, th)
+
+	// useStatsStores serves the post and channel stats from the given stores, and the rest from th's store.
+	useStatsStores := func(t *testing.T, postStore store.PostStore, channelStore store.ChannelStore) {
+		t.Helper()
+		oldStore := th.App.Srv().Store()
+
+		mockStore := smocks.Store{}
+		mockStore.On("User").Return(oldStore.User())
+		mockStore.On("Post").Return(postStore)
+		mockStore.On("Channel").Return(channelStore)
+		mockStore.On("Team").Return(oldStore.Team())
+		mockStore.On("Command").Return(oldStore.Command())
+		mockStore.On("Webhook").Return(oldStore.Webhook())
+		mockStore.On("ClearCaches")
+		mockStore.On("Close").Return(nil)
+
+		t.Cleanup(func() {
+			th.App.Srv().SetStore(oldStore)
+		})
+		th.App.Srv().SetStore(&mockStore)
+	}
 
 	t.Run("fresh server", func(t *testing.T) {
-		sp := generateStats(t, th.Context, th.App)
+		sp := generateStats(t, th)
 
 		assertStatValue(t, sp.RegisteredUsers, 0)
 		assertStatValue(t, sp.ActiveUsers, 0)
@@ -487,7 +553,7 @@ func TestGetSupportPacketStats(t *testing.T) {
 		require.Nil(t, appErr)
 		require.NotNil(t, webhookOut)
 
-		sp := generateStats(t, th.Context, th.App)
+		sp := generateStats(t, th)
 
 		assertStatValue(t, sp.RegisteredUsers, 9)
 		assertStatValue(t, sp.ActiveUsers, 6)
@@ -513,13 +579,15 @@ func TestGetSupportPacketStats(t *testing.T) {
 		basicTh.LinkUserToTeam(t, guest, basicTh.BasicTeam)
 		basicTh.AddUserToChannel(t, guest, channel)
 
-		sp := generateStats(t, basicTh.Context, basicTh.App)
+		sp := generateStats(t, basicTh)
 		assertStatValue(t, sp.SingleChannelGuests, 1)
 	})
 
 	t.Run("post count should be present if number of users extends AnalyticsSettings.MaxUsersForStatistics", func(t *testing.T) {
 		// Setup a new test helper
-		basicTh := Setup(t).InitBasic(t)
+		basicTh := Setup(t)
+		disablePostsAutovacuum(t, basicTh)
+		basicTh.InitBasic(t)
 		basicTh.App.UpdateConfig(func(cfg *model.Config) {
 			cfg.AnalyticsSettings.MaxUsersForStatistics = new(1)
 		})
@@ -530,34 +598,18 @@ func TestGetSupportPacketStats(t *testing.T) {
 		}
 
 		// InitBasic(t) already creats 5 posts
-		sp := generateStats(t, basicTh.Context, basicTh.App)
+		sp := generateStats(t, basicTh)
 		assertStatValue(t, sp.Posts, 10)
 	})
 
 	t.Run("channel count is omitted when a channel query fails and errors include every failed stat", func(t *testing.T) {
-		mockStore := smocks.Store{}
 		channelStore := &smocks.ChannelStore{}
-		postStore := &smocks.PostStore{}
-
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypeOpen).Return(int64(0), errors.New("open query failed"))
-		postStore.On("AnalyticsPostCount", &model.PostCountOptions{}).Return(int64(0), errors.New("post query failed"))
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, errors.New("post query failed"))
 		postStore.On("RefreshPostStats").Return(nil)
 		postStore.On("ClearCaches")
-
-		mockStore.On("User").Return(th.App.Srv().Store().User())
-		mockStore.On("Post").Return(postStore)
-		mockStore.On("Channel").Return(channelStore)
-		mockStore.On("Team").Return(th.App.Srv().Store().Team())
-		mockStore.On("Command").Return(th.App.Srv().Store().Command())
-		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
-		mockStore.On("ClearCaches")
-		mockStore.On("Close").Return(nil)
-
-		oldStore := th.App.Srv().Store()
-		t.Cleanup(func() {
-			th.App.Srv().SetStore(oldStore)
-		})
-		th.App.Srv().SetStore(&mockStore)
+		useStatsStores(t, postStore, channelStore)
 
 		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
@@ -569,32 +621,45 @@ func TestGetSupportPacketStats(t *testing.T) {
 	})
 
 	t.Run("channel count is omitted when only the private channel query fails", func(t *testing.T) {
-		mockStore := smocks.Store{}
 		channelStore := &smocks.ChannelStore{}
-
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypeOpen).Return(int64(5), nil)
 		channelStore.On("AnalyticsTypeCount", "", model.ChannelTypePrivate).Return(int64(0), errors.New("private query failed"))
-
-		mockStore.On("User").Return(th.App.Srv().Store().User())
-		mockStore.On("Post").Return(th.App.Srv().Store().Post())
-		mockStore.On("Channel").Return(channelStore)
-		mockStore.On("Team").Return(th.App.Srv().Store().Team())
-		mockStore.On("Command").Return(th.App.Srv().Store().Command())
-		mockStore.On("Webhook").Return(th.App.Srv().Store().Webhook())
-		mockStore.On("ClearCaches")
-		mockStore.On("Close").Return(nil)
-
-		oldStore := th.App.Srv().Store()
-		t.Cleanup(func() {
-			th.App.Srv().SetStore(oldStore)
-		})
-		th.App.Srv().SetStore(&mockStore)
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(7), true, nil)
+		useStatsStores(t, postStore, channelStore)
 
 		packet, err := th.App.getSupportPacketStats(th.Context)
 		require.NotNil(t, packet)
 		require.ErrorContains(t, err, "failed to get channel count")
 		assert.Nil(t, packet.Channels)
-		assert.NotNil(t, packet.Posts)
+		assertStatValue(t, packet.Posts, 7)
+	})
+
+	t.Run("post count is omitted without an error when the estimate is unknown", func(t *testing.T) {
+		postStore := &smocks.PostStore{}
+		postStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, nil)
+		useStatsStores(t, postStore, th.App.Srv().Store().Channel())
+
+		packet, err := th.App.getSupportPacketStats(th.Context)
+		require.NoError(t, err)
+		require.NotNil(t, packet)
+		assert.Nil(t, packet.Posts)
+		assert.NotNil(t, packet.Channels)
+	})
+}
+
+func TestSupportPacketStatsFile(t *testing.T) {
+	t.Run("posts is annotated as an estimate", func(t *testing.T) {
+		fileData, err := supportPacketStatsFile(&model.SupportPacketStats{Posts: new(int64(1234))}, nil)
+		require.NoError(t, err)
+		assert.Contains(t, string(fileData.Body), "posts: 1234 # estimate from PostgreSQL table statistics")
+	})
+
+	t.Run("an omitted post count still marshals", func(t *testing.T) {
+		fileData, err := supportPacketStatsFile(&model.SupportPacketStats{Teams: new(int64(1))}, nil)
+		require.NoError(t, err)
+		assert.NotContains(t, string(fileData.Body), "posts")
+		assert.Contains(t, string(fileData.Body), "teams: 1")
 	})
 }
 
@@ -695,6 +760,133 @@ func TestGetSupportPacketJobList(t *testing.T) {
 		// Verify migration jobs
 		require.Len(t, jobs.MigrationJobs, 1, "Should have 1 migration job")
 		verifyJob(t, expectedJobs[5], jobs.MigrationJobs[0])
+	})
+}
+
+// stubJobSummaryStore replaces only the result of the job summary query.
+type stubJobSummaryStore struct {
+	store.Store
+	rows []*store.JobTypeSummary
+	err  error
+}
+
+func (s stubJobSummaryStore) Job() store.JobStore {
+	return stubJobSummaryJobStore{s.Store.Job(), s.rows, s.err}
+}
+
+type stubJobSummaryJobStore struct {
+	store.JobStore
+	rows []*store.JobTypeSummary
+	err  error
+}
+
+func (s stubJobSummaryJobStore) GetTypeSummaries(request.CTX, int64) ([]*store.JobTypeSummary, error) {
+	return s.rows, s.err
+}
+
+// stubJobSummary makes the job summary query return rows and err until the test ends.
+func stubJobSummary(t *testing.T, th *TestHelper, rows []*store.JobTypeSummary, err error) {
+	original := th.App.Srv().Store()
+	th.App.Srv().SetStore(stubJobSummaryStore{Store: original, rows: rows, err: err})
+	t.Cleanup(func() { th.App.Srv().SetStore(original) })
+}
+
+func TestTruncateJobError(t *testing.T) {
+	t.Run("an error at the limit is kept whole", func(t *testing.T) {
+		exact := strings.Repeat("x", maxJobErrorRunes)
+		assert.Equal(t, exact, truncateJobError(exact))
+	})
+
+	t.Run("a long error is truncated on a rune boundary", func(t *testing.T) {
+		got := truncateJobError(strings.Repeat("ü", maxJobErrorRunes+10))
+
+		assert.True(t, utf8.ValidString(got))
+		assert.Equal(t, strings.Repeat("ü", maxJobErrorRunes)+"…", got)
+	})
+}
+
+func TestSupportPacketJobSummary(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	readJobsFile := func(t *testing.T) (*model.SupportPacketJobList, string, []model.FileData) {
+		t.Helper()
+
+		// The CPU profiler is process-wide, so a parallel test must not start it.
+		files := th.App.GenerateSupportPacket(th.Context, &model.SupportPacketOptions{CPUProfileDuration: model.NewPointer(time.Duration(0))})
+		for _, file := range files {
+			if file.Filename == model.SupportPacketJobsFileName {
+				var jobs model.SupportPacketJobList
+				require.NoError(t, yaml.Unmarshal(file.Body, &jobs))
+				return &jobs, string(file.Body), files
+			}
+		}
+		require.FailNow(t, "the Support Packet has no jobs.yaml")
+		return nil, "", nil
+	}
+
+	// A type outside the per-type job lists, so only the summary reports it.
+	jobType := model.JobTypeRefreshMaterializedViews
+	now := model.GetMillis()
+	jobError := `LDAP Result Code 200 "Network Error": dial tcp ldap.example.com:389: ` + strings.Repeat("ü", maxJobErrorRunes)
+	succeeded := &model.Job{Id: model.NewId(), Type: jobType, CreateAt: now - 2000, Status: model.JobStatusSuccess}
+	failed := &model.Job{Id: model.NewId(), Type: jobType, CreateAt: now - 1000, Status: model.JobStatusError, Data: model.StringMap{"error": jobError}}
+	outsideWindow := &model.Job{Id: model.NewId(), Type: jobType, CreateAt: now - (jobSummaryWindow + time.Hour).Milliseconds(), Status: model.JobStatusError}
+	for _, job := range []*model.Job{succeeded, failed, outsideWindow} {
+		_, err := th.App.Srv().Store().Job().Save(job)
+		require.NoError(t, err)
+		t.Cleanup(func() {
+			_, err := th.App.Srv().Store().Job().Delete(job.Id)
+			require.NoError(t, err)
+		})
+	}
+
+	t.Run("jobs.yaml summarizes a type outside the job lists, with a truncated error", func(t *testing.T) {
+		jobs, body, _ := readJobsFile(t)
+
+		assert.Contains(t, body, "\njob_summary:\n")
+		require.Contains(t, jobs.JobSummary, jobType)
+		summary := jobs.JobSummary[jobType]
+
+		assert.Equal(t, truncateJobError(jobError), summary.LastRunError)
+
+		summary.LastRunError = ""
+		assert.Equal(t, &model.SupportPacketJobTypeSummary{
+			LastRunID:       failed.Id,
+			LastRunStatus:   model.JobStatusError,
+			LastRunCreateAt: failed.CreateAt,
+			LastSuccessAt:   succeeded.CreateAt,
+			RunsCreated:     2,
+			RunsFailed:      1,
+		}, summary)
+	})
+
+	t.Run("a failed summary query leaves the job lists and omits the summary", func(t *testing.T) {
+		stubJobSummary(t, th, nil, errors.New("job summary query failed"))
+
+		jobs, body, files := readJobsFile(t)
+
+		assert.NotContains(t, body, "job_summary")
+		assert.Nil(t, jobs.JobSummary)
+		assert.Contains(t, body, "data_retention_jobs:")
+
+		var warnings string
+		for _, file := range files {
+			if file.Filename == model.SupportPacketErrorFile {
+				warnings = string(file.Body)
+			}
+		}
+		assert.Contains(t, warnings, "job summary query failed")
+	})
+
+	t.Run("an empty Jobs table is written as a collected, empty summary", func(t *testing.T) {
+		stubJobSummary(t, th, []*store.JobTypeSummary{}, nil)
+
+		jobs, body, _ := readJobsFile(t)
+
+		assert.Contains(t, body, "\njob_summary: {}\n")
+		assert.NotNil(t, jobs.JobSummary)
+		assert.Empty(t, jobs.JobSummary)
 	})
 }
 
@@ -967,6 +1159,29 @@ func TestSupportPacketMarshalGolden(t *testing.T) {
 					ElasticPostIndexingJobs:    []*model.Job{jobFactory("job-index", model.JobTypeElasticsearchPostIndexing)},
 					ElasticPostAggregationJobs: []*model.Job{jobFactory("job-agg", model.JobTypeElasticsearchPostAggregation)},
 					MigrationJobs:              []*model.Job{jobFactory("job-migrate", model.JobTypeMigrations)},
+					JobSummary: map[string]*model.SupportPacketJobTypeSummary{
+						model.JobTypeRefreshMaterializedViews: {
+							LastRunID:       "job-refresh",
+							LastRunStatus:   model.JobStatusError,
+							LastRunCreateAt: 4444,
+							LastRunError:    "error refreshing materialized view poststats",
+							LastSuccessAt:   1111,
+							RunsCreated:     30,
+							RunsFailed:      2,
+						},
+						model.JobTypeDeleteEmptyDraftsMigration: {
+							LastRunID:       "job-drafts",
+							LastRunStatus:   model.JobStatusSuccess,
+							LastRunCreateAt: 1111,
+							LastSuccessAt:   1111,
+						},
+						model.JobTypeExportProcess: {
+							LastRunID:       "job-export-process",
+							LastRunStatus:   model.JobStatusPending,
+							LastRunCreateAt: 5555,
+							RunsCreated:     1,
+						},
+					},
 				}, nil)
 			},
 		},

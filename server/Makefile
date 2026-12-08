@@ -37,6 +37,8 @@ endif
 GOTESTSUM_FORMAT ?= testname
 GOTESTSUM_JUNITFILE ?= report.xml
 GOTESTSUM_JSONFILE ?= gotestsum.json
+# Per-package go test timeout for test-server. GOFLAGS can't override it, since the explicit flag comes later.
+TEST_TIMEOUT ?= 90m
 
 # Go test coverage
 ENABLE_COVERAGE ?= false
@@ -162,12 +164,12 @@ PLUGIN_PACKAGES ?= $(PLUGIN_PACKAGES:)
 PLUGIN_PACKAGES += mattermost-plugin-calls-v1.12.7
 PLUGIN_PACKAGES += mattermost-plugin-github-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-gitlab-v2.0.0
-PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.0
-PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.12.1
+PLUGIN_PACKAGES += mattermost-plugin-jira-v5.1.1
+PLUGIN_PACKAGES += mattermost-plugin-playbooks-v2.13.0
 PLUGIN_PACKAGES += mattermost-plugin-zoom-v2.0.0
-PLUGIN_PACKAGES += mattermost-plugin-agents-v2.9.0
-PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.0
-PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.0.0
+PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0
+PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0
+PLUGIN_PACKAGES += mattermost-plugin-mscalendar-v2.1.0
 PLUGIN_PACKAGES += mattermost-plugin-msteams-meetings-v3.0.0
 PLUGIN_PACKAGES += mattermost-plugin-metrics-v0.7.0
 PLUGIN_PACKAGES += mattermost-plugin-channel-export-v1.3.0
@@ -179,9 +181,9 @@ PLUGIN_PACKAGES += mattermost-plugin-legal-hold-v1.1.6
 # download the package from to work. This will no longer be needed when we unify
 # the way we pre-package FIPS and non-FIPS plugins.
 ifeq ($(FIPS_ENABLED),true)
-	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.12.1%2Bf370c05-fips
-	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.9.0%2Bc234d17-fips
-	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.1.0%2B23ece5d-fips
+	PLUGIN_PACKAGES  = mattermost-plugin-playbooks-v2.13.0%2Bb06e204-fips
+	PLUGIN_PACKAGES += mattermost-plugin-agents-v2.13.0%2B219c776-fips
+	PLUGIN_PACKAGES += mattermost-plugin-boards-v10.2.0%2Bd046f7c-fips
 endif
 
 EE_PACKAGES=$(shell $(GO) list $(BUILD_ENTERPRISE_DIR)/...)
@@ -354,18 +356,29 @@ i18n-extract: ## Extract strings for translation from the source code
 	cd ../tools/mmgotool && $(GO) install .
 	$(GOBIN)/mmgotool i18n extract --portal-dir=""
 
+# Only a translation run changes the non-English catalogs, so only a run is held
+# to them: anywhere else, a change to en.json may leave them behind for the next
+# run, and only en.json is checked. I18N_TRANSLATION_RUN=true or false says which,
+# as CI does; unset, a translations/* branch is a run, as in
+# i18n/scripts/lib/translation_run.mjs.
+ifeq ($(I18N_TRANSLATION_RUN),)
+I18N_TRANSLATION_RUN = $(if $(filter translations/%,$(shell git symbolic-ref --short -q HEAD 2>/dev/null)),true,false)
+endif
+I18N_SOURCE_ONLY = $(if $(filter-out true false,$(I18N_TRANSLATION_RUN)),$(error I18N_TRANSLATION_RUN is "$(I18N_TRANSLATION_RUN)"; set it to true or false, or leave it unset to go by the branch name))$(if $(filter true,$(I18N_TRANSLATION_RUN)),,--source-only)
+
 .PHONY: i18n-verify
-i18n-verify: ## Verify the non-English translation files against en.json
+i18n-verify: ## Verify the server's en.json, and in a translation run the non-English translation files against it
 	cd ../tools/mmgotool && $(GO) install .
-	$(GOBIN)/mmgotool i18n verify --warn-missing-ids
+	$(GOBIN)/mmgotool i18n verify --warn-missing-ids $(I18N_SOURCE_ONLY)
 
 .PHONY: i18n-verify-all
-i18n-verify-all: i18n-verify ## Run every translation check: both surfaces' catalogs, the glossary and the translation pipeline
+i18n-verify-all: i18n-verify ## Run every translation check: both surfaces' catalogs (only en.json outside a translation run), the glossary, and the translation pipeline's tests and lint
 	cd ../tools/mmgotool && $(GO) test ./commands/ -run TestServerPluralTableMatchesGoI18n
 	@test -d $(BUILD_WEBAPP_DIR)/node_modules || { echo "$(BUILD_WEBAPP_DIR)/node_modules is missing; run make -C $(BUILD_WEBAPP_DIR) node_modules"; exit 1; }
-	cd $(BUILD_WEBAPP_DIR)/channels && npm run i18n-verify-translations -- --warn-missing-keys
-	cd .. && node --test i18n/scripts/*.test.mjs
+	cd $(BUILD_WEBAPP_DIR)/channels && npm run i18n-verify-translations -- --warn-missing-keys $(I18N_SOURCE_ONLY)
+	cd .. && node --test 'i18n/scripts/**/*.test.mjs'
 	cd .. && node i18n/scripts/check_glossary.mjs
+	cd ../i18n && $(abspath $(BUILD_WEBAPP_DIR))/node_modules/.bin/eslint .
 
 .PHONY: i18n-check
 i18n-check: ## Exit on empty translation strings and translation source strings
@@ -566,7 +579,7 @@ test-server: export GOTESTSUM_FORMAT := $(GOTESTSUM_FORMAT)
 test-server: export GOTESTSUM_JUNITFILE := $(GOTESTSUM_JUNITFILE)
 test-server: export GOTESTSUM_JSONFILE := $(GOTESTSUM_JSONFILE)
 test-server: test-server-pre
-	$(GOBIN)/gotestsum --rerun-fails=3 --packages="$(TE_PACKAGES) $(EE_PACKAGES)" -- $(GOFLAGS) -timeout=90m $(COVERAGE_FLAG)
+	$(GOBIN)/gotestsum --rerun-fails=3 --packages="$(TE_PACKAGES) $(EE_PACKAGES)" -- $(GOFLAGS) -timeout=$(TEST_TIMEOUT) $(COVERAGE_FLAG)
 ifneq ($(IS_CI),true)
   ifneq ($(MM_NO_DOCKER),true)
     ifneq ($(TEMP_DOCKER_SERVICES),)
@@ -708,6 +721,9 @@ validate-go-version: ## Validates the installed version of go against Mattermost
 .PHONY: build-templates
 build-templates: ## Compile all mjml email templates
 	cd $(TEMPLATES_DIR) && $(MAKE) build
+
+# Fresh dev configs send mail to Inbucket; settings stay editable.
+run-server run-server-faketime debug-server debug-server-headless: export MM_CUSTOM_DEFAULTS_PATH ?= $(CURDIR)/build/dev-custom-defaults.json
 
 .PHONY: run-server
 run-server: setup-go-work prepackaged-binaries validate-go-version start-docker client ## Starts the server.

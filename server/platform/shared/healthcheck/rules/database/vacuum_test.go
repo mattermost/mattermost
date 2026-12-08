@@ -65,9 +65,9 @@ func TestDBPostsDeadTuples(t *testing.T) {
 	}{
 		{"leader diagnostics absent", newSnapshot(nil, &model.SupportPacketStats{Posts: &posts}, nil), unknownDiagWant},
 		{"database type absent", vacuumSnapshot(nil, &dead, &posts, &old, nil), unknownDiagWant},
-		{"identity section failed", failSection(vacuumSnapshot(&postgres, &dead, &posts, &old, nil), model.SectionDatabaseIdentity), unknownDiagWant},
+		{"identity section failed", failSection(vacuumSnapshot(&postgres, &dead, &posts, &old, nil), model.SectionDatabaseIdentity), unknownDiagWant.withError("boom")},
 		{"non-Postgres database", vacuumSnapshot(&mysql, nil, nil, nil, nil), resolvedWant},
-		{"stats section failed", failSection(vacuumSnapshot(&postgres, &dead, &posts, &old, nil), model.SectionDatabaseStats), unknownDiagWant},
+		{"stats section failed", failSection(vacuumSnapshot(&postgres, &dead, &posts, &old, nil), model.SectionDatabaseStats), unknownDiagWant.withError("boom")},
 		{"dead tuples absent", vacuumSnapshot(&postgres, nil, &posts, &old, nil), unknownDiagWant},
 		{"negative dead tuples", vacuumSnapshot(&postgres, &negativeDead, &posts, &old, nil), unknownDiagWant},
 		{"estimated rows absent", vacuumSnapshot(&postgres, &dead, nil, &old, nil), unknownDiagWant},

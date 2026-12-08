@@ -66,8 +66,7 @@ export function resolveOption(field: PropertyField, value: unknown): PropertyFie
  *
  * Finally the list is capped by the field's arity: only a `multiselect` renders more
  * than one chip. That belongs here rather than in the renderer because arity is a
- * property of the field type, and because the count this returns is the count the
- * post row budgets — see `chipCount`.
+ * property of the field type.
  */
 export function resolveOptionChips(field: PropertyField, value: unknown): OptionChip[] {
     const entries = toValueList(value);
@@ -85,6 +84,10 @@ export function resolveOptionChips(field: PropertyField, value: unknown): Option
  * either, since it rebuilds the list from stored options on every read and leaves
  * it out when there are none, so it's the caller that knows which kind of field it
  * has.
+ *
+ * Whether a post attribute has anything to draw is decided on this (see
+ * `hasChipContent`): a field with no options resolves to nothing here, where
+ * `resolveOptionChips` would fall back to the stored strings.
  */
 export function resolveFieldOptionChips(field: PropertyField, value: unknown): OptionChip[] {
     const entries = toValueList(value);

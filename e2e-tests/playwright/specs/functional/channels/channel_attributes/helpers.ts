@@ -7,6 +7,8 @@ import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {Team} from '@mattermost/types/teams';
 import type {Page} from '@playwright/test';
 
+import type {PlaywrightExtended} from '@mattermost/playwright-lib';
+
 // Channel attributes share the access_control group with Classification Markings.
 export const GROUP = 'access_control';
 export const TARGET_TYPE = 'system';
@@ -195,6 +197,24 @@ export async function assignAttributeOwner(
     return adminClient.patchPropertyField(GROUP, field.object_type, field.id, {
         attrs: {owners: [{id: ownerId, type: 'plugin', scopes: []}]},
     });
+}
+
+/**
+ * Unarchives a channel through a team admin who is not a channel member, so
+ * required attributes stay unset. That admin can restore the channel but cannot
+ * set a member-tier value, so the restore skips it. Fields must be member-tier.
+ */
+export async function unarchiveWithoutRequiredValues(
+    pw: PlaywrightExtended,
+    adminClient: Client4,
+    teamId: string,
+    channelId: string,
+): Promise<void> {
+    const restorer = await pw.createNewUserProfile(adminClient, {prefix: 'restorer'});
+    await adminClient.addToTeam(teamId, restorer.id);
+    await adminClient.updateTeamMemberSchemeRoles(teamId, restorer.id, true, true);
+    const {client} = await pw.makeClient({username: restorer.username, password: restorer.password});
+    await client.unarchiveChannel(channelId);
 }
 
 export async function createChannelForAttributes(
