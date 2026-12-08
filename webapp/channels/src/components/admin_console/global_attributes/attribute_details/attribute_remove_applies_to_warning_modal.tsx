@@ -9,7 +9,10 @@ import {GenericModal} from '@mattermost/components';
 
 import {openModal} from 'actions/views/modals';
 
-import {getAttributeFieldValueCount} from 'components/admin_console/global_attributes/utils';
+import {
+    peekAttributeFieldValueCount,
+    refreshAttributeFieldValueCount,
+} from 'components/admin_console/global_attributes/value_count_cache';
 
 import {ModalIdentifiers} from 'utils/constants';
 
@@ -33,9 +36,12 @@ type Props = {
 /**
  * Confirms removing Applies-to resources from an existing attribute before
  * Save runs. Removing a resource deletes its linked field, and with it every
- * non-empty value stored under it. Counts are loaded while the dialog is open;
- * Confirm stays disabled until each count succeeds or falls back to a generic
- * warning.
+ * non-empty value stored under it.
+ *
+ * Counts: Attribute Details may have warm-cached each field already. When
+ * every target is warm, Confirm starts enabled with those numbers; the modal
+ * still refreshes on open. Confirm stays disabled until each count succeeds
+ * or falls back to a generic warning. Stale responses are ignored on unmount.
  *
  * Resolves the returned promise with false on both explicit Cancel and any
  * other dismissal (backdrop click, Esc) -- handleSave treats "not confirmed"
@@ -78,14 +84,29 @@ function ConfirmRemoveAppliesToModal({targets, onConfirm, onCancel, onExited}: P
 
     useEffect(() => {
         let cancelled = false;
+
+        // Warm cache + refresh-on-open: show warm numbers immediately when
+        // every target is already cached (Confirm enabled); always refresh;
+        // ignore results after unmount / target change.
+        const warmCounts: Partial<Record<ResourceObjectType, CountResult>> = {};
+        let allWarm = targets.length > 0;
+        for (const target of targets) {
+            const warm = peekAttributeFieldValueCount(target.resourceType, target.fieldId);
+            if (warm === undefined) {
+                allWarm = false;
+            } else {
+                warmCounts[target.resourceType] = warm;
+            }
+        }
+        if (Object.keys(warmCounts).length > 0) {
+            setCounts(warmCounts);
+        }
+        setSettled(allWarm);
+
         const load = async () => {
             const entries = await Promise.all(targets.map(async (target) => {
-                try {
-                    const result = await getAttributeFieldValueCount(target.resourceType, target.fieldId);
-                    return [target.resourceType, result.count] as const;
-                } catch {
-                    return [target.resourceType, 'error'] as const;
-                }
+                const result = await refreshAttributeFieldValueCount(target.resourceType, target.fieldId);
+                return [target.resourceType, result] as const;
             }));
             if (!cancelled) {
                 setCounts(Object.fromEntries(entries));

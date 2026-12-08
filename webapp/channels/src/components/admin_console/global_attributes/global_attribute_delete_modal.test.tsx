@@ -9,8 +9,16 @@ import {Client4} from 'mattermost-redux/client';
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
 import GlobalAttributeDeleteModal from './global_attribute_delete_modal';
+import {
+    clearAttributeFieldValueCountCache,
+    refreshAttributeFieldValueCount,
+} from './value_count_cache';
 
 describe('GlobalAttributeDeleteModal', () => {
+    beforeEach(() => {
+        clearAttributeFieldValueCountCache();
+    });
+
     const renderModal = (overrides: Partial<React.ComponentProps<typeof GlobalAttributeDeleteModal>> = {}) => {
         const props = {
             name: 'Department',
@@ -99,6 +107,27 @@ describe('GlobalAttributeDeleteModal', () => {
 
         expect(await screen.findByText(/permanently delete 4 stored values/i)).toBeInTheDocument();
         await waitFor(() => expect(confirm).toBeEnabled());
+    });
+
+    it('opens with a warm cached count enabled, then refreshes', async () => {
+        const countSpy = jest.spyOn(Client4, 'getPropertyFieldValueCount').mockResolvedValue({count: 2});
+        await refreshAttributeFieldValueCount('user', 'user-field');
+
+        let resolveRefresh: (value: {count: number}) => void = () => {};
+        countSpy.mockImplementation(() => new Promise((resolve) => {
+            resolveRefresh = resolve;
+        }));
+
+        renderModal({valueImpact: {kind: 'stored', objectType: 'user', fieldId: 'user-field'}});
+
+        const confirm = screen.getByRole('button', {name: /^delete$/i});
+        expect(confirm).toBeEnabled();
+        expect(screen.getByText(/permanently delete 2 stored values/i)).toBeInTheDocument();
+        expect(screen.queryByText(/checking stored values/i)).not.toBeInTheDocument();
+
+        resolveRefresh({count: 5});
+        expect(await screen.findByText(/permanently delete 5 stored values/i)).toBeInTheDocument();
+        expect(confirm).toBeEnabled();
     });
 
     it('falls back to a value-loss warning when the count cannot be loaded', async () => {

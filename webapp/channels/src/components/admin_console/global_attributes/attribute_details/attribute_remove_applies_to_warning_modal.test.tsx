@@ -8,9 +8,18 @@ import {Client4} from 'mattermost-redux/client';
 
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 
+import {
+    clearAttributeFieldValueCountCache,
+    refreshAttributeFieldValueCount,
+} from '../value_count_cache';
+
 import ConfirmRemoveAppliesToModal from './attribute_remove_applies_to_warning_modal';
 
 describe('ConfirmRemoveAppliesToModal', () => {
+    beforeEach(() => {
+        clearAttributeFieldValueCountCache();
+    });
+
     const targets = [
         {resourceType: 'user' as const, fieldId: 'user-field'},
         {resourceType: 'post' as const, fieldId: 'post-field'},
@@ -59,5 +68,49 @@ describe('ConfirmRemoveAppliesToModal', () => {
 
         expect(await screen.findByText(/every value stored for this attribute on Channels/i)).toBeInTheDocument();
         await waitFor(() => expect(screen.getByRole('button', {name: /remove and save/i})).toBeEnabled());
+    });
+
+    it('opens with warm cached counts enabled, then refreshes', async () => {
+        const countSpy = jest.spyOn(Client4, 'getPropertyFieldValueCount').mockImplementation(async (_group, objectType) => {
+            if (objectType === 'user') {
+                return {count: 3};
+            }
+            return {count: 0};
+        });
+        await refreshAttributeFieldValueCount('user', 'user-field');
+        await refreshAttributeFieldValueCount('post', 'post-field');
+
+        let resolveUser: (value: {count: number}) => void = () => {};
+        let resolvePost: (value: {count: number}) => void = () => {};
+        countSpy.mockImplementation((_group, objectType) => {
+            if (objectType === 'user') {
+                return new Promise((resolve) => {
+                    resolveUser = resolve;
+                });
+            }
+            return new Promise((resolve) => {
+                resolvePost = resolve;
+            });
+        });
+
+        renderWithContext(
+            <ConfirmRemoveAppliesToModal
+                targets={targets}
+                onConfirm={jest.fn()}
+                onCancel={jest.fn()}
+                onExited={jest.fn()}
+            />,
+        );
+
+        const confirm = screen.getByRole('button', {name: /remove and save/i});
+        expect(confirm).toBeEnabled();
+        expect(screen.getByText(/permanently delete 3 stored values on Users/i)).toBeInTheDocument();
+        expect(screen.getByText(/no stored values were found on Posts when this dialog opened/i)).toBeInTheDocument();
+
+        resolveUser({count: 9});
+        resolvePost({count: 1});
+        expect(await screen.findByText(/permanently delete 9 stored values on Users/i)).toBeInTheDocument();
+        expect(screen.getByText(/permanently delete 1 stored value on Posts/i)).toBeInTheDocument();
+        expect(confirm).toBeEnabled();
     });
 });

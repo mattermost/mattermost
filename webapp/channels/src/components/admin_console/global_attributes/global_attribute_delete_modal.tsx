@@ -9,7 +9,10 @@ import {GenericModal} from '@mattermost/components';
 
 import {openModal} from 'actions/views/modals';
 
-import {getAttributeFieldValueCount} from 'components/admin_console/global_attributes/utils';
+import {
+    peekAttributeFieldValueCount,
+    refreshAttributeFieldValueCount,
+} from 'components/admin_console/global_attributes/value_count_cache';
 
 import {ModalIdentifiers} from 'utils/constants';
 
@@ -79,8 +82,13 @@ export const useGlobalAttributeFieldDelete = () => {
 function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = false, sourcePluginId, ownerPluginIds, valueImpact}: Props) {
     const {formatMessage, formatList} = useIntl();
     const counting = valueImpact?.kind === 'stored';
-    const [countState, setCountState] = useState<'loading' | 'ready' | 'error'>(counting ? 'loading' : 'ready');
-    const [count, setCount] = useState(0);
+    const warmCount = counting ? peekAttributeFieldValueCount(valueImpact.objectType, valueImpact.fieldId) : undefined;
+    let initialCountState: 'loading' | 'ready' | 'error' = 'ready';
+    if (counting) {
+        initialCountState = warmCount === undefined ? 'loading' : 'ready';
+    }
+    const [countState, setCountState] = useState<'loading' | 'ready' | 'error'>(initialCountState);
+    const [count, setCount] = useState(warmCount ?? 0);
 
     useEffect(() => {
         if (valueImpact?.kind !== 'stored') {
@@ -88,18 +96,32 @@ function GlobalAttributeDeleteModal({name, onConfirm, onExited, isOrphaned = fal
         }
         const {objectType, fieldId} = valueImpact;
         let cancelled = false;
+
+        // Warm cache from Attribute Details prefetch: show immediately with
+        // Confirm enabled, then always refresh. Ignore the response after
+        // unmount / field change (cancelled) or if a newer fetch superseded it.
+        const warm = peekAttributeFieldValueCount(objectType, fieldId);
+        const hadWarm = warm !== undefined;
+        if (hadWarm) {
+            setCount(warm);
+            setCountState('ready');
+        } else {
+            setCountState('loading');
+        }
+
         const load = async () => {
-            try {
-                const result = await getAttributeFieldValueCount(objectType, fieldId);
-                if (!cancelled) {
-                    setCount(result.count);
-                    setCountState('ready');
-                }
-            } catch {
-                if (!cancelled) {
+            const result = await refreshAttributeFieldValueCount(objectType, fieldId);
+            if (cancelled) {
+                return;
+            }
+            if (result === 'error') {
+                if (!hadWarm) {
                     setCountState('error');
                 }
+                return;
             }
+            setCount(result);
+            setCountState('ready');
         };
         load();
         return () => {
