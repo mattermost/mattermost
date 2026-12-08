@@ -359,6 +359,8 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	auditRec.AddEventPriorState(oldChannel)
 
+	updatingGroupConstrained := channel.GroupConstrained != nil && *channel.GroupConstrained != oldChannel.IsGroupConstrained()
+
 	switch oldChannel.Type {
 	case model.ChannelTypeOpen:
 		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManagePublicChannelProperties); !ok {
@@ -421,6 +423,20 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		model.AddEventParameterToAuditRec(auditRec, "new_channel_name", oldChannel.Name)
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *channel.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "updateChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	if channel.GroupConstrained != nil {
 		oldChannel.GroupConstrained = channel.GroupConstrained
 	}
@@ -451,6 +467,19 @@ func updateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(oldChannel); err != nil {
 		c.Logger.Warn("Error while writing response", mlog.Err(err))
 	}
+}
+
+// requireLinkedGroupsToConstrain reads from the master so that groups linked just before the
+// request, as the System Console does when it saves, are counted.
+func requireLinkedGroupsToConstrain(c *Context, channelID, where string) *model.AppError {
+	_, groupCount, appErr := c.App.GetGroupsByChannel(c.AppContext.With(app.RequestContextWithMaster), channelID, model.GroupSearchOpts{})
+	if appErr != nil {
+		return appErr
+	}
+	if groupCount == 0 {
+		return model.NewAppError(where, "api.channel.patch_update_channel.group_constrained_no_groups.app_error", nil, "", http.StatusBadRequest)
+	}
+	return nil
 }
 
 func updateChannelPrivacy(c *Context, w http.ResponseWriter, r *http.Request) {
@@ -565,6 +594,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 	updatingProperties := patch.DisplayName != nil || patch.Name != nil || patch.Header != nil || patch.Purpose != nil || patch.GroupConstrained != nil || patch.DefaultCategoryName != nil
 	updatingAutoTranslation := patch.AutoTranslation != nil
 	updatingManagedCategory := patch.ManagedCategoryName != nil
+	updatingGroupConstrained := patch.GroupConstrained != nil && *patch.GroupConstrained != originalOldChannel.IsGroupConstrained()
 	updatingDiscoverable := patch.Discoverable != nil
 	updatingDisableJoinLeaveMessages := patch.DisableJoinLeaveMessages != nil
 	updatingSpace := patch.SpaceId != nil && *patch.SpaceId != oldChannel.SpaceId
@@ -694,6 +724,20 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	if updatingGroupConstrained {
+		if ok, _ := c.App.SessionHasPermissionToChannel(c.AppContext, *c.AppContext.Session(), c.Params.ChannelId, model.PermissionManageChannelRoles); !ok {
+			c.SetPermissionError(model.PermissionManageChannelRoles)
+			return
+		}
+
+		if *patch.GroupConstrained {
+			if groupErr := requireLinkedGroupsToConstrain(c, oldChannel.Id, "patchChannel"); groupErr != nil {
+				c.Err = groupErr
+				return
+			}
+		}
+	}
+
 	// The space is not written with the rest of the channel: that write would put back the space the
 	// channel was read with, and would not notice that someone moved it meanwhile. It changes the space
 	// only while the channel is still in the one it was read in.
@@ -722,7 +766,7 @@ func patchChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// If the channel is now group constrained but wasn't previously, delete members that aren't part of the channel's groups.
 	// The patch above is already committed, so this runs even when the change of space failed.
-	if patch.GroupConstrained != nil && *patch.GroupConstrained && (originalOldChannel.GroupConstrained == nil || !*originalOldChannel.GroupConstrained) {
+	if updatingGroupConstrained && *patch.GroupConstrained {
 		channelID := rchannel.Id
 		c.App.Srv().Go(func() {
 			if err := c.App.DeleteGroupConstrainedChannelMemberships(c.AppContext, &channelID); err != nil {

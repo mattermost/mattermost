@@ -1094,7 +1094,7 @@ describe('moveChannelToCategory', () => {
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
             query({include_spaces: 'true'}).
-            delayBody(100).
+            delay(100).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
                 {...favoritesCategory, channel_ids: ['channel1'], sorting: CategorySorting.Manual},
@@ -1137,7 +1137,7 @@ describe('moveChannelToCategory', () => {
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
             query({include_spaces: 'true'}).
-            delayBody(100).
+            delay(100).
             reply(400);
 
         const moveRequest = store.dispatch(Actions.moveChannelToCategory(favoritesCategory.id, 'channel1', 0));
@@ -1561,7 +1561,7 @@ describe('moveChannelsToCategory', () => {
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
             query({include_spaces: 'true'}).
-            delayBody(100).
+            delay(100).
             reply(200, [
                 {...category1, channel_ids: ['channel2']},
                 {...favoritesCategory, channel_ids: ['channel1'], sorting: CategorySorting.Manual},
@@ -1604,7 +1604,7 @@ describe('moveChannelsToCategory', () => {
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${teamId}/channels/categories`).
             query({include_spaces: 'true'}).
-            delayBody(100).
+            delay(100).
             reply(400);
 
         const moveRequest = store.dispatch(Actions.moveChannelsToCategory(favoritesCategory.id, ['channel1'], 0));
