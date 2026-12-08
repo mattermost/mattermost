@@ -42,6 +42,9 @@ export type GlobalAttributesListingResult = {
     // not unmounted (and keyboard focus lost) during the post-save refetch.
     hasUnfilteredListing: boolean;
     refetch: () => Promise<void>;
+
+    // Apply a listing from a PUT response without a round-trip read.
+    setDirectListing: (incomingRows: GlobalAttributeListingRow[]) => void;
 };
 
 function useDebouncedValue<T>(value: T, delay: number): T {
@@ -141,6 +144,17 @@ export default function useGlobalAttributesListing({
         !applied.source &&
         !applied.resourceType;
 
+    // Apply a listing from a PUT response without a round-trip read. Bumping
+    // latestRequestId drops any in-flight fetch (replica lag cannot overwrite).
+    const setDirectListing = useCallback((incomingRows: GlobalAttributeListingRow[]) => {
+        latestRequestId.current++;
+        dispatch({type: PropertyTypes.RECEIVED_PROPERTY_FIELDS, data: {fields: incomingRows.map((row) => row.field)}});
+        setRows(incomingRows);
+        setApplied({term: debouncedTerm, source, resourceType});
+        setLoading(false);
+        setError(false);
+    }, [debouncedTerm, source, resourceType, dispatch]);
+
     return {
         rows: rows ?? [],
         loaded: rows !== null,
@@ -149,5 +163,6 @@ export default function useGlobalAttributesListing({
         querySynced,
         hasUnfilteredListing,
         refetch: fetchListing,
+        setDirectListing,
     };
 }

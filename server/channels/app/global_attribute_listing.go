@@ -4,11 +4,13 @@
 package app
 
 import (
+	"errors"
 	"net/http"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/app/properties"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // globalAttributeListingPolicy is the part of the Global Attributes listing that
@@ -68,7 +70,11 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.
 		return nil, mapPropertyServiceError("ReorderGlobalAttributes", properties.ErrLicenseRequired)
 	}
 
-	current, appErr := a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+	// Use the primary DB for both reads so a saved order is not hidden by
+	// replica lag.
+	masterRctx := store.RequestContextWithMaster(rctx)
+
+	current, appErr := a.SearchGlobalAttributeListing(masterRctx, model.GlobalAttributeListingSearch{})
 	if appErr != nil {
 		return nil, appErr
 	}
@@ -82,10 +88,13 @@ func (a *App) ReorderGlobalAttributes(rctx request.CTX, order []string) (*model.
 	}
 
 	if err := a.Srv().Store().PropertyField().SetGlobalAttributeSortOrders(group.ID, order); err != nil {
+		if errors.Is(err, store.ErrGlobalAttributeListingChanged) {
+			return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.listing_changed.app_error", nil, "", http.StatusConflict)
+		}
 		return nil, model.NewAppError("ReorderGlobalAttributes", "app.property_field.reorder_global_attribute_listing.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 	}
 
-	listing, appErr := a.SearchGlobalAttributeListing(rctx, model.GlobalAttributeListingSearch{})
+	listing, appErr := a.SearchGlobalAttributeListing(masterRctx, model.GlobalAttributeListingSearch{})
 	if appErr != nil {
 		return nil, appErr
 	}

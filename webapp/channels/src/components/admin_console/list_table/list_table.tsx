@@ -127,15 +127,21 @@ function DraggableRow<T extends TableMandatoryTypes>({
     });
 
     const handleKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+        // Capture before onReorder triggers the re-render that moves the row.
+        // ArrowDown detaches the focused button (browsers clear focus on
+        // insertBefore); rAF restores it after React's commit.
+        const target = e.currentTarget;
         if (e.key === 'ArrowUp') {
             e.preventDefault();
             if (row.index > 0) {
                 tableMeta.onReorder?.(row.index, row.index - 1);
+                requestAnimationFrame(() => target.focus());
             }
         } else if (e.key === 'ArrowDown') {
             e.preventDefault();
             if (row.index < totalRows - 1) {
                 tableMeta.onReorder?.(row.index, row.index + 1);
+                requestAnimationFrame(() => target.focus());
             }
         }
     };

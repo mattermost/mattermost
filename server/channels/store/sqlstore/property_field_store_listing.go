@@ -15,6 +15,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
 // listingTable is a table reference in the listing query. It is the only value
@@ -147,6 +148,15 @@ func listingWhere(opts model.GlobalAttributeListingOpts) sq.Sqlizer {
 	return where
 }
 
+// listingOrderByClause is the canonical SQL ORDER BY for the Global Attributes
+// listing: numeric sort_order ascending (NULLs last), then display name or
+// Name case-insensitively, then ID as a stable tie-breaker.
+//
+// Squirrel treats every '?' as a placeholder; the regex is written without one.
+// Callers must pass three args: PropertyFieldAttrSortOrder (twice) and
+// PropertyFieldAttrDisplayName.
+const listingOrderByClause = "CASE WHEN (Attrs->>?::text) ~ '^(-|)[0-9]+([.][0-9]+){0,1}$' THEN CAST(Attrs->>?::text AS double precision) ELSE NULL END ASC NULLS LAST, LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC"
+
 // SearchGlobalAttributeListing returns the Global Attributes listing rows
 // matching the filters: every live system-level template in the group plus the
 // live system-level fields of an allowed resource type that link to no template.
@@ -164,12 +174,8 @@ func (s *SqlPropertyFieldStore) SearchGlobalAttributeListing(rctx request.CTX, o
 	db := s.DBXFromContext(rctx.Context())
 	builder := s.tableSelectQuery.
 		Where(listingWhere(opts)).
-		// Listing order: numeric attrs.sort_order, then display name (or Name),
-		// then ID. Rows without a numeric sort_order follow the numbered ones.
-		// Squirrel treats every '?' as a placeholder, including one inside a
-		// string, so the number pattern is written without one.
 		OrderByClause(
-			"CASE WHEN (Attrs->>?::text) ~ '^(-|)[0-9]+([.][0-9]+){0,1}$' THEN CAST(Attrs->>?::text AS double precision) ELSE NULL END ASC NULLS LAST, LOWER(COALESCE(NULLIF(Attrs->>?, ''), Name)) ASC, ID ASC",
+			listingOrderByClause,
 			model.PropertyFieldAttrSortOrder,
 			model.PropertyFieldAttrSortOrder,
 			model.PropertyFieldAttrDisplayName,
@@ -263,8 +269,14 @@ func (s *SqlPropertyFieldStore) SetGlobalAttributeSortOrders(groupID string, ord
 }
 
 func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper, groupID string, orderedIDs []string) error {
-	// Lock by ID first so create and reorder share one acquisition order and
-	// cannot deadlock when a concurrent create holds listing rows FOR UPDATE.
+	// Serialize with concurrent creates in the same group by locking the group
+	// row first. Both paths take this lock before the row-level locks, so the
+	// two cannot deadlock.
+	if err := s.lockPropertyGroupTx(tx, groupID); err != nil {
+		return err
+	}
+	// Lock the rows in ID order so a concurrent reorder cannot deadlock with a
+	// concurrent delete that also takes row locks.
 	if err := s.lockPropertyFieldIDsTx(tx, groupID, orderedIDs); err != nil {
 		return err
 	}
@@ -272,6 +284,23 @@ func (s *SqlPropertyFieldStore) setGlobalAttributeSortOrdersTx(tx *sqlxTxWrapper
 		if err := s.setOneGlobalAttributeSortOrderTx(tx, groupID, id, float64(i)); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// lockPropertyGroupTx takes a row-level lock on the PropertyGroups row for
+// groupID, serializing all callers that need a consistent view of the listing
+// for that group (create + reorder). ErrNoRows means the group does not exist;
+// callers that need it to exist must check separately.
+func (s *SqlPropertyFieldStore) lockPropertyGroupTx(tx *sqlxTxWrapper, groupID string) error {
+	var id string
+	err := tx.GetBuilder(&id, s.getQueryBuilder().
+		Select("ID").
+		From("PropertyGroups").
+		Where(sq.Eq{"ID": groupID}).
+		Suffix("FOR UPDATE"))
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return errors.Wrap(err, "property_field_lock_group_for_update")
 	}
 	return nil
 }
@@ -310,7 +339,7 @@ func (s *SqlPropertyFieldStore) setOneGlobalAttributeSortOrderTx(tx *sqlxTxWrapp
 		return errors.Wrap(affErr, "property_field_set_global_attribute_sort_orders_rows")
 	}
 	if affected != 1 {
-		return errors.Errorf("property_field_set_global_attribute_sort_orders: field %s was not updated", id)
+		return store.ErrGlobalAttributeListingChanged
 	}
 	return nil
 }
@@ -365,39 +394,6 @@ func listingSortOrderValue(attrs model.StringInterface) (float64, bool) {
 	}
 }
 
-func listingDisplayName(field *model.PropertyField) string {
-	if field.Attrs != nil {
-		if raw, ok := field.Attrs[model.PropertyFieldAttrDisplayName].(string); ok && raw != "" {
-			return raw
-		}
-	}
-	return field.Name
-}
-
-// compareGlobalAttributeListingOrder mirrors the listing SQL order: numeric
-// sort_order ASC NULLS LAST, then lower(display_name or name), then id.
-func compareGlobalAttributeListingOrder(a, b *model.PropertyField) int {
-	av, aok := listingSortOrderValue(a.Attrs)
-	bv, bok := listingSortOrderValue(b.Attrs)
-	switch {
-	case aok && bok:
-		if av < bv {
-			return -1
-		}
-		if av > bv {
-			return 1
-		}
-	case aok:
-		return -1
-	case bok:
-		return 1
-	}
-	if c := strings.Compare(strings.ToLower(listingDisplayName(a)), strings.ToLower(listingDisplayName(b))); c != 0 {
-		return c
-	}
-	return strings.Compare(a.ID, b.ID)
-}
-
 // assignListingSortOrderOnCreate densifies any missing listing sort_order values
 // from the current server order (under row locks) and sets field.Attrs.sort_order
 // to the next append index. Runs inside the create transaction so a failed
@@ -423,22 +419,42 @@ func (s *SqlPropertyFieldStore) assignListingSortOrderOnCreate(tx *sqlxTxWrapper
 		return nil
 	}
 
+	// Serialize with concurrent creates and reorders by locking the group row
+	// first. Both paths take this lock before any row-level locks.
+	if err := s.lockPropertyGroupTx(tx, field.GroupID); err != nil {
+		return err
+	}
+
 	opts := model.GlobalAttributeListingOpts{
 		GroupID:              field.GroupID,
 		AllowedResourceTypes: listingCreateResourceTypes,
 	}
-	// Lock by ID so this path and SetGlobalAttributeSortOrders share one order.
-	// Listing order for filling missing sort_order is applied in memory below.
-	builder := s.tableSelectQuery.
+	// Lock existing listing rows in ID order — canonical for both create and
+	// reorder, preventing deadlock with concurrent deletes.
+	var ids []string
+	if err := tx.SelectBuilder(&ids, s.getQueryBuilder().
+		Select("ID").
+		From("PropertyFields").
 		Where(listingWhere(opts)).
 		OrderBy("ID ASC").
-		Suffix("FOR UPDATE")
-
-	fields := []*model.PropertyField{}
-	if err := tx.SelectBuilder(&fields, builder); err != nil {
+		Suffix("FOR UPDATE")); err != nil {
 		return errors.Wrap(err, "property_field_create_listing_sort_order_lock")
 	}
-	slices.SortFunc(fields, compareGlobalAttributeListingOrder)
+
+	// Re-select the same (now locked) rows in listing SQL order so gap-filling
+	// uses the DB collation, not Go byte order. This matches the order admins
+	// see and prevents a spurious reshuffle on first create after upgrade.
+	var fields []*model.PropertyField
+	if err := tx.SelectBuilder(&fields, s.tableSelectQuery.
+		Where(listingWhere(opts)).
+		OrderByClause(
+			listingOrderByClause,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrSortOrder,
+			model.PropertyFieldAttrDisplayName,
+		)); err != nil {
+		return errors.Wrap(err, "property_field_create_listing_sort_order_order")
+	}
 
 	max := float64(-1)
 	for _, existing := range fields {
@@ -460,9 +476,14 @@ func (s *SqlPropertyFieldStore) assignListingSortOrderOnCreate(tx *sqlxTxWrapper
 		next++
 	}
 
-	if field.Attrs == nil {
-		field.Attrs = model.StringInterface{}
+	// Only assign when the caller did not provide a numeric sort_order. This
+	// preserves an explicit position from the CPA create path and from any
+	// caller that fills sort_order itself.
+	if _, ok := listingSortOrderValue(field.Attrs); !ok {
+		if field.Attrs == nil {
+			field.Attrs = model.StringInterface{}
+		}
+		field.Attrs[model.PropertyFieldAttrSortOrder] = next
 	}
-	field.Attrs[model.PropertyFieldAttrSortOrder] = next
 	return nil
 }

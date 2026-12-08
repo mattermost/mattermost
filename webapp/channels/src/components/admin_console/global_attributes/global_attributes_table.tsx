@@ -480,8 +480,9 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const classificationAttributePageReachable = useClassificationAttributePageReachable();
     const isMobileView = useSelector(getIsMobileView);
 
-    const {rows: listingRows, loaded, error: loadError, hasUnfilteredListing, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const {rows: listingRows, loaded, error: loadError, hasUnfilteredListing, refetch, setDirectListing} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
     const refetchRef = useLatest(refetch);
+    const setDirectListingRef = useLatest(setDirectListing);
 
     const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
@@ -540,15 +541,14 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 if (reorderEpoch.current !== epoch) {
                     return;
                 }
-                await Client4.reorderGlobalAttributes(order);
+                const response = await Client4.reorderGlobalAttributes(order);
                 if (reorderEpoch.current !== epoch) {
                     return;
                 }
 
-                // Always the latest query's refetch: a filter applied while the
-                // PUT was pending must not be overwritten by a stale unfiltered
-                // closure. Request id invalidation drops any older response.
-                await refetchRef.current();
+                // Inject the PUT response directly so a read-replica deployment
+                // cannot serve the pre-save order on the subsequent GET.
+                setDirectListingRef.current(response.rows);
             } catch {
                 reorderEpoch.current += 1;
                 setOrderOverride(null);
@@ -558,7 +558,7 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
             }
         });
-    }, [canReorder, formatMessage, refetchRef, rows]);
+    }, [canReorder, formatMessage, refetchRef, setDirectListingRef, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest
