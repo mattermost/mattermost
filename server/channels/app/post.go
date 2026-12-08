@@ -1067,6 +1067,11 @@ func (a *App) UpdatePost(rctx request.CTX, receivedUpdatedPost *model.Post, upda
 	}
 
 	if !updatePostOptions.SafeUpdate {
+		if receivedUpdatedPost.IsPinned != oldPost.IsPinned {
+			if guardErr := a.runGuardedPostPinWillBeChanged(rctx, oldPost, receivedUpdatedPost.IsPinned); guardErr != nil {
+				return nil, false, guardErr
+			}
+		}
 		newPost.IsPinned = receivedUpdatedPost.IsPinned
 		newPost.HasReactions = receivedUpdatedPost.HasReactions
 		newPost.SetProps(receivedUpdatedPost.GetProps())
@@ -1543,12 +1548,6 @@ func (a *App) PatchPost(rctx request.CTX, postID string, patch *model.PostPatch,
 
 	if ok, _ := a.HasPermissionToChannel(rctx, post.UserId, post.ChannelId, model.PermissionUseChannelMentions); !ok {
 		patch.DisableMentionHighlights()
-	}
-
-	if patch.IsPinned != nil && *patch.IsPinned != post.IsPinned {
-		if guardErr := a.runGuardedPostPinWillBeChanged(rctx, post, *patch.IsPinned); guardErr != nil {
-			return nil, false, guardErr
-		}
 	}
 
 	post.Patch(patch)

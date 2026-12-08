@@ -365,10 +365,11 @@ func (a *App) UpsertPropertyValues(rctx request.CTX, values []*model.PropertyVal
 
 	if objectType == model.PropertyFieldObjectTypePost && targetID != "" {
 		post, postErr := a.GetSinglePost(rctx, targetID, false)
-		if postErr == nil {
-			if guardErr := a.runGuardedPropertyValuesWillBeUpserted(rctx, post.ChannelId, values); guardErr != nil {
-				return nil, guardErr
-			}
+		if postErr != nil {
+			return nil, postErr
+		}
+		if guardErr := a.runGuardedPropertyValuesWillBeUpserted(rctx, post.ChannelId, values); guardErr != nil {
+			return nil, guardErr
 		}
 	}
 
