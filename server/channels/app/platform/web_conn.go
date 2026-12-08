@@ -577,13 +577,14 @@ func (wc *WebConn) readPump() {
 			return
 		}
 
+		authenticated := wc.IsAuthenticated()
+
 		// Reject binary frames from unauthenticated connections. See MM-68222.
-		if msgType != websocket.TextMessage && !wc.IsAuthenticated() {
+		if msgType != websocket.TextMessage && !authenticated {
 			wc.logSocketErr("websocket.UnauthBinary", errors.New("binary frames require authentication"))
 			return
 		}
 
-		authenticated := wc.IsAuthenticated()
 		var limits *frameLimits
 		if wc.Platform.Config().FeatureFlags.WebSocketFrameLimits {
 			limits = &unauthenticatedFrameLimits
