@@ -120,6 +120,8 @@ func TestSubjectClone(t *testing.T) {
 		Attributes: map[string]any{"department": "security"},
 		Session:    map[string]any{"mdm_enrolled": true},
 		Email:      "user@example.com",
+		Roles:      []string{SystemUserRoleId},
+		Groups:     []string{"group-1"},
 	}
 
 	cloned := orig.Clone()
@@ -130,9 +132,26 @@ func TestSubjectClone(t *testing.T) {
 	cloned.ScopedRoles[0].Role = SystemAdminRoleId
 	cloned.Attributes["department"] = "hr"
 	cloned.Session["mdm_enrolled"] = false
+	cloned.Roles[0] = SystemAdminRoleId
+	cloned.Groups[0] = "group-2"
 
+	require.Equal(t, []string{SystemUserRoleId}, orig.Roles)
+	require.Equal(t, []string{"group-1"}, orig.Groups)
 	require.Equal(t, SystemUserRoleId, orig.Role)
 	require.Equal(t, SystemUserRoleId, orig.ScopedRoles[0].Role)
 	require.Equal(t, "security", orig.Attributes["department"])
 	require.Equal(t, true, orig.Session["mdm_enrolled"])
+}
+
+func TestEmailDomain(t *testing.T) {
+	for email, want := range map[string]string{
+		"user@Example.COM":           "example.com",
+		"a@b@sub.example.org":        "sub.example.org",
+		"no-at-sign":                 "",
+		"":                           "",
+		"trailing@":                  "",
+		"user@xn--bcher-kva.example": "xn--bcher-kva.example",
+	} {
+		require.Equal(t, want, EmailDomain(email), email)
+	}
 }
