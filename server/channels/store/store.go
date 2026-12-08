@@ -829,8 +829,10 @@ type TokenStore interface {
 
 type DesktopTokensStore interface {
 	GetUserId(token string, minCreatedAt int64) (*string, error)
-	ConsumeToken(token string, minCreateAt int64) (*string, error)
-	Insert(token string, createAt int64, userID string) error
+	// ConsumeToken deletes the token and returns its user and, when the
+	// token was issued with one, its sign-in record.
+	ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error)
+	Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error
 	Delete(token string) error
 	DeleteByUserId(userID string) error
 	DeleteOlderThan(minCreatedAt int64) error

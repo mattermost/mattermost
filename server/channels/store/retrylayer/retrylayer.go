@@ -5453,21 +5453,21 @@ func (s *RetryLayerDeliveryTrackingStore) SaveTrackedChannelIDs(rctx request.CTX
 
 }
 
-func (s *RetryLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, error) {
+func (s *RetryLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error) {
 
 	tries := 0
 	for {
-		result, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
+		result, resultVar1, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
 		if err == nil {
-			return result, nil
+			return result, resultVar1, nil
 		}
 		if !isRepeatableError(err) {
-			return result, err
+			return result, resultVar1, err
 		}
 		tries++
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
-			return result, err
+			return result, resultVar1, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -5558,11 +5558,11 @@ func (s *RetryLayerDesktopTokensStore) GetUserId(token string, minCreatedAt int6
 
 }
 
-func (s *RetryLayerDesktopTokensStore) Insert(token string, createAt int64, userID string) error {
+func (s *RetryLayerDesktopTokensStore) Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error {
 
 	tries := 0
 	for {
-		err := s.DesktopTokensStore.Insert(token, createAt, userID)
+		err := s.DesktopTokensStore.Insert(token, createAt, userID, signIn)
 		if err == nil {
 			return nil
 		}

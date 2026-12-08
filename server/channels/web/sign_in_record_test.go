@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -52,8 +53,10 @@ func assertSignInRecord(t *testing.T, enabled bool, s *model.Session, want model
 		assert.Zero(t, s.SignedInAt)
 		return
 	}
-	assert.Equal(t, want, s.SignInRecord())
-	assert.NotZero(t, s.SignedInAt)
+	got := s.SignInRecord()
+	assert.NotZero(t, got.SignedInAt)
+	got.SignedInAt = 0
+	assert.Equal(t, want, got)
 }
 
 func TestCompleteSamlSignInRecord(t *testing.T) {
@@ -228,29 +231,118 @@ func TestOAuthCompleteSignInRecord(t *testing.T) {
 		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = providerURL.Hostname()
 	})
 
+	complete := func(t *testing.T, desktopToken string) *httptest.ResponseRecorder {
+		start := httptest.NewRecorder()
+		loginURL, appErr := th.App.GetOAuthLoginEndpoint(th.Context, start, httptest.NewRequest(http.MethodGet, "/oauth/gitlab/login", nil),
+			model.ServiceGitlab, model.OAuthActionLogin, "", "", false, desktopToken, "", "")
+		require.Nil(t, appErr)
+		parsed, err := url.Parse(loginURL)
+		require.NoError(t, err)
+
+		req := httptest.NewRequest(http.MethodGet, "/login/gitlab/complete?code=abc&state="+url.QueryEscape(parsed.Query().Get("state")), nil)
+		for _, c := range start.Result().Cookies() {
+			req.AddCookie(c)
+		}
+		res := httptest.NewRecorder()
+		th.Web.MainRouter.ServeHTTP(res, req)
+		return res
+	}
+	want := model.SignInRecord{
+		ProviderId:     model.SignInProviderGitLab,
+		CredentialType: model.SignInCredentialSSO,
+		MfaMethod:      model.SignInMfaNone,
+	}
+
 	for _, enabled := range []bool{true, false} {
 		t.Run("gitlab"+flagName(enabled), func(t *testing.T) {
 			th.App.Srv().Platform().SetMultiAuthPolicyEnabled(enabled)
-
-			start := httptest.NewRecorder()
-			loginURL, appErr := th.App.GetOAuthLoginEndpoint(th.Context, start, httptest.NewRequest(http.MethodGet, "/oauth/gitlab/login", nil),
-				model.ServiceGitlab, model.OAuthActionLogin, "", "", false, "", "", "")
-			require.Nil(t, appErr)
-			parsed, err := url.Parse(loginURL)
-			require.NoError(t, err)
-
-			req := httptest.NewRequest(http.MethodGet, "/login/gitlab/complete?code=abc&state="+url.QueryEscape(parsed.Query().Get("state")), nil)
-			for _, c := range start.Result().Cookies() {
-				req.AddCookie(c)
-			}
-			res := httptest.NewRecorder()
-			th.Web.MainRouter.ServeHTTP(res, req)
-
-			assertSignInRecord(t, enabled, sessionFromCookie(t, th, res), model.SignInRecord{
-				ProviderId:     model.SignInProviderGitLab,
-				CredentialType: model.SignInCredentialSSO,
-				MfaMethod:      model.SignInMfaNone,
-			})
+			assertSignInRecord(t, enabled, sessionFromCookie(t, th, complete(t, "")), want)
 		})
+
+		t.Run("gitlab to the desktop app"+flagName(enabled), func(t *testing.T) {
+			th.App.Srv().Platform().SetMultiAuthPolicyEnabled(enabled)
+			rec := consumeDesktopTokenRecord(t, th, complete(t, "client-token"))
+			if !enabled {
+				assert.Nil(t, rec)
+				return
+			}
+			require.NotNil(t, rec)
+			assert.NotZero(t, rec.SignedInAt)
+			got := *rec
+			got.SignedInAt = 0
+			assert.Equal(t, want, got)
+		})
+	}
+}
+
+func consumeDesktopTokenRecord(t *testing.T, th *TestHelper, res *httptest.ResponseRecorder) *model.SignInRecord {
+	t.Helper()
+	location, err := url.Parse(res.Header().Get("Location"))
+	require.NoError(t, err)
+	serverToken := location.Query().Get("server_token")
+	require.NotEmpty(t, serverToken, "expected a desktop token redirect, got %d %s", res.Code, location)
+	_, rec, err := th.App.Srv().Store().DesktopTokens().ConsumeToken(serverToken, 0)
+	require.NoError(t, err)
+	return rec
+}
+
+func TestCompleteSamlHandoffSignInRecord(t *testing.T) {
+	// Feature flags come only from the environment.
+	t.Setenv("MM_FEATUREFLAGS_MOBILESSOCODEEXCHANGE", "true")
+	fakeSaml := registerFakeSamlInterface(t)
+	th := Setup(t).InitBasic(t)
+
+	const mfaContext = "http://schemas.microsoft.com/claims/multipleauthn"
+	require.NoError(t, th.App.SaveProviderMfaMapping(model.SignInProviderSaml, &model.ProviderMfaMapping{AuthnContext: []string{mfaContext}}))
+	assertion := &saml2.AssertionInfo{
+		SessionIndex: "_idx",
+		Assertions: []types.Assertion{{AuthnStatement: &types.AuthnStatement{
+			AuthnContext: &types.AuthnContext{AuthnContextClassRef: &types.AuthnContextClassRef{Value: mfaContext}},
+		}}},
+	}
+	want := model.SignInRecord{ProviderId: model.SignInProviderSaml, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaProvider, ProviderSessionId: "_idx"}
+
+	desktop := func(t *testing.T) *model.SignInRecord {
+		relayState := model.SignSamlRelayState(th.App.SamlRelayStateSigningKey(), map[string]string{
+			"action":        model.OAuthActionLogin,
+			"desktop_token": "client-token",
+		})
+		return consumeDesktopTokenRecord(t, th, postCompleteSaml(t, th, "dummy-encoded-xml", relayState))
+	}
+	codeExchange := func(t *testing.T) *model.SignInRecord {
+		relayState := model.SignSamlRelayState(th.App.SamlRelayStateSigningKey(), map[string]string{
+			"action":                model.OAuthActionMobile,
+			"redirect_to":           "mmauth://callback",
+			"state":                 "s",
+			"code_challenge":        "challenge",
+			"code_challenge_method": "S256",
+		})
+		res := postCompleteSaml(t, th, "dummy-encoded-xml", relayState)
+		m := regexp.MustCompile(`login_code=([a-z0-9]+)`).FindStringSubmatch(res.Body.String())
+		require.Len(t, m, 2, "expected a login code, got %d", res.Code)
+		token, err := th.App.Srv().Store().Token().GetByToken(m[1])
+		require.NoError(t, err)
+		return app.DecodeHandoffSignInRecord(th.Context, model.MapFromJSON(strings.NewReader(token.Extra))[app.HandoffSignInRecordKey])
+	}
+
+	for _, enabled := range []bool{true, false} {
+		for name, issue := range map[string]func(*testing.T) *model.SignInRecord{"desktop token": desktop, "mobile code exchange": codeExchange} {
+			t.Run(name+flagName(enabled), func(t *testing.T) {
+				th.App.Srv().Platform().SetMultiAuthPolicyEnabled(enabled)
+				fakeSaml.On("DoLogin", mock.Anything, mock.Anything, mock.Anything).Return(th.BasicUser, assertion, false, nil).Once()
+				before := model.GetMillis()
+
+				rec := issue(t)
+				if !enabled {
+					assert.Nil(t, rec)
+					return
+				}
+				require.NotNil(t, rec)
+				assert.GreaterOrEqual(t, rec.SignedInAt, before)
+				got := *rec
+				got.SignedInAt = 0
+				assert.Equal(t, want, got)
+			})
+		}
 	}
 }

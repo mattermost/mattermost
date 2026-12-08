@@ -220,6 +220,7 @@ func loginSSOCodeExchange(c *Context, w http.ResponseWriter, r *http.Request) {
 	session, err2 := c.App.DoLogin(c.AppContext, w, r, user, model.LoginOptions{
 		IsMobile: isMobile,
 		IsSaml:   true,
+		SignIn:   app.DecodeHandoffSignInRecord(c.AppContext, extra[app.HandoffSignInRecordKey]),
 	})
 	if err2 != nil {
 		c.Err = err2
@@ -2312,7 +2313,7 @@ func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
 	auditRec.AddMeta("login_method", "desktop_token")
 	model.AddEventParameterToAuditRec(auditRec, "device_id", model.RedactDeviceId(deviceId))
 
-	user, err := c.App.ValidateDesktopToken(c.AppContext, token, time.Now().Add(-model.DesktopTokenTTL).Unix())
+	user, signIn, err := c.App.ValidateDesktopToken(c.AppContext, token, time.Now().Add(-model.DesktopTokenTTL).Unix())
 	if err != nil {
 		c.Err = err
 		return
@@ -2330,6 +2331,7 @@ func loginWithDesktopToken(c *Context, w http.ResponseWriter, r *http.Request) {
 		DeviceId:    deviceId,
 		IsOAuthUser: isOAuthUser,
 		IsSaml:      isSamlUser,
+		SignIn:      signIn,
 	})
 	if err != nil {
 		c.Err = err

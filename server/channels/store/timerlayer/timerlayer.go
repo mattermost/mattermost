@@ -4539,10 +4539,10 @@ func (s *TimerLayerDeliveryTrackingStore) SaveTrackedChannelIDs(rctx request.CTX
 	return err
 }
 
-func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, error) {
+func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt int64) (*string, *model.SignInRecord, error) {
 	start := time.Now()
 
-	result, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
+	result, resultVar1, err := s.DesktopTokensStore.ConsumeToken(token, minCreateAt)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {
@@ -4552,7 +4552,7 @@ func (s *TimerLayerDesktopTokensStore) ConsumeToken(token string, minCreateAt in
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("DesktopTokensStore.ConsumeToken", success, elapsed)
 	}
-	return result, err
+	return result, resultVar1, err
 }
 
 func (s *TimerLayerDesktopTokensStore) Delete(token string) error {
@@ -4619,10 +4619,10 @@ func (s *TimerLayerDesktopTokensStore) GetUserId(token string, minCreatedAt int6
 	return result, err
 }
 
-func (s *TimerLayerDesktopTokensStore) Insert(token string, createAt int64, userID string) error {
+func (s *TimerLayerDesktopTokensStore) Insert(token string, createAt int64, userID string, signIn *model.SignInRecord) error {
 	start := time.Now()
 
-	err := s.DesktopTokensStore.Insert(token, createAt, userID)
+	err := s.DesktopTokensStore.Insert(token, createAt, userID, signIn)
 
 	elapsed := float64(time.Since(start)) / float64(time.Second)
 	if s.Root.Metrics != nil {

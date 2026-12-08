@@ -118,7 +118,7 @@ func TestMigration000247(t *testing.T) {
 		require.NoError(t, master.Get(&legacy, `SELECT Id, UserId, Props FROM Sessions WHERE Id = ?`, saved.Id))
 		assert.Equal(t, saved.UserId, legacy.UserId)
 
-		require.NoError(t, store.DesktopTokens().Insert(model.NewId(), model.GetMillis(), saved.UserId), "an older binary's desktop token insert still works")
+		require.NoError(t, store.DesktopTokens().Insert(model.NewId(), model.GetMillis(), saved.UserId, nil), "an older binary's desktop token insert still works")
 	})
 
 	t.Run("down and up again", func(t *testing.T) {

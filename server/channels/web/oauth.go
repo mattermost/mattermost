@@ -388,7 +388,7 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 
 		// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 		if desktopToken != "" {
-			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, app.OAuthSignInRecord(service))
 			if serverTokenErr != nil {
 				serverTokenErr.Translate(c.AppContext.T)
 				c.LogErrorByCode(serverTokenErr)

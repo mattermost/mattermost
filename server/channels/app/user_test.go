@@ -1871,7 +1871,7 @@ func seedUserMetadata(t *testing.T, th *TestHelper, userID, postID, termsOfServi
 	})
 	require.NoError(t, nErr)
 
-	require.NoError(t, ss.DesktopTokens().Insert(model.NewId(), model.GetMillis(), userID))
+	require.NoError(t, ss.DesktopTokens().Insert(model.NewId(), model.GetMillis(), userID, nil))
 
 	_, nErr = ss.SharedChannel().SaveUser(&model.SharedChannelUser{
 		UserId:    userID,

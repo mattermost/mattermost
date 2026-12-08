@@ -11406,7 +11406,7 @@ func TestLoginWithDesktopToken(t *testing.T) {
 	t.Run("login SAML User with desktop token", func(t *testing.T) {
 		samlUser := th.CreateUserWithAuth(t, model.UserAuthServiceSaml)
 
-		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), samlUser)
+		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), samlUser, nil)
 		assert.Nil(t, appErr)
 
 		user, _, err := th.Client.LoginWithDesktopToken(context.Background(), *token, "")
@@ -11424,7 +11424,7 @@ func TestLoginWithDesktopToken(t *testing.T) {
 	t.Run("login OAuth User with desktop token", func(t *testing.T) {
 		gitlabUser := th.CreateUserWithAuth(t, model.UserAuthServiceGitlab)
 
-		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), gitlabUser)
+		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), gitlabUser, nil)
 		assert.Nil(t, appErr)
 
 		user, _, err := th.Client.LoginWithDesktopToken(context.Background(), *token, "")
@@ -11444,7 +11444,7 @@ func TestLoginWithDesktopToken(t *testing.T) {
 		time.Sleep(time.Second)
 		user := th.CreateUser(t)
 
-		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, nil)
 		assert.Nil(t, appErr)
 
 		_, resp, err := th.Client.LoginWithDesktopToken(context.Background(), *token, "")
@@ -11455,7 +11455,7 @@ func TestLoginWithDesktopToken(t *testing.T) {
 	t.Run("invalid desktop token on login", func(t *testing.T) {
 		user := th.CreateUser(t)
 
-		_, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user)
+		_, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, nil)
 		assert.Nil(t, appErr)
 
 		invalidToken := "testinvalidToken"
@@ -11481,7 +11481,7 @@ func TestLoginWithDesktopToken(t *testing.T) {
 			t.Run(tc.name, func(t *testing.T) {
 				authUser := th.CreateUserWithAuth(t, tc.authService)
 
-				token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), authUser)
+				token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), authUser, nil)
 				assert.Nil(t, appErr)
 
 				th.UpdateActiveUser(t, authUser, false)

@@ -54,12 +54,15 @@ const (
 // SignInRecord is how a session signed in. Only the server writes it, from
 // what it verified itself; nothing a client sends is copied into it.
 type SignInRecord struct {
-	IdentityId        string
-	ProviderId        string
-	CredentialType    string
-	MfaMethod         string
-	IdTokenCheck      string
-	ProviderSessionId string
+	IdentityId        string `json:"identity_id,omitempty"`
+	ProviderId        string `json:"provider_id"`
+	CredentialType    string `json:"credential_type"`
+	MfaMethod         string `json:"mfa_method"`
+	IdTokenCheck      string `json:"id_token_check,omitempty"`
+	ProviderSessionId string `json:"provider_session_id,omitempty"`
+	// SignedInAt is in milliseconds. Zero means now, when the record is
+	// stamped; a handoff such as the desktop token keeps the original time.
+	SignedInAt int64 `json:"signed_in_at,omitempty"`
 }
 
 // SsoProviderIds are the built-in providers a person signs in to through a
@@ -84,13 +87,14 @@ func (s *Session) SignInRecord() SignInRecord {
 		MfaMethod:         s.MfaMethod,
 		IdTokenCheck:      s.IdTokenCheck,
 		ProviderSessionId: s.ProviderSessionId,
+		SignedInAt:        s.SignedInAt,
 	}
 }
 
-// SetSignInRecord stamps the record, with signedInAt in milliseconds. A
-// provider session reference too long to store is dropped: it only serves
-// signing out at the provider, which must not cost the sign-in.
-func (s *Session) SetSignInRecord(r SignInRecord, signedInAt int64) {
+// SetSignInRecord stamps the record. A provider session reference too long to
+// store is dropped: it only serves signing out at the provider, which must not
+// cost the sign-in.
+func (s *Session) SetSignInRecord(r SignInRecord) {
 	s.IdentityId = r.IdentityId
 	s.ProviderId = r.ProviderId
 	s.CredentialType = r.CredentialType
@@ -103,13 +107,13 @@ func (s *Session) SetSignInRecord(r SignInRecord, signedInAt int64) {
 	if len(s.ProviderSessionId) > sessionProviderSessionMaxLength {
 		s.ProviderSessionId = ""
 	}
-	s.SignedInAt = signedInAt
+	s.SignedInAt = r.SignedInAt
 }
 
 // ClearSignInRecord removes a record that did not come from the server, such
 // as one on a session a plugin built.
 func (s *Session) ClearSignInRecord() {
-	s.SetSignInRecord(SignInRecord{}, 0)
+	s.SetSignInRecord(SignInRecord{})
 	s.MfaMethod = ""
 	s.AuthPolicyId = ""
 	s.SessionPolicyId = ""

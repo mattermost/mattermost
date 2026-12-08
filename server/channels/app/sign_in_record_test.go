@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	saml2 "github.com/mattermost/gosaml2"
 	"github.com/mattermost/gosaml2/types"
@@ -95,6 +96,7 @@ func TestFixedSignInRecords(t *testing.T) {
 func TestSamlSignInRecord(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t)
+	th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
 
 	const mfaContext = "http://schemas.microsoft.com/claims/multipleauthn"
 	const passwordContext = "urn:oasis:names:tc:SAML:2.0:ac:classes:PasswordProtectedTransport"
@@ -122,6 +124,12 @@ func TestSamlSignInRecord(t *testing.T) {
 			assert.Equal(t, tc.wantIndex, rec.ProviderSessionId)
 		})
 	}
+
+	t.Run("flag off builds no record", func(t *testing.T) {
+		th.App.Srv().Platform().SetMultiAuthPolicyEnabled(false)
+		defer th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
+		assert.Nil(t, th.App.SamlSignInRecord(th.Context, samlAssertion("", mfaContext)))
+	})
 
 	t.Run("unreadable mapping reports no MFA", func(t *testing.T) {
 		require.NoError(t, th.App.Srv().Store().System().SaveOrUpdate(&model.System{Name: providerMfaMappingKeyPrefix + model.SignInProviderSaml, Value: "{"}))
@@ -207,7 +215,8 @@ func TestSignInRecordOnSessionCreation(t *testing.T) {
 			name: "plugin session cannot plant its own record",
 			create: func(t *testing.T) *model.Session {
 				s := &model.Session{UserId: th.BasicUser.Id}
-				s.SetSignInRecord(planted, 1)
+				planted.SignedInAt = 1
+				s.SetSignInRecord(planted)
 				s.AuthPolicyId = model.NewId()
 				s, appErr := th.SetupPluginAPI().CreateSession(s)
 				require.Nil(t, appErr)
@@ -229,8 +238,10 @@ func TestSignInRecordOnSessionCreation(t *testing.T) {
 					assert.Zero(t, s.SignedInAt)
 					return
 				}
-				assert.Equal(t, p.want, s.SignInRecord())
-				assert.GreaterOrEqual(t, s.SignedInAt, before)
+				got := s.SignInRecord()
+				assert.GreaterOrEqual(t, got.SignedInAt, before)
+				got.SignedInAt = 0
+				assert.Equal(t, p.want, got)
 			})
 		}
 	}
@@ -241,4 +252,68 @@ func TestSignInRecordOnSessionCreation(t *testing.T) {
 		require.Nil(t, appErr)
 		assert.False(t, storedSession(t, th, s.Id).HasSignInRecord())
 	})
+}
+
+func TestDesktopTokenSignInRecord(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	saml := &model.SignInRecord{ProviderId: model.SignInProviderSaml, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaProvider, ProviderSessionId: "_idx"}
+	timed := *saml
+	timed.SignedInAt = 1700000000000
+
+	tests := []struct {
+		name    string
+		enabled bool
+		record  *model.SignInRecord
+		want    *model.SignInRecord
+	}{
+		{"flag on, timed at issue", true, saml, saml},
+		{"flag on, original time kept", true, &timed, &timed},
+		{"flag on, no record", true, nil, nil},
+		{"flag off", false, saml, nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			th.App.Srv().Platform().SetMultiAuthPolicyEnabled(tc.enabled)
+			before := model.GetMillis()
+			token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), th.BasicUser, tc.record)
+			require.Nil(t, appErr)
+
+			user, got, appErr := th.App.ValidateDesktopToken(th.Context, *token, time.Now().Add(-model.DesktopTokenTTL).Unix())
+			require.Nil(t, appErr)
+			assert.Equal(t, th.BasicUser.Id, user.Id)
+			if tc.want == nil {
+				assert.Nil(t, got)
+				return
+			}
+			require.NotNil(t, got)
+			if tc.want.SignedInAt == 0 {
+				assert.GreaterOrEqual(t, got.SignedInAt, before)
+				r := *got
+				r.SignedInAt = 0
+				got = &r
+			}
+			assert.Equal(t, tc.want, got)
+		})
+	}
+}
+
+func TestHandoffSignInRecordEncoding(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+
+	rec := &model.SignInRecord{ProviderId: model.SignInProviderSaml, CredentialType: model.SignInCredentialSSO, MfaMethod: model.SignInMfaProvider, SignedInAt: 42}
+
+	th.App.Srv().Platform().SetMultiAuthPolicyEnabled(false)
+	assert.Empty(t, th.App.EncodeHandoffSignInRecord(rec))
+
+	th.App.Srv().Platform().SetMultiAuthPolicyEnabled(true)
+	assert.Empty(t, th.App.EncodeHandoffSignInRecord(nil))
+	encoded := th.App.EncodeHandoffSignInRecord(rec)
+	assert.Equal(t, rec, DecodeHandoffSignInRecord(th.Context, encoded))
+
+	for _, bad := range []string{"", "{", `{"mfa_method":"provider"}`} {
+		assert.Nil(t, DecodeHandoffSignInRecord(th.Context, bad), bad)
+	}
 }

@@ -5,6 +5,9 @@ package api4
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/url"
@@ -15,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/v8/channels/app"
 	"github.com/mattermost/mattermost/server/v8/platform/shared/mfa"
 )
 
@@ -120,8 +124,10 @@ func TestLoginSignInRecord(t *testing.T) {
 					assert.Zero(t, s.SignedInAt)
 					return
 				}
-				assert.Equal(t, p.want, s.SignInRecord())
-				assert.NotZero(t, s.SignedInAt)
+				got := s.SignInRecord()
+				assert.NotZero(t, got.SignedInAt)
+				got.SignedInAt = 0
+				assert.Equal(t, p.want, got)
 			})
 		}
 	}
@@ -150,5 +156,73 @@ func TestLoginSignInRecordNotFromClient(t *testing.T) {
 
 	s, err := th.App.Srv().Store().Session().Get(th.Context, r.Header.Get(model.HeaderToken))
 	require.NoError(t, err)
-	assert.Equal(t, model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaNone}, s.SignInRecord())
+	got := s.SignInRecord()
+	assert.Greater(t, got.SignedInAt, int64(1))
+	got.SignedInAt = 0
+	assert.Equal(t, model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword, MfaMethod: model.SignInMfaNone}, got)
+}
+
+func TestHandoffSignInRecord(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := SetupConfig(t, func(cfg *model.Config) {
+		cfg.FeatureFlags.MobileSSOCodeExchange = true
+	}).InitBasic(t)
+
+	samlUser := th.CreateUserWithAuth(t, model.UserAuthServiceSaml)
+	signedInAt := model.GetMillis() - 60*1000
+	rec := &model.SignInRecord{
+		ProviderId:        model.SignInProviderSaml,
+		CredentialType:    model.SignInCredentialSSO,
+		MfaMethod:         model.SignInMfaProvider,
+		ProviderSessionId: "_idx",
+		SignedInAt:        signedInAt,
+	}
+
+	desktop := func(t *testing.T) string {
+		token, appErr := th.App.GenerateAndSaveDesktopToken(time.Now().Unix(), samlUser, rec)
+		require.Nil(t, appErr)
+		client := th.CreateClient()
+		_, _, err := client.LoginWithDesktopToken(context.Background(), *token, "")
+		require.NoError(t, err)
+		return client.AuthToken
+	}
+
+	codeExchange := func(t *testing.T) string {
+		const verifier = "test_code_verifier_123456789"
+		sum := sha256.Sum256([]byte(verifier))
+		extra := map[string]string{
+			"user_id":               samlUser.Id,
+			"code_challenge":        base64.RawURLEncoding.EncodeToString(sum[:]),
+			"code_challenge_method": "S256",
+			"state":                 "s",
+		}
+		if v := th.App.EncodeHandoffSignInRecord(rec); v != "" {
+			extra[app.HandoffSignInRecordKey] = v
+		}
+		token := model.NewToken(model.TokenTypeSSOCodeExchange, model.MapToJSON(extra))
+		require.NoError(t, th.App.Srv().Store().Token().Save(token))
+
+		resp, err := th.CreateClient().DoAPIPost(context.Background(), "/users/login/sso/code-exchange",
+			model.MapToJSON(map[string]string{"login_code": token.Token, "code_verifier": verifier, "state": "s"}))
+		require.NoError(t, err)
+		defer closeBody(resp)
+		var result map[string]string
+		require.NoError(t, json.NewDecoder(resp.Body).Decode(&result))
+		return result["token"]
+	}
+
+	for _, enabled := range []bool{true, false} {
+		for name, login := range map[string]func(*testing.T) string{"desktop token": desktop, "mobile code exchange": codeExchange} {
+			t.Run(name+map[bool]string{true: " with the flag on", false: " with the flag off"}[enabled], func(t *testing.T) {
+				th.App.Srv().Platform().SetMultiAuthPolicyEnabled(enabled)
+				s, err := th.App.Srv().Store().Session().Get(th.Context, login(t))
+				require.NoError(t, err)
+				if !enabled {
+					assert.False(t, s.HasSignInRecord())
+					return
+				}
+				assert.Equal(t, *rec, s.SignInRecord(), "the session keeps the provider's record and the time of the sign-in there")
+			})
+		}
+	}
 }
