@@ -69,3 +69,8 @@ Before you change any of it, read the ABAC rules in the enterprise repo,
 checked out next to this one: ../enterprise/abac/rules/. Each rule's
 header lists the paths it covers. Follow every rule that covers your
 change. No exceptions, however small the change.
+
+The `AUTH-*` rules there cover sign-in and session creation:
+server/channels/app/login.go, authentication.go, session.go and
+session_attributes.go, server/channels/web/oauth.go and saml.go, and the
+login handlers in server/channels/api4/user.go.
