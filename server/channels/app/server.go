@@ -641,6 +641,9 @@ func NewServer(options ...Option) (*Server, error) {
 
 	s.platform.SetupFeatureFlags()
 	s.platform.LatchMultiAuthPolicy()
+	if err = s.setupMultiAuthPolicySettings(); err != nil {
+		return nil, err
+	}
 
 	s.initJobs()
 

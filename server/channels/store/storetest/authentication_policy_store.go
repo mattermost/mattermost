@@ -1,0 +1,231 @@
+// Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
+// See LICENSE.txt for license information.
+
+package storetest
+
+import (
+	"sync"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
+	"github.com/mattermost/mattermost/server/v8/channels/store"
+)
+
+func TestAuthenticationPolicyStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	t.Run("SeedBuiltIns", func(t *testing.T) { testAuthenticationPolicySeedBuiltIns(t, ss, s) })
+	t.Run("ApplySettingsCopy", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopy(t, ss, s) })
+	t.Run("ApplySettingsCopyConcurrently", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopyConcurrently(t, ss, s) })
+	t.Run("ApplySettingsCopyWithoutPolicies", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopyWithoutPolicies(t, ss, s) })
+	t.Run("Errors", func(t *testing.T) { testAuthenticationPolicyErrors(t, ss, s) })
+}
+
+func resetAuthenticationPolicies(t *testing.T, s SqlStore) {
+	t.Helper()
+	deleteRows := func() {
+		for _, table := range []string{"SettingsCopyRecords", "AuthenticationPolicies", "SessionPolicies"} {
+			_, err := s.GetMaster().Exec("DELETE FROM " + table)
+			require.NoError(t, err)
+		}
+	}
+	deleteRows()
+	t.Cleanup(deleteRows)
+}
+
+func countRows(t *testing.T, s SqlStore, table string) int {
+	t.Helper()
+	var n int
+	require.NoError(t, s.GetMaster().Get(&n, "SELECT COUNT(*) FROM "+table))
+	return n
+}
+
+func testAuthenticationPolicySeedBuiltIns(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	_, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+	var nfErr *store.ErrNotFound
+	require.ErrorAs(t, err, &nfErr)
+	_, err = policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+	require.ErrorAs(t, err, &nfErr)
+
+	first := model.BuiltInAuthenticationPolicies()
+	require.NoError(t, policies.SeedBuiltIns(first, model.BuiltInSessionPolicies()))
+
+	emergency, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInEmergencyAccess)
+	require.NoError(t, err)
+	assert.Equal(t, first[0].Id, emergency.Id)
+	assert.Equal(t, model.AuthenticationPolicyModeOff, emergency.Mode, "Emergency access starts off")
+	assert.Empty(t, emergency.NamedAccountIds)
+	assert.NotNil(t, emergency.NamedAccountIds)
+
+	defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+	require.NoError(t, err)
+	assert.Equal(t, "Default", defaultPolicy.Name)
+	assert.Equal(t, model.AuthenticationPolicyModeEnforced, defaultPolicy.Mode)
+	assert.Nil(t, defaultPolicy.Settings.EnforceMultifactorAuthentication, "the copy fills the MFA page")
+
+	sso, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInSSO)
+	require.NoError(t, err)
+	assert.Equal(t, "Single sign-on", sso.Name)
+	assert.Nil(t, sso.MaxLengthWebHours)
+
+	t.Run("seeding again keeps the first rows", func(t *testing.T) {
+		require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+		again, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+		require.NoError(t, err)
+		assert.Equal(t, defaultPolicy.Id, again.Id)
+		assert.Equal(t, 2, countRows(t, s, "AuthenticationPolicies"))
+		assert.Equal(t, 2, countRows(t, s, "SessionPolicies"))
+	})
+
+	t.Run("a policy that is not built in is refused", func(t *testing.T) {
+		require.Error(t, policies.SeedBuiltIns([]*model.AuthenticationPolicy{{Id: model.NewId(), Name: "Other"}}, nil))
+		require.Error(t, policies.SeedBuiltIns(nil, []*model.SessionPolicy{{Id: model.NewId(), Name: "Other"}}))
+		assert.Equal(t, 2, countRows(t, s, "AuthenticationPolicies"))
+		assert.Equal(t, 2, countRows(t, s, "SessionPolicies"))
+	})
+}
+
+func newTestSettingsCopy(webHours int) *model.SettingsCopy {
+	cfg := &model.Config{}
+	cfg.SetDefaults()
+	*cfg.ServiceSettings.SessionLengthWebInHours = webHours
+	*cfg.ServiceSettings.EnforceMultifactorAuthentication = true
+	*cfg.ServiceSettings.SessionLengthSSOInHours = 12
+	return model.NewRelease1ASettingsCopy(cfg)
+}
+
+func testAuthenticationPolicyApplySettingsCopy(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+
+	_, err := policies.GetSettingsCopyRecord(model.SettingsCopyRelease1A)
+	var nfErr *store.ErrNotFound
+	require.ErrorAs(t, err, &nfErr)
+
+	settingsCopy := newTestSettingsCopy(100)
+	applied, err := policies.ApplySettingsCopy(settingsCopy)
+	require.NoError(t, err)
+	require.True(t, applied)
+
+	record, err := policies.GetSettingsCopyRecord(model.SettingsCopyRelease1A)
+	require.NoError(t, err)
+	assert.Equal(t, model.Release1ACopiedSettings, record.CopiedKeys)
+	assert.Equal(t, settingsCopy.Record.Fingerprints, record.Fingerprints)
+	assert.Equal(t, settingsCopy.Record.CreateAt, record.CreateAt)
+
+	defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+	require.NoError(t, err)
+	assert.Equal(t, new(true), defaultPolicy.Settings.EnforceMultifactorAuthentication)
+	defaultSession, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+	require.NoError(t, err)
+	assert.Equal(t, new(100), defaultSession.MaxLengthWebHours)
+	assert.Equal(t, new(100), defaultSession.MaxLengthDesktopHours)
+	assert.Nil(t, defaultSession.MaxConcurrentSessions)
+	sso, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInSSO)
+	require.NoError(t, err)
+	assert.Equal(t, new(12), sso.MaxLengthWebHours)
+	assert.Nil(t, sso.MaxLengthMobileHours, "the Single sign-on policy sets only its own length")
+	assert.Nil(t, sso.IdleTimeoutMinutes)
+
+	t.Run("a second copy changes nothing", func(t *testing.T) {
+		applied, err := policies.ApplySettingsCopy(newTestSettingsCopy(5))
+		require.NoError(t, err)
+		assert.False(t, applied)
+		defaultSession, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+		require.NoError(t, err)
+		assert.Equal(t, new(100), defaultSession.MaxLengthWebHours)
+		again, err := policies.GetSettingsCopyRecord(model.SettingsCopyRelease1A)
+		require.NoError(t, err)
+		assert.Equal(t, record, again)
+	})
+}
+
+func testAuthenticationPolicyApplySettingsCopyConcurrently(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	const nodes = 4
+	var wg sync.WaitGroup
+	results := make([]bool, nodes)
+	errs := make([]error, nodes)
+	for i := range nodes {
+		wg.Go(func() {
+			if errs[i] = policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()); errs[i] != nil {
+				return
+			}
+			results[i], errs[i] = policies.ApplySettingsCopy(newTestSettingsCopy(100 + i))
+		})
+	}
+	wg.Wait()
+
+	copies := 0
+	winner := -1
+	for i := range nodes {
+		require.NoError(t, errs[i])
+		if results[i] {
+			copies++
+			winner = i
+		}
+	}
+	assert.Equal(t, 1, copies, "exactly one node copies")
+	assert.Equal(t, 1, countRows(t, s, "SettingsCopyRecords"))
+	assert.Equal(t, 2, countRows(t, s, "AuthenticationPolicies"))
+	assert.Equal(t, 2, countRows(t, s, "SessionPolicies"))
+
+	defaultSession, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+	require.NoError(t, err)
+	assert.Equal(t, new(100+winner), defaultSession.MaxLengthWebHours, "the values are the winner's")
+}
+
+func testAuthenticationPolicyApplySettingsCopyWithoutPolicies(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+
+	applied, err := ss.AuthenticationPolicy().ApplySettingsCopy(newTestSettingsCopy(100))
+	require.Error(t, err)
+	assert.False(t, applied)
+	assert.Equal(t, 0, countRows(t, s, "SettingsCopyRecords"), "a copy with nowhere to go is not recorded")
+}
+
+func testAuthenticationPolicyErrors(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+
+	_, err := policies.GetBuiltIn("bad\x00kind")
+	require.Error(t, err)
+	_, err = policies.GetBuiltInSessionPolicy("bad\x00kind")
+	require.Error(t, err)
+	_, err = policies.GetSettingsCopyRecord("bad\x00id")
+	require.Error(t, err)
+
+	bad := model.BuiltInAuthenticationPolicies()
+	bad[0].Name = "bad\x00name"
+	require.Error(t, policies.SeedBuiltIns(bad, nil))
+	badSession := model.BuiltInSessionPolicies()
+	badSession[0].Name = "bad\x00name"
+	require.Error(t, policies.SeedBuiltIns(nil, badSession))
+	assert.Equal(t, 0, countRows(t, s, "AuthenticationPolicies"), "a failed seed leaves nothing behind")
+
+	badCopy := newTestSettingsCopy(100)
+	badCopy.Record.Id = "bad\x00id"
+	_, err = policies.ApplySettingsCopy(badCopy)
+	require.Error(t, err)
+
+	_, err = s.GetMaster().Exec(`INSERT INTO AuthenticationPolicies (Id, Name, Position, Mode, BuiltIn, Settings, CreateAt, UpdateAt)
+		VALUES ($1, 'Default', 1, 'enforced', 'default', '[]', 1, 1)`, model.NewId())
+	require.NoError(t, err)
+	_, err = policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+	require.Error(t, err, "settings that are not an object do not read")
+
+	_, err = s.GetMaster().Exec(`INSERT INTO SettingsCopyRecords (Id, CopiedKeys, Fingerprints, CreateAt) VALUES ('bad_keys', '{}', '{}', 1), ('bad_prints', '[]', '[]', 1)`)
+	require.NoError(t, err)
+	_, err = policies.GetSettingsCopyRecord("bad_keys")
+	require.Error(t, err)
+	_, err = policies.GetSettingsCopyRecord("bad_prints")
+	require.Error(t, err)
+}

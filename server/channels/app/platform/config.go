@@ -41,6 +41,18 @@ func (ps *PlatformService) Config() *model.Config {
 	return ps.configStore.Get()
 }
 
+// StoredConfig is the config as stored, without environment variables or the
+// overlay.
+func (ps *PlatformService) StoredConfig() *model.Config {
+	return ps.configStore.GetNoEnv()
+}
+
+// SetConfigOverlay lays overlay over the stored config, under environment
+// variables. A nil overlay leaves the stored config in effect.
+func (ps *PlatformService) SetConfigOverlay(overlay config.Overlay) error {
+	return ps.configStore.SetOverlay(overlay)
+}
+
 // getSanitizedConfig gets the configuration without any secrets.
 func (ps *PlatformService) getSanitizedConfig(rctx request.CTX, opts *model.SanitizeOptions) *model.Config {
 	cfg := ps.Config().Clone()
