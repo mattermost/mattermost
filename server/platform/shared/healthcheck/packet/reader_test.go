@@ -864,6 +864,25 @@ func TestReadDirectory(t *testing.T) {
 	})
 }
 
+func TestReadDirectoryConfinesSymlinks(t *testing.T) {
+	secret := filepath.Join(t.TempDir(), "secret.txt")
+	require.NoError(t, os.WriteFile(secret, []byte("do-not-leak"), 0o600))
+
+	dir := t.TempDir()
+	for name, data := range fixtureFiles(t, "standalone") {
+		full := filepath.Join(dir, filepath.FromSlash(name))
+		require.NoError(t, os.MkdirAll(filepath.Dir(full), 0o700))
+		require.NoError(t, os.WriteFile(full, data, 0o600))
+	}
+	require.NoError(t, os.Symlink(secret, filepath.Join(dir, model.SupportPacketErrorFile)))
+
+	p, err := ReadFile(dir)
+	require.NoError(t, err)
+	for _, warning := range p.Warnings {
+		assert.NotContains(t, warning, "do-not-leak")
+	}
+}
+
 func TestNodeDirs(t *testing.T) {
 	file := &fstest.MapFile{Data: []byte("x")}
 	fsys := fstest.MapFS{

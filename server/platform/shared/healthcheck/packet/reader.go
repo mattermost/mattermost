@@ -44,7 +44,13 @@ func ReadFile(path string) (*Packet, error) {
 		return nil, err
 	}
 	if info.IsDir() {
-		return readFS(os.DirFS(path))
+		// A packet is untrusted input: os.Root keeps symlinks from reaching files outside it.
+		root, err := os.OpenRoot(path)
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		return readFS(root.FS())
 	}
 
 	return Read(f, info.Size())
