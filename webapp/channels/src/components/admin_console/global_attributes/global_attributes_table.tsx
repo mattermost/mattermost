@@ -39,11 +39,11 @@ import useGetFeatureFlagValue from 'components/common/hooks/useGetFeatureFlagVal
 import LoadingScreen from 'components/loading_screen';
 import * as Menu from 'components/menu';
 
+import {useLatest} from 'hooks/useLatest';
+
 import {getHistory} from 'utils/browser_history';
 import {LicenseSkus} from 'utils/constants';
 import {allOwnersAreUninstalledPlugins} from 'utils/properties';
-
-import {useLatest} from 'hooks/useLatest';
 
 import type {GlobalState} from 'types/store';
 
