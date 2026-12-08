@@ -109,6 +109,7 @@ describe('useGlobalAttributesListing', () => {
         expect(result.current.listing.loading).toBe(false);
         expect(result.current.listing.error).toBe(false);
         expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
     });
 
     it('keeps querySynced false while the term has cleared but the response has not', async () => {
@@ -117,13 +118,42 @@ describe('useGlobalAttributesListing', () => {
         const {result, update} = setup({term: 'clear'});
         await advance(0);
         expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
 
         update({term: ''});
         expect(result.current.listing.querySynced).toBe(false);
+        expect(result.current.listing.hasUnfilteredListing).toBe(false);
 
         await advance(300);
         expect(result.current.listing.querySynced).toBe(true);
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
         expect(lastRequest().term).toBeUndefined();
+    });
+
+    it('keeps hasUnfilteredListing true while a same-query refresh is in flight', async () => {
+        searchGlobalAttributes.mockResolvedValue(listing(['a']));
+
+        const {result} = setup();
+        await advance(0);
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+
+        let resolveRefresh: (value: ReturnType<typeof listing>) => void = () => {};
+        searchGlobalAttributes.mockReturnValue(new Promise((resolve) => {
+            resolveRefresh = resolve;
+        }));
+        let pending!: Promise<void>;
+        await act(async () => {
+            pending = result.current.listing.refetch();
+        });
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+        expect(result.current.listing.querySynced).toBe(false);
+
+        await act(async () => {
+            resolveRefresh(listing(['a', 'b']));
+            await pending;
+        });
+        expect(result.current.listing.hasUnfilteredListing).toBe(true);
+        expect(result.current.listing.querySynced).toBe(true);
     });
 
     it('omits a blank term from the request and trims a padded one', async () => {

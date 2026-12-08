@@ -262,26 +262,45 @@ export async function createAttributeField(
             display_name: displayName.trim() || undefined,
             ...(optionsAttr ? {options: optionsAttr} : {}),
             ...(valueType ? {value_type: valueType} : {}),
-            sort_order: sortOrder,
+            ...(sortOrder === undefined ? {} : {sort_order: sortOrder}),
             ...Object.fromEntries(ALL_EXTERNAL_SOURCES.filter((source) => links?.[source]).map((source) => [source, links?.[source]])),
         },
     });
 }
 
-// New attributes append after every existing listing sort_order.
-async function nextListingSortOrder(): Promise<number> {
+// New attributes append after every existing listing sort_order. Returns
+// undefined when the listing cannot be read so create omits sort_order and the
+// row stays with the unnumbered (NULLS LAST) group instead of inserting at 0.
+async function nextListingSortOrder(): Promise<number | undefined> {
     try {
         const listing = await Client4.searchGlobalAttributes({});
+        if (listing.rows.length === 0) {
+            return 0;
+        }
+
         let max = -1;
+        let missing = false;
         for (const row of listing.rows) {
             const raw = row.field.attrs?.sort_order;
             if (typeof raw === 'number' && Number.isFinite(raw)) {
                 max = Math.max(max, raw);
+            } else {
+                missing = true;
             }
         }
+
+        // Numbered rows sort before unnumbered ones. Densify the current listing
+        // order first so max+1 truly appends rather than jumping ahead of rows
+        // that still lack sort_order.
+        if (missing) {
+            const order = listing.rows.map((row) => row.field.id);
+            await Client4.reorderGlobalAttributes(order);
+            return order.length;
+        }
+
         return max + 1;
     } catch {
-        return 0;
+        return undefined;
     }
 }
 

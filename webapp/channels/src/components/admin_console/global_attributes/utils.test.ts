@@ -58,6 +58,45 @@ describe('global_attributes/utils', () => {
             }));
         });
 
+        it('densifies unnumbered rows before appending on create', async () => {
+            jest.spyOn(Client4, 'searchGlobalAttributes').mockResolvedValue({
+                rows: [{
+                    field: {id: 'a', attrs: {}},
+                    applies_to: [],
+                    owners: [],
+                    source_kind: 'managed',
+                    sync_sources: [],
+                    is_classification: false,
+                }, {
+                    field: {id: 'b', attrs: {sort_order: 1}},
+                    applies_to: [],
+                    owners: [],
+                    source_kind: 'managed',
+                    sync_sources: [],
+                    is_classification: false,
+                }],
+            } as GlobalAttributeListing);
+            const reorder = jest.spyOn(Client4, 'reorderGlobalAttributes').mockResolvedValue({rows: []} as GlobalAttributeListing);
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
+
+            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
+
+            expect(reorder).toHaveBeenCalledWith(['a', 'b']);
+            expect(createPropertyField).toHaveBeenCalledWith('access_control', 'template', expect.objectContaining({
+                attrs: expect.objectContaining({sort_order: 2}),
+            }));
+        });
+
+        it('omits sort_order when the listing lookup fails', async () => {
+            jest.spyOn(Client4, 'searchGlobalAttributes').mockRejectedValue(new Error('offline'));
+            const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
+
+            await createAttributeField('My Attribute', 'my_attribute', 'text', []);
+
+            const attrs = createPropertyField.mock.calls[0][2].attrs as Record<string, unknown>;
+            expect(attrs).not.toHaveProperty('sort_order');
+        });
+
         it('calls Client4.createPropertyField with the expected bare-text template shape', async () => {
             const createPropertyField = jest.spyOn(Client4, 'createPropertyField').mockResolvedValue({} as PropertyField);
 

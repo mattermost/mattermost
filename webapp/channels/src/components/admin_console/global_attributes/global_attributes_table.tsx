@@ -43,6 +43,8 @@ import {getHistory} from 'utils/browser_history';
 import {LicenseSkus} from 'utils/constants';
 import {allOwnersAreUninstalledPlugins} from 'utils/properties';
 
+import {useLatest} from 'hooks/useLatest';
+
 import type {GlobalState} from 'types/store';
 
 import {resourceTypeLabels} from './attribute_details/attribute_applies_to_constants';
@@ -478,7 +480,8 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const classificationAttributePageReachable = useClassificationAttributePageReachable();
     const isMobileView = useSelector(getIsMobileView);
 
-    const {rows: listingRows, loaded, error: loadError, querySynced, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const {rows: listingRows, loaded, error: loadError, hasUnfilteredListing, refetch} = useGlobalAttributesListing({term: searchQuery, source, resourceType});
+    const refetchRef = useLatest(refetch);
 
     const serverRows = useMemo<ListingTableRow[]>(
         () => listingRows.map((row) => ({...row, id: row.field.id})),
@@ -489,29 +492,16 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     const reorderEpoch = useRef(0);
     const reorderInFlight = useRef(0);
 
-    // After a successful save, ignore listing responses until one matches this
-    // order. A fetch that started before the PUT can still return the old order
-    // after in-flight hits zero; refetch() bumps the hook's request id so that
-    // response is dropped, and this guard covers anything that still lands.
-    const expectedOrder = useRef<string[] | null>(null);
-
     useEffect(() => {
-        expectedOrder.current = null;
         setOrderOverride(null);
     }, [searchQuery, source, resourceType]);
 
     useEffect(() => {
+        // Keep the optimistic order while a save is queued. Stale pre-save
+        // listing responses are dropped by the hook's request id when we
+        // refetch via the latest callback after the PUT.
         if (reorderInFlight.current > 0) {
             return;
-        }
-        if (expectedOrder.current) {
-            const same =
-                expectedOrder.current.length === serverRows.length &&
-                expectedOrder.current.every((id, i) => id === serverRows[i]?.id);
-            if (!same) {
-                return;
-            }
-            expectedOrder.current = null;
         }
         setOrderOverride(null);
     }, [serverRows]);
@@ -525,7 +515,11 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
     }, [reorderError]);
 
     const rows = orderOverride ?? serverRows;
-    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType && querySynced;
+
+    // Require the UI filters to be clear and the last successful listing to be
+    // the unfiltered one. Do not require !loading: a same-query post-save
+    // refetch would otherwise unmount the focused drag handle.
+    const canReorder = !disabled && !searchQuery.trim() && !source && !resourceType && hasUnfilteredListing;
     const handleReorder = useCallback((prev: number, next: number) => {
         if (!canReorder || prev === next || prev < 0 || next < 0 || prev >= rows.length || next >= rows.length) {
             return;
@@ -550,22 +544,21 @@ export default function GlobalAttributesTable({searchQuery = '', source, resourc
                 if (reorderEpoch.current !== epoch) {
                     return;
                 }
-                expectedOrder.current = order;
 
-                // Invalidates listing requests that started before this save and
-                // pulls the post-save order so the override can clear cleanly.
-                await refetch();
+                // Always the latest query's refetch: a filter applied while the
+                // PUT was pending must not be overwritten by a stale unfiltered
+                // closure. Request id invalidation drops any older response.
+                await refetchRef.current();
             } catch {
                 reorderEpoch.current += 1;
-                expectedOrder.current = null;
                 setOrderOverride(null);
                 setReorderError(formatMessage(messages.reorderError));
-                refetch();
+                await refetchRef.current();
             } finally {
                 reorderInFlight.current = Math.max(0, reorderInFlight.current - 1);
             }
         });
-    }, [canReorder, formatMessage, refetch, rows]);
+    }, [canReorder, formatMessage, refetchRef, rows]);
 
     // The Source column resolves plugin-created and plugin-owned rows to a plugin
     // display name, but server-only plugins are absent from the webapp manifest

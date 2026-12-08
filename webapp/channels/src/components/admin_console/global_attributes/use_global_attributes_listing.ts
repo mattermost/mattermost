@@ -36,6 +36,11 @@ export type GlobalAttributesListingResult = {
     // a filter flips the props immediately, but rows stay filtered until debounce
     // and the next response land.
     querySynced: boolean;
+
+    // True when the last successful response was for the empty (unfiltered) query.
+    // Stays true while a same-query refresh is in flight, so reorder handles are
+    // not unmounted (and keyboard focus lost) during the post-save refetch.
+    hasUnfilteredListing: boolean;
     refetch: () => Promise<void>;
 };
 
@@ -131,6 +136,10 @@ export default function useGlobalAttributesListing({
         applied.term === termTrimmed &&
         applied.source === source &&
         applied.resourceType === resourceType;
+    const hasUnfilteredListing = applied !== null &&
+        !applied.term &&
+        !applied.source &&
+        !applied.resourceType;
 
     return {
         rows: rows ?? [],
@@ -138,6 +147,7 @@ export default function useGlobalAttributesListing({
         loading,
         error,
         querySynced,
+        hasUnfilteredListing,
         refetch: fetchListing,
     };
 }
