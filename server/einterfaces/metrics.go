@@ -142,6 +142,10 @@ type MetricsInterface interface {
 	ObserveAccessControlExpressionCompileDuration(value float64)
 	ObserveAccessControlEvaluateDuration(value float64)
 	IncrementAccessControlCacheInvalidation()
+	IncrementAccessControlSearchIndexRuleApplied(rule string)
+	IncrementAccessControlSearchIndexFallback(reason string)
+	SetAccessControlSearchIndexComplete(universe string, complete bool)
+	SetAccessControlSearchIndexBytes(universe string, bytes float64)
 
 	// Auto-translation metrics
 	ObserveAutoTranslateTranslateDuration(objectType string, elapsed float64)

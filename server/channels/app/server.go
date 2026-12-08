@@ -985,6 +985,10 @@ func (s *Server) Shutdown() {
 	// Before the cluster stops, so a run never collects without the other nodes.
 	s.Channels().stopHealthCheckWorkers()
 
+	if stopper, ok := s.Channels().AccessControl.(interface{ Shutdown() }); ok {
+		stopper.Shutdown()
+	}
+
 	if s.platform.Cluster() != nil {
 		s.platform.Cluster().StopInterNodeCommunication()
 	}

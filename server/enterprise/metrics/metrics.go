@@ -247,6 +247,10 @@ type MetricsInterfaceImpl struct {
 	AccessControlEvaluateDuration          prometheus.Histogram
 	AccessControlSearchQueryDuration       prometheus.Histogram
 	AccessControlCacheInvalidation         prometheus.Counter
+	AccessControlSearchIndexRuleApplied    *prometheus.CounterVec
+	AccessControlSearchIndexFallback       *prometheus.CounterVec
+	AccessControlSearchIndexComplete       *prometheus.GaugeVec
+	AccessControlSearchIndexBytes          *prometheus.GaugeVec
 
 	// Auto-translation metrics
 	AutoTranslateTranslateDuration       *prometheus.HistogramVec
@@ -1687,6 +1691,54 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		})
 	m.Registry.MustRegister(m.AccessControlCacheInvalidation)
 
+	m.AccessControlSearchIndexRuleApplied = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemAccessControl,
+			Name:        "search_index_rule_applied_total",
+			Help:        "Total number of times each search index invalidation rule changed the index",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"rule"},
+	)
+	m.Registry.MustRegister(m.AccessControlSearchIndexRuleApplied)
+
+	m.AccessControlSearchIndexFallback = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemAccessControl,
+			Name:        "search_index_fallback_total",
+			Help:        "Total number of searches the search index could not answer, by reason",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"reason"},
+	)
+	m.Registry.MustRegister(m.AccessControlSearchIndexFallback)
+
+	m.AccessControlSearchIndexComplete = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemAccessControl,
+			Name:        "search_index_complete",
+			Help:        "Whether a search index universe holds everything it needs to answer (1) or not (0)",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"universe"},
+	)
+	m.Registry.MustRegister(m.AccessControlSearchIndexComplete)
+
+	m.AccessControlSearchIndexBytes = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Namespace:   MetricsNamespace,
+			Subsystem:   MetricsSubsystemAccessControl,
+			Name:        "search_index_bytes",
+			Help:        "Approximate memory held by a search index universe (bytes)",
+			ConstLabels: additionalLabels,
+		},
+		[]string{"universe"},
+	)
+	m.Registry.MustRegister(m.AccessControlSearchIndexBytes)
+
 	// Auto-translation Subsystem
 	m.AutoTranslateTranslateDuration = prometheus.NewHistogramVec(
 		withLabels(prometheus.HistogramOpts{
@@ -2409,6 +2461,26 @@ func (mi *MetricsInterfaceImpl) ObserveAccessControlEvaluateDuration(value float
 
 func (mi *MetricsInterfaceImpl) IncrementAccessControlCacheInvalidation() {
 	mi.AccessControlCacheInvalidation.Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementAccessControlSearchIndexRuleApplied(rule string) {
+	mi.AccessControlSearchIndexRuleApplied.With(prometheus.Labels{"rule": rule}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) IncrementAccessControlSearchIndexFallback(reason string) {
+	mi.AccessControlSearchIndexFallback.With(prometheus.Labels{"reason": reason}).Inc()
+}
+
+func (mi *MetricsInterfaceImpl) SetAccessControlSearchIndexComplete(universe string, complete bool) {
+	value := 0.0
+	if complete {
+		value = 1
+	}
+	mi.AccessControlSearchIndexComplete.With(prometheus.Labels{"universe": universe}).Set(value)
+}
+
+func (mi *MetricsInterfaceImpl) SetAccessControlSearchIndexBytes(universe string, bytes float64) {
+	mi.AccessControlSearchIndexBytes.With(prometheus.Labels{"universe": universe}).Set(bytes)
 }
 
 func (mi *MetricsInterfaceImpl) ObserveAutoTranslateTranslateDuration(objectType string, elapsed float64) {
