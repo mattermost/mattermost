@@ -7786,6 +7786,11 @@
     "description": "API validation error when a channel guard registration is missing the channel ID."
   },
   {
+    "id": "app.channel_guard.register_bulk.app_error",
+    "translation": "Unable to register channel guards.",
+    "description": "API error returned when a plugin's bulk RegisterChannelGuards request fails; 'channel guard' is a plugin hook that protects a channel."
+  },
+  {
     "id": "app.channel_guard.unregister.app_error",
     "translation": "Unable to unregister the channel guard.",
     "description": "API error returned when removing a plugin's channel guard fails."
@@ -7794,6 +7799,11 @@
     "id": "app.channel_guard.unregister.empty_channel.app_error",
     "translation": "Channel ID is required to unregister a channel guard.",
     "description": "API validation error when a channel guard removal request is missing the channel ID."
+  },
+  {
+    "id": "app.channel_guard.unregister_bulk.app_error",
+    "translation": "Unable to unregister channel guards.",
+    "description": "API error returned when a plugin's bulk UnregisterChannelGuards request fails."
   },
   {
     "id": "app.channel_member_history.log_join_event.internal_error",

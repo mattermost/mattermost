@@ -4779,6 +4779,62 @@ func (s *apiRPCServer) UnregisterChannelGuard(args *Z_UnregisterChannelGuardArgs
 	return nil
 }
 
+type Z_RegisterChannelGuardsArgs struct {
+	A []string
+}
+
+type Z_RegisterChannelGuardsReturns struct {
+	A *model.AppError
+}
+
+func (g *apiRPCClient) RegisterChannelGuards(channelIDs []string) *model.AppError {
+	_args := &Z_RegisterChannelGuardsArgs{channelIDs}
+	_returns := &Z_RegisterChannelGuardsReturns{}
+	if err := g.client.Call("Plugin.RegisterChannelGuards", _args, _returns); err != nil {
+		log.Printf("RPC call to RegisterChannelGuards API failed: %s", err.Error())
+	}
+	return _returns.A
+}
+
+func (s *apiRPCServer) RegisterChannelGuards(args *Z_RegisterChannelGuardsArgs, returns *Z_RegisterChannelGuardsReturns) error {
+	if hook, ok := s.impl.(interface {
+		RegisterChannelGuards(channelIDs []string) *model.AppError
+	}); ok {
+		returns.A = hook.RegisterChannelGuards(args.A)
+	} else {
+		return encodableError(fmt.Errorf("API RegisterChannelGuards called but not implemented."))
+	}
+	return nil
+}
+
+type Z_UnregisterChannelGuardsArgs struct {
+	A []string
+}
+
+type Z_UnregisterChannelGuardsReturns struct {
+	A *model.AppError
+}
+
+func (g *apiRPCClient) UnregisterChannelGuards(channelIDs []string) *model.AppError {
+	_args := &Z_UnregisterChannelGuardsArgs{channelIDs}
+	_returns := &Z_UnregisterChannelGuardsReturns{}
+	if err := g.client.Call("Plugin.UnregisterChannelGuards", _args, _returns); err != nil {
+		log.Printf("RPC call to UnregisterChannelGuards API failed: %s", err.Error())
+	}
+	return _returns.A
+}
+
+func (s *apiRPCServer) UnregisterChannelGuards(args *Z_UnregisterChannelGuardsArgs, returns *Z_UnregisterChannelGuardsReturns) error {
+	if hook, ok := s.impl.(interface {
+		UnregisterChannelGuards(channelIDs []string) *model.AppError
+	}); ok {
+		returns.A = hook.UnregisterChannelGuards(args.A)
+	} else {
+		return encodableError(fmt.Errorf("API UnregisterChannelGuards called but not implemented."))
+	}
+	return nil
+}
+
 type Z_SearchChannelsArgs struct {
 	A string
 	B string

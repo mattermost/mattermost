@@ -554,6 +554,22 @@ type API interface {
 	// Minimum server version: 11.9
 	UnregisterChannelGuard(channelID string) *model.AppError
 
+	// RegisterChannelGuards claims all given channels for this plugin in a single bulk operation.
+	// Equivalent to calling RegisterChannelGuard for each channel ID but more efficient for large
+	// sets. Any empty or invalid channel ID causes the entire call to fail.
+	//
+	// @tag Channel
+	// Minimum server version: 12.3
+	RegisterChannelGuards(channelIDs []string) *model.AppError
+
+	// UnregisterChannelGuards releases this plugin's claim on all given channels in a single bulk
+	// operation. Equivalent to calling UnregisterChannelGuard for each channel ID but more
+	// efficient for large sets. Any empty or invalid channel ID causes the entire call to fail.
+	//
+	// @tag Channel
+	// Minimum server version: 12.3
+	UnregisterChannelGuards(channelIDs []string) *model.AppError
+
 	// SearchChannels returns the channels on a team matching the provided search term.
 	//
 	// @tag Channel
