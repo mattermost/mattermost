@@ -182,6 +182,19 @@ export function canRunPasskeyCeremony(): boolean {
     return !isDesktopApp() && !isEmbedded() && typeof window.PublicKeyCredential !== 'undefined';
 }
 
+// The login (its CSRF token) this page load has already sent to the enrollment page, found not due, or seen leave
+// the page. Held in memory, not localStorage, so that enrollment turned on mid-session redirects nobody, and a
+// storage write that fails can't send the user back to the page within the same load.
+let handledEnrollmentLogin: string | null = null;
+
+export function setPasskeyEnrollmentHandled(loginKey: string): void {
+    handledEnrollmentLogin = loginKey;
+}
+
+export function isPasskeyEnrollmentHandled(loginKey: string): boolean {
+    return handledEnrollmentLogin === loginKey;
+}
+
 // Whether this login, by the given user, should be offered the enrollment page: a device that can run the ceremony,
 // a login by any method other than a passkey, and neither a passkey recorded here for the user nor a skip for this
 // login (identified by its CSRF token). Whether the login is still recent enough is for the page to find out.

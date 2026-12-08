@@ -23,7 +23,7 @@ import InitialLoadingScreen from 'components/initial_loading_screen';
 import LoadingScreen from 'components/loading_screen';
 
 import {ModalIdentifiers} from 'utils/constants';
-import {createPasskey, currentSessionCanAddPasskey, verifyPasskey} from 'utils/passkeys';
+import {createPasskey, currentSessionCanAddPasskey, setPasskeyEnrollmentHandled, verifyPasskey} from 'utils/passkeys';
 
 import {sharedMessages, verifyErrors} from './messages';
 
@@ -171,6 +171,9 @@ export default function PasskeyEnrollmentPage() {
         left.current = true;
     }, []);
     const leave = () => {
+        // LoggedIn checks this before localStorage, so the user is not sent back here even if recording the skip or
+        // the passkey failed, nor after "Log in again" came straight here without passing LoggedIn.
+        setPasskeyEnrollmentHandled(loginKey);
         if (!left.current) {
             left.current = true;
             history.replace(destination);

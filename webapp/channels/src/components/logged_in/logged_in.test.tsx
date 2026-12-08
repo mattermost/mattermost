@@ -14,6 +14,7 @@ import LoggedIn from 'components/logged_in/logged_in';
 import type {Props} from 'components/logged_in/logged_in';
 
 import {fireEvent, renderWithContext, screen} from 'tests/react_testing_utils';
+import {isPasskeyEnrollmentDue, setPasskeyEnrollmentHandled} from 'utils/passkeys';
 
 jest.mock('react-router-dom', () => {
     const actual = jest.requireActual('react-router-dom');
@@ -237,6 +238,7 @@ describe('components/logged_in/LoggedIn', () => {
         beforeEach(() => {
             localStorage.clear();
             document.cookie = 'MMCSRF=tok1';
+            setPasskeyEnrollmentHandled('');
             Object.defineProperty(window, 'PublicKeyCredential', {value: function PublicKeyCredential() {}, configurable: true});
         });
 
@@ -284,6 +286,40 @@ describe('components/logged_in/LoggedIn', () => {
 
             expect(Redirect).not.toHaveBeenCalled();
             expect(screen.getByText('Test')).toBeInTheDocument();
+        });
+
+        it('does not redirect a login already under way when enrollment is turned on', () => {
+            const {rerender} = renderWithContext(<LoggedIn {...{...due, passkeyEnrollmentEnabled: false}}>{children}</LoggedIn>);
+            rerender(<LoggedIn {...due}>{children}</LoggedIn>);
+
+            expect(Redirect).not.toHaveBeenCalled();
+            expect(screen.getByText('Test')).toBeInTheDocument();
+        });
+
+        it('does not send a login back once the page let it go, even when localStorage could not record that', () => {
+            const setItem = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('QuotaExceededError');
+            });
+            setPasskeyEnrollmentHandled('tok1');
+            expect(isPasskeyEnrollmentDue('user1')).toBe(true);
+
+            renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>);
+
+            expect(Redirect).not.toHaveBeenCalled();
+            expect(screen.getByText('Test')).toBeInTheDocument();
+            setItem.mockRestore();
+        });
+
+        it('redirects once per login: a later render of the same login stays, a new login is sent again', () => {
+            const {unmount} = renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>);
+            unmount();
+            renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>).unmount();
+            expect(Redirect).toHaveBeenCalledTimes(1);
+
+            document.cookie = 'MMCSRF=tok2';
+            renderWithContext(<LoggedIn {...due}>{children}</LoggedIn>);
+
+            expect(Redirect).toHaveBeenCalledTimes(2);
         });
     });
 });

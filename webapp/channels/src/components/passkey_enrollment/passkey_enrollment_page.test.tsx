@@ -14,6 +14,7 @@ import LocalStorageStore from 'stores/local_storage_store';
 import InitialLoadingScreen from 'components/initial_loading_screen';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {isPasskeyEnrollmentHandled, setPasskeyEnrollmentHandled} from 'utils/passkeys';
 
 import PasskeyEnrollmentPage from './passkey_enrollment_page';
 
@@ -556,6 +557,7 @@ describe('PasskeyEnrollmentPage', () => {
 
         beforeEach(() => {
             document.cookie = 'MMCSRF=tok1';
+            setPasskeyEnrollmentHandled('');
             sessions = jest.spyOn(Client4, 'getSessionsWithResponse').mockResolvedValue(session({login_method: 'standard'}));
             beginOwn = jest.spyOn(Client4, 'beginPasskeyRegistration').mockResolvedValue(beginResult);
             finishOwn = jest.spyOn(Client4, 'finishPasskeyRegistration').mockResolvedValue({user_id: 'me1'} as never);
@@ -596,6 +598,7 @@ describe('PasskeyEnrollmentPage', () => {
             expect(screen.queryByRole('heading', {name: 'Add a passkey'})).not.toBeInTheDocument();
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(false);
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(true);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('a failed session lookup still shows the page', async () => {
@@ -614,6 +617,7 @@ describe('PasskeyEnrollmentPage', () => {
             expect(beginOwn).toHaveBeenCalledWith('me');
             expect(finishOwn).toHaveBeenCalledWith('me', 'cer1', '', expect.objectContaining({id: 'cred1'}));
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('a device that already holds the account\'s passkey counts as enrolled and continues', async () => {
@@ -623,6 +627,7 @@ describe('PasskeyEnrollmentPage', () => {
 
             await waitFor(() => expect(at(history)).toBe(DEST));
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('an existing passkey is checked with a fresh ticket, recorded, and the page continues', async () => {
@@ -633,6 +638,7 @@ describe('PasskeyEnrollmentPage', () => {
             expect(createTicket).toHaveBeenCalledWith('me');
             expect(beginVerification).toHaveBeenCalledWith('fresh');
             expect(LocalStorageStore.isPasskeyPromptDue('me1', 'next-login')).toBe(false);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('skipping records the skip for this login, opens the notice and continues', async () => {
@@ -645,6 +651,20 @@ describe('PasskeyEnrollmentPage', () => {
             const toast = store.getState().views.modals.modalState.info_toast;
             expect(toast.open).toBe(true);
             expect(toast.dialogProps.content.message).toBe('You can add a passkey later in Profile > Security.');
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
+        });
+
+        test('skipping marks this login handled for the page load even when localStorage cannot record the skip', async () => {
+            jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+                throw new Error('QuotaExceededError');
+            });
+            jest.spyOn(console, 'warn').mockImplementation(() => {});
+            const {history} = renderAfterLogin();
+            await userEvent.click(await screen.findByRole('button', {name: 'Skip for now'}));
+
+            expect(at(history)).toBe(DEST);
+            expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(true);
+            expect(isPasskeyEnrollmentHandled('tok1')).toBe(true);
         });
 
         test('skip stays enabled during a ceremony, and a late success records the passkey without navigating again', async () => {
