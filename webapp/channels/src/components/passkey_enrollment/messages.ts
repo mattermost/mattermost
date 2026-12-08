@@ -21,7 +21,7 @@ export const sharedMessages = defineMessages({
     },
     useExisting: {
         id: 'passkey_enrollment.useExisting',
-        defaultMessage: 'Use existing passkey',
+        defaultMessage: 'I already have a passkey',
         description: 'Button, on the page shown after login and when opened from the Mattermost app, for a user who already has a passkey for this account, for example one synced from another device; it checks the passkey instead of adding a duplicate.',
     },
     noneRegistered: {

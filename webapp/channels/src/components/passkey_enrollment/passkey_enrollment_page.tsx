@@ -111,7 +111,7 @@ const messages = defineMessages({
     },
     alreadyOnDevice: {
         id: 'passkey_enrollment_page.alreadyOnDevice',
-        defaultMessage: 'This device already has a passkey for your account. Choose "Use existing passkey".',
+        defaultMessage: 'This device already has a passkey for your account. Choose "I already have a passkey".',
         description: 'Error shown when the device refuses to create a passkey because it already holds one for the account.',
     },
 });

@@ -74,7 +74,7 @@ const SIGN_IN_AGAIN = 'To add a passkey, return to the app and sign in again. Yo
 const EXPIRED = 'This link has expired or was already used. Return to the app, sign in again and retry.';
 const UNAVAILABLE = 'Passkeys aren\'t available on this server.';
 const TOO_LONG = 'That took too long. Try again.';
-const ON_DEVICE = 'This device already has a passkey for your account. Choose "Use existing passkey".';
+const ON_DEVICE = 'This device already has a passkey for your account. Choose "I already have a passkey".';
 const NONE_REGISTERED = 'You don\'t have a passkey for this account yet. Add one instead.';
 const INVALID_CREDENTIAL = 'That passkey doesn\'t belong to your account on this server. Choose another, or add a new one.';
 const RETURN_TO_APP = 'You can close this page and return to the app.';
@@ -97,12 +97,12 @@ describe('PasskeyEnrollmentPage', () => {
     };
     const isEnrolled = () => !LocalStorageStore.isPasskeyPromptDue('u1', 'any-login');
     const addButton = () => screen.queryByRole('button', {name: 'Add passkey'});
-    const existingButton = () => screen.queryByRole('button', {name: 'Use existing passkey'});
+    const existingButton = () => screen.queryByRole('button', {name: 'I already have a passkey'});
 
     // compass Button renders its spinner in an aria-hidden slot; it sets no aria-busy outside asChild.
     const hasSpinner = (button: HTMLElement | null) => Boolean(button?.querySelector('[aria-hidden="true"]'));
     const cantAddHeading = () => screen.findByRole('heading', {name: 'Can\'t add a passkey here'});
-    const clickExisting = async () => userEvent.click(await screen.findByRole('button', {name: 'Use existing passkey'}));
+    const clickExisting = async () => userEvent.click(await screen.findByRole('button', {name: 'I already have a passkey'}));
 
     beforeEach(() => {
         localStorage.clear();
@@ -181,7 +181,7 @@ describe('PasskeyEnrollmentPage', () => {
         const actions = alert.closest('.PasskeyEnrollmentPage__actions');
         expect(actions).not.toBeNull();
         expect(actions).toContainElement(screen.getByRole('button', {name: 'Add passkey'}));
-        expect(actions).toContainElement(screen.getByRole('button', {name: 'Use existing passkey'}));
+        expect(actions).toContainElement(screen.getByRole('button', {name: 'I already have a passkey'}));
         expect(alert.querySelector('.AlertBanner.danger')).not.toBeNull();
     });
 
@@ -298,11 +298,11 @@ describe('PasskeyEnrollmentPage', () => {
         expect(isEnrolled()).toBe(false);
     });
 
-    test('a session too old to add at load keeps "Use existing passkey", with no Add button and no account line', async () => {
+    test('a session too old to add at load keeps "I already have a passkey", with no Add button and no account line', async () => {
         beginRegistration.mockRejectedValueOnce(serverError('app.passkey.recent_login_required.app_error', 403));
         renderPage();
 
-        expect(await screen.findByRole('button', {name: 'Use existing passkey'})).toBeEnabled();
+        expect(await screen.findByRole('button', {name: 'I already have a passkey'})).toBeEnabled();
         expect(screen.getByRole('status')).toHaveTextContent(SIGN_IN_AGAIN);
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
         expect(addButton()).not.toBeInTheDocument();
@@ -314,7 +314,7 @@ describe('PasskeyEnrollmentPage', () => {
         expect(isEnrolled()).toBe(true);
     });
 
-    test('the sign-in-again guidance stays after "Use existing passkey" is dismissed', async () => {
+    test('the sign-in-again guidance stays after "I already have a passkey" is dismissed', async () => {
         beginRegistration.mockRejectedValueOnce(serverError('app.passkey.recent_login_required.app_error', 403));
         get.mockRejectedValueOnce(new DOMException('x', 'NotAllowedError'));
         renderPage();
@@ -337,7 +337,7 @@ describe('PasskeyEnrollmentPage', () => {
         expect(addButton()).not.toBeInTheDocument();
     });
 
-    test('a session that ages between load and the Add click keeps "Use existing passkey" with the sign-in-again guidance', async () => {
+    test('a session that ages between load and the Add click keeps "I already have a passkey" with the sign-in-again guidance', async () => {
         beginRegistration.
             mockResolvedValueOnce(beginResult).
             mockRejectedValueOnce(serverError('app.passkey.recent_login_required.app_error', 403));
@@ -407,7 +407,7 @@ describe('PasskeyEnrollmentPage', () => {
         expect(beginRegistration).toHaveBeenLastCalledWith('t1');
     });
 
-    describe('Use existing passkey', () => {
+    describe('I already have a passkey', () => {
         test('verifies the ticket user\'s passkey, records the enrollment and shows the confirmed text with no buttons', async () => {
             renderPage();
             await clickExisting();
