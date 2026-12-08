@@ -26,6 +26,10 @@ export class InitialLoadingScreenClass {
     private initialLoadingScreenCSS: HTMLLinkElement | null;
     private startTime: number | null = null;
 
+    // Root, the team controller and the passkey enrollment page each stop the screen for the page they show first,
+    // and a redirect can show two of them in one load; the load is reported once.
+    private stopRequested = false;
+
     constructor() {
         this.loadingScreenElement = document.getElementById('initialPageLoadingScreen');
         this.loadingAnimationElement = document.getElementById('initialPageLoadingAnimation');
@@ -113,6 +117,7 @@ export class InitialLoadingScreenClass {
         }
 
         this.isLoading = true;
+        this.stopRequested = false;
         this.startTime = Date.now();
 
         this.loadingScreenElement.className = LOADING_CLASS_FOR_SCREEN;
@@ -120,9 +125,10 @@ export class InitialLoadingScreenClass {
     }
 
     public stop(pageType: string) {
-        if (!this.loadingScreenElement || !this.loadingAnimationElement) {
+        if (!this.loadingScreenElement || !this.loadingAnimationElement || this.stopRequested) {
             return;
         }
+        this.stopRequested = true;
 
         // Measure the actual load time before any artificial delays
         measureAndReport({

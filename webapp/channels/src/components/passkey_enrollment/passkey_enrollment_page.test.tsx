@@ -11,6 +11,8 @@ import {Client4} from 'mattermost-redux/client';
 import * as GlobalActions from 'actions/global_actions';
 import LocalStorageStore from 'stores/local_storage_store';
 
+import InitialLoadingScreen from 'components/initial_loading_screen';
+
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 
 import PasskeyEnrollmentPage from './passkey_enrollment_page';
@@ -21,6 +23,8 @@ jest.mock('react-router-dom', () => jest.requireActual('react-router-dom'));
 jest.mock('@mattermost/shared/utils/user_agent', () => ({
     isDesktopApp: jest.fn(() => false),
 }));
+
+jest.mock('components/initial_loading_screen', () => ({stop: jest.fn()}));
 
 const isDesktopAppMock = jest.mocked(isDesktopApp);
 
@@ -561,6 +565,13 @@ describe('PasskeyEnrollmentPage', () => {
 
         afterEach(() => {
             document.cookie = 'MMCSRF=; expires=Thu, 01 Jan 1970 00:00:00 GMT';
+        });
+
+        test('lifts the initial loading screen, which nothing else does when LoggedIn redirects here on a fresh load', async () => {
+            renderAfterLogin();
+
+            await screen.findByRole('button', {name: 'Add passkey'});
+            expect(InitialLoadingScreen.stop).toHaveBeenCalledWith('passkey_enrollment');
         });
 
         test('a recent login sees add, existing and skip, and no account line or ticket begin', async () => {

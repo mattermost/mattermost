@@ -19,6 +19,7 @@ import LocalStorageStore from 'stores/local_storage_store';
 import AlertBanner from 'components/alert_banner';
 import ColumnLayout from 'components/header_footer_route/content_layouts/column';
 import InfoToast from 'components/info_toast/info_toast';
+import InitialLoadingScreen from 'components/initial_loading_screen';
 import LoadingScreen from 'components/loading_screen';
 
 import {ModalIdentifiers} from 'utils/constants';
@@ -137,6 +138,12 @@ export default function PasskeyEnrollmentPage() {
     // dropped from the address bar, so it doesn't linger in the tab's history or get copied from the URL.
     const history = useHistory();
     const location = useLocation();
+
+    // On a fresh load of a channel URL, LoggedIn redirects here in the same render, so Root judges the load by the
+    // channel URL and leaves the splash to the team controller, which never mounts.
+    useEffect(() => {
+        InitialLoadingScreen.stop('passkey_enrollment');
+    }, []);
     const [ticket] = useState(() => new URLSearchParams(location.hash.slice(1)).get('ticket'));
     useEffect(() => {
         // replace, not push, so Back doesn't bring the ticket back
