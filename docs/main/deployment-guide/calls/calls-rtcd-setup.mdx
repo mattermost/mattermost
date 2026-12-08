@@ -107,7 +107,7 @@ There are multiple ways to deploy RTCD, depending on your environment. We recomm
 
 ### Bare Metal or VM Deployment (Recommended)
 
-This is the recommended deployment method for non-Kubernetes production environments, as it provides the best performance and operational control. For Kubernetes deployments, see the [Calls Deployment on Kubernetes](calls-kubernetes.mdx) guide.
+This is the recommended deployment method for non-Kubernetes production environments, as it provides the best performance and operational control. For Kubernetes deployments, see the [RTCD Deployment on Kubernetes](calls-kubernetes.mdx) guide.
 
 <Warning>
 
@@ -249,7 +249,7 @@ For a complete sample configuration file, see the [RTCD config.sample.toml](http
 
 ### Kubernetes Deployment
 
-For detailed information on deploying RTCD in Kubernetes environments, including Helm chart configurations, resource requirements, and scaling considerations, see the [Calls Deployment on Kubernetes](calls-kubernetes.mdx) guide.
+For detailed information on deploying RTCD in Kubernetes environments, including Helm chart configurations, resource requirements, and scaling considerations, see the [RTCD Deployment on Kubernetes](calls-kubernetes.mdx) guide.
 
 ## Configuration
 
@@ -349,7 +349,7 @@ After deploying RTCD, validate the installation:
 
 4. **Monitor metrics**:
 
-   Refer to [Calls Metrics and Monitoring](calls-metrics-monitoring.mdx) for setting up Calls metrics and monitoring.
+   Refer to [Calls v1 Metrics](calls-metrics-monitoring.mdx) for setting up Calls metrics and monitoring.
 
 ## Horizontal Scaling
 
@@ -517,6 +517,12 @@ Don't reduce `terminationGracePeriod` to a conventional value such as 30 or 60 s
 
 </Warning>
 
+## RTCD logging
+
+The location of the RTCD log file is determined by the settings in your RTCD `config.toml` file. If you are running Calls using the integrated RTCD, these logs are included within the standard Mattermost server logs.
+
+If an external RTCD instance is in use, the Mattermost server logs are generally less critical than the RTCD logs. To enable more detailed logging, see the [Docker deployment](#docker-deployment) steps. For Kubernetes, check the pod logs as described in [RTCD Deployment on Kubernetes](calls-kubernetes.mdx). For the logs to collect for Support, including client logs and statistics, see [Calls Logging](calls-logging.mdx).
+
 ## Integration with Mattermost
 
 Once RTCD is properly set up and validated, configure Mattermost to use it:
@@ -535,8 +541,8 @@ Once RTCD is properly set up and validated, configure Mattermost to use it:
 
 - [Calls Deployment Guide](calls-deployment-guide.mdx): Overview of deployment options and architecture
 - [Calls Offloader Setup and Configuration](calls-offloader-setup.mdx): Setup guide for call recording and transcription
-- [Calls Metrics and Monitoring](calls-metrics-monitoring.mdx): Guide to monitoring Calls performance using metrics and observability
-- [Calls Deployment on Kubernetes](calls-kubernetes.mdx): Detailed guide for deploying Calls in Kubernetes environments
+- [Calls v1 Metrics](calls-metrics-monitoring.mdx): Guide to monitoring Calls performance using metrics and observability
+- [RTCD Deployment on Kubernetes](calls-kubernetes.mdx): Detailed guide for deploying RTCD in Kubernetes environments
 - [Calls Logging](calls-logging.mdx): Detailed guidance for collecting Calls logs and client diagnostics
 
 For detailed Mattermost Calls configuration options, see the [Calls Plugin Configuration Settings](/administration-guide/configure/plugins-configuration-settings#calls) documentation.
