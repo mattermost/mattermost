@@ -1011,6 +1011,15 @@ func (a *App) importUser(rctx request.CTX, data *imports.UserImportData, dryRun 
 		})
 	}
 
+	if data.LightTheme != nil {
+		preferences = append(preferences, model.Preference{
+			UserId:   savedUser.Id,
+			Category: model.PreferenceCategoryLightTheme,
+			Name:     "",
+			Value:    *data.LightTheme,
+		})
+	}
+
 	if data.DarkTheme != nil {
 		preferences = append(preferences, model.Preference{
 			UserId:   savedUser.Id,

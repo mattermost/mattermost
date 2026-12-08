@@ -242,7 +242,7 @@ describe('Actions.Preferences', () => {
             const light = Preferences.THEMES.quartz;
             const dark = Preferences.THEMES.indigo;
             const flag = {user_id: userId, category: 'display_settings', name: 'sync_theme_with_os', value: 'true'};
-            const lightPreference = {user_id: userId, category: 'theme', name: '', value: JSON.stringify(light)};
+            const lightPreference = {user_id: userId, category: 'light_theme', name: '', value: JSON.stringify(light)};
             const darkPreference = {user_id: userId, category: 'dark_theme', name: '', value: JSON.stringify(dark)};
             const request = nock(Client4.getUsersRoute()).
                 put(`/${userId}/preferences`, [flag, lightPreference, darkPreference]).
@@ -262,7 +262,7 @@ describe('Actions.Preferences', () => {
             expect(disable.isDone()).toBe(true);
             expect(store.getState().entities.preferences.myPreferences).toEqual({
                 'display_settings--sync_theme_with_os': disabledFlag,
-                'theme--': lightPreference,
+                'light_theme--': lightPreference,
                 'dark_theme--': darkPreference,
                 'theme--team1': teamTheme,
             });

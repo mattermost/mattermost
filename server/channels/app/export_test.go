@@ -771,6 +771,7 @@ func TestBulkExportImportThemePreferences(t *testing.T) {
 	prefs := model.Preferences{
 		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryTheme, Value: `null`},
 		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryTheme, Name: source.BasicTeam.Id, Value: `null`},
+		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryLightTheme, Value: `{"type":"Quartz"}`},
 		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryDarkTheme, Value: `{"type":"Indigo"}`},
 		{UserId: source.BasicUser.Id, Category: model.PreferenceCategoryDisplaySettings, Name: model.PreferenceNameSyncThemeWithOS, Value: "true"},
 	}
@@ -788,6 +789,7 @@ func TestBulkExportImportThemePreferences(t *testing.T) {
 	require.Nil(t, appErr)
 	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryTheme, "", `null`)
 	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryTheme, team.Id, `null`)
+	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryLightTheme, "", `{"type":"Quartz"}`)
 	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryDarkTheme, "", `{"type":"Indigo"}`)
 	checkPreference(t, destination.App, user.Id, model.PreferenceCategoryDisplaySettings, model.PreferenceNameSyncThemeWithOS, "true")
 }
