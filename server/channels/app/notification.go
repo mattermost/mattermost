@@ -31,6 +31,14 @@ func (a *App) canSendPushNotifications() bool {
 	}
 
 	pushServer := *a.Config().EmailSettings.PushNotificationServer
+	if pushServer == "" {
+		a.Log().LogM(mlog.MlvlNotificationDebug, "Push notifications are disabled - no push notification server configured",
+			mlog.String("status", model.NotificationStatusNotSent),
+			mlog.String("reason", "push_server_not_configured"),
+		)
+		return false
+	}
+
 	// Check for MHPNS servers (both current and legacy DNS aliases)
 	isMHPNSServer := pushServer == model.MHPNS ||
 		pushServer == model.MHPNSLegacyUS ||
