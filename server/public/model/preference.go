@@ -76,10 +76,14 @@ const (
 	PreferenceRecommendedNextSteps         = PreferenceCategoryRecommendedNextSteps
 	PreferenceCategoryRecommendedNextSteps = "recommended_next_steps"
 
-	// PreferenceCategoryTheme stores the global (empty name) or team-specific theme.
-	// In system theme mode, its global value is the light theme.
+	// PreferenceCategoryTheme stores the global (empty name) or team-specific theme used when
+	// the theme does not sync with the OS appearance.
 	PreferenceCategoryTheme = "theme"
-	// PreferenceCategoryDarkTheme stores the global dark theme (empty name).
+	// PreferenceCategoryLightTheme stores the global light theme (empty name) used when the
+	// theme syncs with the OS appearance.
+	PreferenceCategoryLightTheme = "light_theme"
+	// PreferenceCategoryDarkTheme stores the global dark theme (empty name) used when the
+	// theme syncs with the OS appearance.
 	PreferenceCategoryDarkTheme = "dark_theme"
 
 	PreferenceNameAttachAppLogs           = "attach_app_logs"
@@ -171,7 +175,7 @@ func (o *Preference) IsValid() *AppError {
 var preUpdateColorPattern = regexp.MustCompile(`^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$`)
 
 func (o *Preference) isTheme() bool {
-	return o.Category == PreferenceCategoryTheme || o.Category == PreferenceCategoryDarkTheme
+	return o.Category == PreferenceCategoryTheme || o.Category == PreferenceCategoryLightTheme || o.Category == PreferenceCategoryDarkTheme
 }
 
 func (o *Preference) decodeTheme() (map[string]string, error) {

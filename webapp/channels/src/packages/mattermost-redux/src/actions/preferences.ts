@@ -122,10 +122,11 @@ export function saveSystemThemePreferences(selection: ThemeSelection): ActionFun
             name: Preferences.SYNC_THEME_WITH_OS,
             value: String(selection.enabled),
         }];
-        const theme = selection.enabled ? selection.light : selection.manual;
-        if (theme) {
-            const name = selection.enabled ? '' : selection.teamId ?? '';
-            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name, value: JSON.stringify(theme)});
+        if (selection.enabled && selection.light) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_LIGHT_THEME, name: '', value: JSON.stringify(selection.light)});
+        }
+        if (!selection.enabled && selection.manual) {
+            preferences.push({user_id: userId, category: Preferences.CATEGORY_THEME, name: selection.teamId ?? '', value: JSON.stringify(selection.manual)});
         }
         if (selection.enabled && selection.dark) {
             preferences.push({user_id: userId, category: Preferences.CATEGORY_DARK_THEME, name: '', value: JSON.stringify(selection.dark)});

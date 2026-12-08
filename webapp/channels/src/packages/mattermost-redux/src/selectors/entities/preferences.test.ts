@@ -559,23 +559,56 @@ describe('Selectors.Preferences', () => {
             } as GlobalState;
         }
 
-        it('resolves global light and dark slots independently of the manual team theme', () => {
+        it('resolves the light and dark slots independently of the manual themes', () => {
             const state = stateWith({
-                'theme--': {value: JSON.stringify({sidebarBg: '#ABCDEF'})},
+                'theme--': {value: JSON.stringify({type: 'Onyx'})},
                 'theme--team1': {value: JSON.stringify({type: 'Sapphire'})},
+                'light_theme--': {value: JSON.stringify({sidebarBg: '#ABCDEF'})},
                 'dark_theme--': {value: JSON.stringify({type: 'Mattermost Dark'})},
             });
 
             expect(Selectors.getLightTheme(state).sidebarBg).toBe('#abcdef');
             expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getGlobalTheme(state)).toEqual(Preferences.THEMES.onyx);
             expect(Selectors.getManualTheme(state)).toEqual(Preferences.THEMES.sapphire);
         });
 
-        it('uses the server default and Onyx when global slots are missing', () => {
-            const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Sapphire'})}});
+        it('uses the server default and Onyx when nothing is saved', () => {
+            const state = stateWith({'theme--team1': {value: JSON.stringify({type: 'Indigo'})}});
 
             expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
             expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('carries a light manual theme into the light slot only', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Sapphire'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.sapphire);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('carries a dark manual theme into the dark slot only', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Indigo'})}});
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.indigo);
+        });
+
+        it('sorts a custom manual theme by its background', () => {
+            const dark = {...Preferences.THEMES.onyx, type: 'custom', sidebarBg: '#123456'};
+            const light = {...Preferences.THEMES.denim, type: 'custom', sidebarBg: '#654321'};
+
+            expect(Selectors.getDarkTheme(stateWith({'theme--': {value: JSON.stringify(dark)}}))).toEqual(dark);
+            expect(Selectors.getLightTheme(stateWith({'theme--': {value: JSON.stringify(dark)}}))).toEqual(Preferences.THEMES.quartz);
+            expect(Selectors.getLightTheme(stateWith({'theme--': {value: JSON.stringify(light)}}))).toEqual(light);
+            expect(Selectors.getDarkTheme(stateWith({'theme--': {value: JSON.stringify(light)}}))).toEqual(Preferences.THEMES.onyx);
+        });
+
+        it('uses Denim for the light slot when the server default is dark', () => {
+            const state = stateWith({'theme--': {value: JSON.stringify({type: 'Indigo'})}});
+            state.entities.general.config.DefaultTheme = 'onyx';
+
+            expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.denim);
         });
 
         it('treats a legacy null team theme as unset', () => {
@@ -586,10 +619,10 @@ describe('Selectors.Preferences', () => {
 
         it('normalizes null properties in live theme preferences as the server does on save', () => {
             const live = stateWith({
-                'theme--': {value: '{"type":"Indigo","image":null}'},
+                'light_theme--': {value: '{"type":"Quartz","image":null}'},
                 'dark_theme--': {value: '{"type":"custom","sidebarBg":null,"codeTheme":null}'},
             });
-            expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.indigo);
+            expect(Selectors.getLightTheme(live)).toEqual(Preferences.THEMES.quartz);
             expect(Selectors.getDarkTheme(live)).toMatchObject({type: 'custom', sidebarBg: '#ffffff', codeTheme: ''});
         });
 
@@ -663,8 +696,9 @@ describe('Selectors.Preferences', () => {
         });
 
         it.each(['invalid JSON', 'null', '[]', '{"sidebarBg":42}', '{"type":"Indigo","image":{}}'])('falls back for a malformed slot: %s', (value) => {
-            const state = stateWith({'theme--': {value}, 'dark_theme--': {value}});
+            const state = stateWith({'theme--': {value}, 'light_theme--': {value}, 'dark_theme--': {value}});
 
+            expect(Selectors.getGlobalTheme(state)).toEqual(Preferences.THEMES.quartz);
             expect(Selectors.getLightTheme(state)).toEqual(Preferences.THEMES.quartz);
             expect(Selectors.getDarkTheme(state)).toEqual(Preferences.THEMES.onyx);
         });

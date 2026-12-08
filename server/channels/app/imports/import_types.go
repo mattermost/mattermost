@@ -102,6 +102,7 @@ type UserImportData struct {
 	Teams *[]UserTeamImportData `json:"teams,omitempty"`
 
 	Theme               *string `json:"theme,omitempty"`
+	LightTheme          *string `json:"light_theme,omitempty"`
 	DarkTheme           *string `json:"dark_theme,omitempty"`
 	SyncThemeWithOS     *string `json:"sync_theme_with_os,omitempty"`
 	UseMilitaryTime     *string `json:"military_time,omitempty"`
