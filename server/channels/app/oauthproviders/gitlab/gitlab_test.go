@@ -33,7 +33,7 @@ func TestGitLabUserFromJSON(t *testing.T) {
 		b, err := json.Marshal(glu)
 		require.NoError(t, err)
 
-		userJSON, err := provider.GetUserFromJSON(rctx, bytes.NewReader(b), nil, nil)
+		userJSON, err := provider.GetUserFromJSON(rctx, model.ServiceGitlab, bytes.NewReader(b), nil, nil)
 		require.NoError(t, err)
 		// We get AuthData via GetUserFromJSON which calls userFromGitLabUser which calls getAuthData
 		require.Equal(t, strconv.FormatInt(glu.Id, 10), *userJSON.AuthData)
@@ -45,13 +45,13 @@ func TestGitLabUserFromJSON(t *testing.T) {
 
 	t.Run("empty body should fail validation", func(t *testing.T) {
 		// GetUserFromJSON should return an error because IsValid fails on the empty user
-		_, err := provider.GetUserFromJSON(rctx, strings.NewReader("{}"), nil, nil)
+		_, err := provider.GetUserFromJSON(rctx, model.ServiceGitlab, strings.NewReader("{}"), nil, nil)
 		require.Error(t, err)
 		assert.Contains(t, err.Error(), "user id can't be 0")
 	})
 
 	t.Run("invalid json", func(t *testing.T) {
-		_, err := provider.GetUserFromJSON(rctx, strings.NewReader("invalid json"), nil, nil)
+		_, err := provider.GetUserFromJSON(rctx, model.ServiceGitlab, strings.NewReader("invalid json"), nil, nil)
 		require.Error(t, err)
 	})
 }
@@ -315,6 +315,28 @@ func TestUserFromGitLabUser(t *testing.T) {
 			require.NotNil(t, user.AuthData)
 			assert.Equal(t, tc.expectedAuthData, *user.AuthData)
 			assert.Equal(t, model.UserAuthServiceGitlab, user.AuthService)
+		})
+	}
+}
+
+func TestGitLabIsSameUser(t *testing.T) {
+	rctx := request.TestContext(t)
+	provider := &GitLabProvider{}
+	testCases := []struct {
+		name      string
+		dbUser    *string
+		oauthUser *string
+		same      bool
+	}{
+		{"same ID in separate strings", model.NewPointer("42"), model.NewPointer("42"), true},
+		{"another ID", model.NewPointer("42"), model.NewPointer("43"), false},
+		{"both empty", model.NewPointer(""), model.NewPointer(""), false},
+		{"no database ID", nil, model.NewPointer("42"), false},
+		{"no provider ID", model.NewPointer("42"), nil, false},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.same, provider.IsSameUser(rctx, &model.User{AuthData: tc.dbUser}, &model.User{AuthData: tc.oauthUser}))
 		})
 	}
 }
