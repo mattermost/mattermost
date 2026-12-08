@@ -239,9 +239,10 @@ func (ps *PlatformService) HubUnregister(webConn *WebConn) {
 
 func (ps *PlatformService) InvalidateCacheForChannel(channel *model.Channel) {
 	ps.Store.Channel().InvalidateChannel(channel.Id)
-	teamID := cmp.Or(channel.TeamId, "dm")
 
-	ps.Store.Channel().InvalidateChannelByName(teamID, channel.Name)
+	// Pass TeamId as-is: DM/GM channels have an empty TeamId and are cached
+	// under "" + name. InvalidateChannelByName handles the "" case itself.
+	ps.Store.Channel().InvalidateChannelByName(channel.TeamId, channel.Name)
 }
 
 func (ps *PlatformService) InvalidateCacheForChannelMembers(channelID string) {

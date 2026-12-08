@@ -721,3 +721,32 @@ func TestChannelStoreGetAllChannelMembersForUser(t *testing.T) {
 	_, err = cachedStore.Channel().GetAllChannelMembersForUser(request.TestContext(t), "u1", true, false)
 	require.NoError(t, err)
 }
+
+func TestChannelStoreInvalidateChannelByNameEmptyTeamKey(t *testing.T) {
+	// DM/GM channels have an empty team id and are cached under "" + name.
+	// Invalidating with the same empty team id must evict that entry.
+	logger := mlog.CreateConsoleTestLogger(t)
+	mockStore := getMockStore(t)
+	mockCacheProvider := getMockCacheProvider()
+	cachedStore, err := NewLocalCacheLayer(mockStore, nil, nil, mockCacheProvider, logger)
+	require.NoError(t, err)
+
+	dm := &model.Channel{Id: "dmchannel", Name: "dm_name", TeamId: ""}
+	mockStore.Channel().(*mocks.ChannelStore).On("GetByName", "", dm.Name, true).Return(dm, nil)
+
+	_, err = cachedStore.Channel().GetByName("", dm.Name, true)
+	require.NoError(t, err)
+	mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "GetByName", 1)
+
+	// Served from cache: no second store read.
+	_, err = cachedStore.Channel().GetByName("", dm.Name, true)
+	require.NoError(t, err)
+	mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "GetByName", 1)
+
+	cachedStore.Channel().InvalidateChannelByName("", dm.Name)
+
+	// Entry evicted: must re-read from the store.
+	_, err = cachedStore.Channel().GetByName("", dm.Name, true)
+	require.NoError(t, err)
+	mockStore.Channel().(*mocks.ChannelStore).AssertNumberOfCalls(t, "GetByName", 2)
+}

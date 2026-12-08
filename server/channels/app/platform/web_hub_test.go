@@ -26,6 +26,7 @@ import (
 	"github.com/mattermost/mattermost/server/public/shared/i18n"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	platform_mocks "github.com/mattermost/mattermost/server/v8/channels/app/platform/mocks"
+	storemocks "github.com/mattermost/mattermost/server/v8/channels/store/storetest/mocks"
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
@@ -1426,4 +1427,21 @@ func TestCloseAndRemoveConnClosesOnce(t *testing.T) {
 	assert.False(t, connIndex.Has(wc))
 	_, open := <-wc.send
 	assert.False(t, open)
+}
+
+func TestInvalidateCacheForChannelEmptyTeamID(t *testing.T) {
+	th := SetupWithStoreMock(t)
+	mockStore := th.Service.Store.(*storemocks.Store)
+
+	channelMock := &storemocks.ChannelStore{}
+	mockStore.On("Channel").Return(channelMock)
+
+	dm := &model.Channel{Id: model.NewId(), Name: "dm-name", TeamId: ""}
+	channelMock.On("InvalidateChannel", dm.Id).Return()
+	// DM and GM channels both have an empty TeamId and are cached under "" + name.
+	channelMock.On("InvalidateChannelByName", "", dm.Name).Return()
+
+	th.Service.InvalidateCacheForChannel(dm)
+
+	channelMock.AssertExpectations(t)
 }
