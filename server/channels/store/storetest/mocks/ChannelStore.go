@@ -3511,6 +3511,36 @@ func (_m *ChannelStore) UpdateMultipleMembers(members []*model.ChannelMember) ([
 	return r0, r1
 }
 
+// UpdatePrivacy provides a mock function with given fields: rctx, channel
+func (_m *ChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
+	ret := _m.Called(rctx, channel)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdatePrivacy")
+	}
+
+	var r0 *model.Channel
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) (*model.Channel, error)); ok {
+		return rf(rctx, channel)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, *model.Channel) *model.Channel); ok {
+		r0 = rf(rctx, channel)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.Channel)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, *model.Channel) error); ok {
+		r1 = rf(rctx, channel)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // UpdateSidebarCategories provides a mock function with given fields: userID, teamID, categories
 func (_m *ChannelStore) UpdateSidebarCategories(userID string, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, []*model.SidebarCategoryWithChannels, error) {
 	ret := _m.Called(userID, teamID, categories)

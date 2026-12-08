@@ -5061,6 +5061,75 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("Archived channels", func(t *testing.T) {
+		archivedChannel := func(t *testing.T, channelType model.ChannelType) *model.Channel {
+			t.Helper()
+			channel := th.CreateChannelWithClientAndTeam(t, th.SystemAdminClient, channelType, th.BasicTeam.Id)
+			appErr := th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id)
+			require.Nil(t, appErr)
+			return channel
+		}
+
+		requireArchivedOfType := func(t *testing.T, channelID string, channelType model.ChannelType) {
+			t.Helper()
+			channel, appErr := th.App.GetChannel(th.Context, channelID)
+			require.Nil(t, appErr)
+			require.Equal(t, channelType, channel.Type)
+			require.NotZero(t, channel.DeleteAt)
+		}
+
+		th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+			channel := archivedChannel(t, model.ChannelTypeOpen)
+
+			updated, _, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+			require.NoError(t, err)
+			require.Equal(t, model.ChannelTypePrivate, updated.Type)
+			requireArchivedOfType(t, channel.Id, model.ChannelTypePrivate)
+
+			updated, _, err = client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypeOpen)
+			require.NoError(t, err)
+			require.Equal(t, model.ChannelTypeOpen, updated.Type)
+			requireArchivedOfType(t, channel.Id, model.ChannelTypeOpen)
+
+			_, resp, err := client.PatchChannel(context.Background(), channel.Id, &model.ChannelPatch{DisplayName: model.NewPointer("Renamed")})
+			require.Error(t, err)
+			CheckBadRequestStatus(t, resp)
+			CheckErrorID(t, err, "app.channel.update.bad_id")
+			stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+			require.Nil(t, appErr)
+			require.Equal(t, channel.DisplayName, stored.DisplayName)
+		})
+
+		t.Run("enforces convert channel permissions", func(t *testing.T) {
+			publicChannel := archivedChannel(t, model.ChannelTypeOpen)
+			privateChannel := archivedChannel(t, model.ChannelTypePrivate)
+
+			th.LoginTeamAdmin(t)
+
+			th.RemovePermissionFromRole(t, model.PermissionConvertPublicChannelToPrivate.Id, model.TeamAdminRoleId)
+			th.RemovePermissionFromRole(t, model.PermissionConvertPrivateChannelToPublic.Id, model.TeamAdminRoleId)
+
+			_, resp, err := th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			_, resp, err = th.Client.UpdateChannelPrivacy(context.Background(), privateChannel.Id, model.ChannelTypeOpen)
+			require.Error(t, err)
+			CheckForbiddenStatus(t, resp)
+			requireArchivedOfType(t, publicChannel.Id, model.ChannelTypeOpen)
+			requireArchivedOfType(t, privateChannel.Id, model.ChannelTypePrivate)
+
+			th.AddPermissionToRole(t, model.PermissionConvertPublicChannelToPrivate.Id, model.TeamAdminRoleId)
+			th.AddPermissionToRole(t, model.PermissionConvertPrivateChannelToPublic.Id, model.TeamAdminRoleId)
+
+			_, _, err = th.Client.UpdateChannelPrivacy(context.Background(), publicChannel.Id, model.ChannelTypePrivate)
+			require.NoError(t, err)
+			_, _, err = th.Client.UpdateChannelPrivacy(context.Background(), privateChannel.Id, model.ChannelTypeOpen)
+			require.NoError(t, err)
+			requireArchivedOfType(t, publicChannel.Id, model.ChannelTypePrivate)
+			requireArchivedOfType(t, privateChannel.Id, model.ChannelTypeOpen)
+		})
+	})
+
 	t.Run("Required channel attributes", func(t *testing.T) {
 		group, appErr := th.App.GetPropertyGroup(th.Context, model.AccessControlPropertyGroupName)
 		require.Nil(t, appErr)
@@ -5196,6 +5265,38 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 				require.NoError(t, err)
 				defer resp.Body.Close()
 				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+			})
+
+			t.Run("an archived channel becomes private without the value, and unarchiving still asks for it", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				field := createRequiredField(t)
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id))
+
+				updated, _, err := client.UpdateChannelPrivacy(context.Background(), channel.Id, model.ChannelTypePrivate)
+				require.NoError(t, err)
+				require.Equal(t, model.ChannelTypePrivate, updated.Type)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+				require.Empty(t, storedValues(t, field, channel.Id))
+
+				_, resp, err := client.RestoreChannel(context.Background(), channel.Id)
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				CheckErrorID(t, err, "api.channel.create_channel.missing_required_attributes.app_error")
+			})
+
+			t.Run("values sent when an archived channel becomes private are stored", func(t *testing.T) {
+				channel := th.CreatePublicChannel(t)
+				field := createRequiredField(t)
+				require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.SystemAdminUser.Id))
+
+				_, _, err := client.UpdateChannelPrivacyWithPropertyValues(context.Background(), channel.Id, model.ChannelTypePrivate,
+					[]model.PropertyValuePatchItem{{FieldID: field.ID, Value: json.RawMessage(`"ALPHA"`)}})
+				require.NoError(t, err)
+				requireChannelType(t, channel.Id, model.ChannelTypePrivate)
+
+				stored := storedValues(t, field, channel.Id)
+				require.Len(t, stored, 1)
+				require.JSONEq(t, `"ALPHA"`, string(stored[0].Value))
 			})
 		}
 

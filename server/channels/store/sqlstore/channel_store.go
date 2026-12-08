@@ -851,6 +851,47 @@ func (s SqlChannelStore) Update(rctx request.CTX, channel *model.Channel) (_ *mo
 	return updatedChannel, nil
 }
 
+// UpdatePrivacy writes only the type and discoverable flag of the channel. Unlike Update,
+// it also accepts archived channels.
+func (s SqlChannelStore) UpdatePrivacy(rctx request.CTX, channel *model.Channel) (_ *model.Channel, err error) {
+	if channel.Type != model.ChannelTypeOpen && channel.Type != model.ChannelTypePrivate {
+		return nil, store.NewErrInvalidInput("Channel", "Type", channel.Type)
+	}
+
+	transaction, err := s.GetMaster().Begin()
+	if err != nil {
+		return nil, errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(transaction, &err)
+
+	channel.UpdateAt = model.GetMillis()
+	res, err := transaction.Exec(`UPDATE Channels
+		SET Type = ?,
+			Discoverable = ?,
+			UpdateAt = ?
+		WHERE Id = ?`, channel.Type, channel.Discoverable, channel.UpdateAt, channel.Id)
+	if err != nil {
+		return nil, errors.Wrapf(err, "failed to update privacy of channel with id=%s", channel.Id)
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return nil, errors.Wrap(err, "error while getting rowsAffected in UpdatePrivacy")
+	}
+	if count == 0 {
+		return nil, store.NewErrNotFound("Channel", channel.Id)
+	}
+
+	if err := s.upsertPublicChannelT(transaction, channel); err != nil {
+		return nil, errors.Wrap(err, "upsertPublicChannelT: failed to upsert channel")
+	}
+
+	if err := transaction.Commit(); err != nil {
+		return nil, errors.Wrap(err, "commit_transaction")
+	}
+	return channel, nil
+}
+
 func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *model.Channel) (*model.Channel, error) {
 	channel.PreUpdate()
 

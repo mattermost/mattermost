@@ -131,6 +131,7 @@ func TestChannelStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore
 	t.Run("CreateDirectChannel", func(t *testing.T) { testChannelStoreCreateDirectChannel(t, rctx, ss) })
 	t.Run("GetMembersWithCursorPagination", func(t *testing.T) { testChannelStoreGetMembersWithCursorPagination(t, rctx, ss) })
 	t.Run("Update", func(t *testing.T) { testChannelStoreUpdate(t, rctx, ss) })
+	t.Run("UpdatePrivacy", func(t *testing.T) { testChannelStoreUpdatePrivacy(t, rctx, ss) })
 	t.Run("GetChannelUnread", func(t *testing.T) { testGetChannelUnread(t, rctx, ss) })
 	t.Run("Get", func(t *testing.T) { testChannelStoreGet(t, rctx, ss, s) })
 	t.Run("GetMany", func(t *testing.T) { testChannelStoreGetMany(t, rctx, ss, s) })
@@ -686,6 +687,66 @@ func testChannelStoreUpdate(t *testing.T, rctx request.CTX, ss store.Store) {
 	require.NotNil(t, updatedChannel.BannerInfo)
 	require.Equal(t, "updated text", *updatedChannel.BannerInfo.Text)
 	require.Equal(t, "#FFFFFF", *updatedChannel.BannerInfo.BackgroundColor)
+}
+
+func testChannelStoreUpdatePrivacy(t *testing.T, rctx request.CTX, ss store.Store) {
+	channel, err := ss.Channel().Save(rctx, &model.Channel{
+		TeamId:      model.NewId(),
+		DisplayName: "Name",
+		Name:        NewTestID(),
+		Type:        model.ChannelTypeOpen,
+	}, -1)
+	require.NoError(t, err)
+	require.NoError(t, ss.Channel().Delete(channel.Id, model.GetMillis()))
+
+	isListedPublic := func(t *testing.T) bool {
+		t.Helper()
+		channels, listErr := ss.Channel().GetPublicChannelsForTeam(channel.TeamId, 0, 10)
+		require.NoError(t, listErr)
+		for _, c := range channels {
+			if c.Id == channel.Id {
+				return true
+			}
+		}
+		return false
+	}
+
+	setPrivacyAndRestore := func(t *testing.T, channelType model.ChannelType) {
+		t.Helper()
+		archived, getErr := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, getErr)
+		require.NotZero(t, archived.DeleteAt)
+
+		archived.Type = channelType
+		archived.DisplayName = "Not written"
+		_, updateErr := ss.Channel().UpdatePrivacy(rctx, archived)
+		require.NoError(t, updateErr)
+
+		stored, getErr := ss.Channel().Get(channel.Id, false)
+		require.NoError(t, getErr)
+		require.Equal(t, channelType, stored.Type)
+		require.Equal(t, archived.DeleteAt, stored.DeleteAt)
+		require.Equal(t, "Name", stored.DisplayName)
+
+		require.NoError(t, ss.Channel().Restore(channel.Id, model.GetMillis()))
+	}
+
+	setPrivacyAndRestore(t, model.ChannelTypePrivate)
+	require.False(t, isListedPublic(t), "a channel made private must leave the public channel list")
+
+	require.NoError(t, ss.Channel().Delete(channel.Id, model.GetMillis()))
+	setPrivacyAndRestore(t, model.ChannelTypeOpen)
+	require.True(t, isListedPublic(t), "a channel made public must join the public channel list")
+
+	channel.Type = model.ChannelTypeDirect
+	_, err = ss.Channel().UpdatePrivacy(rctx, channel)
+	var invErr *store.ErrInvalidInput
+	require.ErrorAs(t, err, &invErr)
+
+	missing := &model.Channel{Id: model.NewId(), Type: model.ChannelTypePrivate}
+	_, err = ss.Channel().UpdatePrivacy(rctx, missing)
+	var nfErr *store.ErrNotFound
+	require.ErrorAs(t, err, &nfErr)
 }
 
 func testGetChannelUnread(t *testing.T, rctx request.CTX, ss store.Store) {

@@ -754,6 +754,49 @@ func TestUpdateChannelPrivacy(t *testing.T) {
 	assert.Equal(t, publicChannel.Type, model.ChannelTypeOpen)
 }
 
+func TestUpdateChannelPrivacyArchived(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	privacyPostCount := func(t *testing.T, channelID string) int {
+		t.Helper()
+		posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{ChannelId: channelID, PerPage: 100})
+		require.Nil(t, appErr)
+		count := 0
+		for _, post := range posts.Posts {
+			if post.Type == model.PostTypeChangeChannelPrivacy {
+				count++
+			}
+		}
+		return count
+	}
+
+	channel := th.createChannel(t, th.BasicTeam, model.ChannelTypeOpen)
+	require.Nil(t, th.App.DeleteChannel(th.Context, channel, th.BasicUser.Id))
+	archived, getErr := th.App.GetChannel(th.Context, channel.Id)
+	require.Nil(t, getErr)
+
+	for i, channelType := range []model.ChannelType{model.ChannelTypePrivate, model.ChannelTypeOpen} {
+		archived.Type = channelType
+		converted, appErr := th.App.UpdateChannelPrivacy(th.Context, archived, th.BasicUser, UpdateChannelPrivacyOptions{ByPerson: true})
+		require.Nil(t, appErr)
+		require.Equal(t, channelType, converted.Type)
+
+		stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+		require.Nil(t, appErr)
+		require.Equal(t, channelType, stored.Type)
+		require.Equal(t, archived.DeleteAt, stored.DeleteAt)
+		require.Equal(t, i+1, privacyPostCount(t, channel.Id))
+	}
+
+	stored, appErr := th.App.GetChannel(th.Context, channel.Id)
+	require.Nil(t, appErr)
+	stored.Header = "new header"
+	_, appErr = th.App.UpdateChannel(th.Context, stored)
+	require.NotNil(t, appErr)
+	require.Equal(t, "app.channel.update.bad_id", appErr.Id)
+}
+
 func TestUpdateChannelPrivacyRejectsSpace(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)

@@ -812,6 +812,13 @@ func (a *App) GetGroupChannel(rctx request.CTX, userIDs []string) (*model.Channe
 
 // UpdateChannel updates a given channel by its Id. It also publishes the CHANNEL_UPDATED event.
 func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Channel, *model.AppError) {
+	updated, err := a.updateChannel(rctx, channel, false)
+	return updated, model.AsAppError(err)
+}
+
+// updateChannel implements UpdateChannel. With privacyOnly, an archived channel is accepted
+// too, and only its type and discoverable flag are written.
+func (a *App) updateChannel(rctx request.CTX, channel *model.Channel, privacyOnly bool) (*model.Channel, error) {
 	// The generic Get excludes spaces, so fetch a space by its exact type instead; otherwise
 	// UpdateChannel can't load the existing channel and a rename or header edit would fail with
 	// a not-found before it reaches the store.
@@ -867,7 +874,12 @@ func (a *App) UpdateChannel(rctx request.CTX, channel *model.Channel) (*model.Ch
 		}
 	}
 
-	_, err := a.Srv().Store().Channel().Update(rctx, channel)
+	var err error
+	if privacyOnly && oldChannel.DeleteAt != 0 {
+		_, err = a.Srv().Store().Channel().UpdatePrivacy(rctx, channel)
+	} else {
+		_, err = a.Srv().Store().Channel().Update(rctx, channel)
+	}
 	if err != nil {
 		var appErr *model.AppError
 		var uniqueConstraintErr *store.ErrUniqueConstraint
@@ -969,6 +981,10 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 		return nil, model.NewAppError("UpdateChannelPrivacy", "app.channel.update_channel_privacy.space.app_error", nil, "", http.StatusBadRequest)
 	}
 
+	// An archived channel is asked for its required attributes when it is
+	// unarchived, so making it private only stores the values supplied.
+	archived := oldChannel.DeleteAt != 0
+
 	var skipped []*model.PropertyField
 	if opts.ByPerson && !opts.WasPrivate && oldChannel.Type == model.ChannelTypePrivate {
 		// Local mode has no user, and its values are stamped with none, as the
@@ -983,13 +999,15 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 		if err != nil {
 			return nil, model.AsAppError(err)
 		}
-		if len(resolution.Missing) > 0 {
+		if len(resolution.Missing) > 0 && !archived {
 			return nil, model.NewAppError("UpdateChannelPrivacy", "api.channel.create_channel.missing_required_attributes.app_error", nil, "", http.StatusBadRequest)
 		}
 		if err := a.writeChannelAttributeValues(rctx, oldChannel, userID, resolution.ValuesToWrite); err != nil {
 			return nil, model.AsAppError(err)
 		}
-		skipped = resolution.Skipped
+		if !archived {
+			skipped = resolution.Skipped
+		}
 	}
 
 	wasDiscoverable := oldChannel.Discoverable
@@ -1000,9 +1018,9 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 		oldChannel.Discoverable = false
 	}
 
-	channel, err := a.UpdateChannel(rctx, oldChannel)
+	channel, err := a.updateChannel(rctx, oldChannel, true)
 	if err != nil {
-		return channel, err
+		return channel, model.AsAppError(err)
 	}
 
 	postErr := a.postChannelPrivacyMessage(rctx, user, channel)
@@ -1018,7 +1036,7 @@ func (a *App) UpdateChannelPrivacy(rctx request.CTX, oldChannel *model.Channel, 
 			channel.Type = model.ChannelTypeOpen
 		}
 		// revert to previous channel privacy
-		if _, err = a.UpdateChannel(rctx, channel); err != nil {
+		if _, err = a.updateChannel(rctx, channel, true); err != nil {
 			a.Log().Error("Failed to revert channel privacy after posting an update message failed", mlog.Err(err))
 		}
 		return channel, model.AsAppError(postErr)
