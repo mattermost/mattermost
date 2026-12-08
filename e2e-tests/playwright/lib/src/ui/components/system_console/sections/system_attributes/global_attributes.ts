@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import type {Locator, Request} from '@playwright/test';
+import type {Locator, Request, Response} from '@playwright/test';
 import {expect} from '@playwright/test';
 
 import ChannelsWithoutValueModal from './channels_without_value_modal';
@@ -30,6 +30,23 @@ export const LISTING_TEST_IDS = {
 } as const;
 
 const LISTING_SEARCH_ROUTE = '/api/v4/properties/groups/access_control/attributes/search';
+
+// Body of a listing search request; a filter left at "All" is omitted.
+type ListingSearchBody = {term?: string; source?: string; resource_type?: string};
+
+const LISTING_SOURCE_VALUES: Partial<Record<ListingSourceFilter, string>> = {
+    'Managed here': 'managed',
+    'AD/LDAP': 'ldap',
+    SAML: 'saml',
+    'OpenID Connect': 'openid',
+    Plugin: 'plugin',
+};
+
+const LISTING_RESOURCE_TYPE_VALUES: Partial<Record<ListingResourceTypeFilter, string>> = {
+    Users: 'user',
+    Channels: 'channel',
+    Posts: 'post',
+};
 
 // The switch is a visually hidden checkbox under its <label>, which takes the
 // pointer, so the click goes to the label.
@@ -244,6 +261,25 @@ export default class GlobalAttributes {
         return this.container.getByTestId('saveSetting');
     }
 
+    get saveError() {
+        return this.container.getByTestId('attributeSaveError');
+    }
+
+    optionChip(name: string) {
+        return this.container.getByTestId('attributeOptionsValues__chip').filter({
+            has: this.container.page().getByTestId('attributeOptionsValues__chipLabel').getByText(name, {exact: true}),
+        });
+    }
+
+    /**
+     * Clicks an option's remove button. A saved option of an attribute applied to
+     * channels is removed only once the server says no channel uses it, so assert
+     * the outcome rather than assuming the chip is gone.
+     */
+    async removeOption(name: string) {
+        await this.optionChip(name).getByRole('button', {name: 'Remove option'}).click();
+    }
+
     async gotoListing() {
         await this.container.page().goto(GLOBAL_ATTRIBUTES_PATH);
         await expect(this.container.page().getByTestId(LISTING_TEST_IDS.search)).toBeVisible();
@@ -293,51 +329,103 @@ export default class GlobalAttributes {
     }
 
     /**
-     * Resolves once the listing endpoint answers a request
-     * (the term is debounced client-side, so waiting on the response is what
-     * proves the results reflect it).
+     * Runs `action`, then waits until the listing shows the answer to the request
+     * `matches` accepts: the term is debounced client-side, and the page's first
+     * listing request can still be in flight when `action` starts.
      */
-    private waitForListingResponse() {
-        return this.container
-            .page()
-            .waitForResponse((response) => response.url().includes(LISTING_SEARCH_ROUTE) && response.ok());
+    private async waitForListing(matches: (search: ListingSearchBody) => boolean, action: () => Promise<void>) {
+        const isMatch = (response: Response) =>
+            response.url().includes(LISTING_SEARCH_ROUTE) &&
+            response.ok() &&
+            matches(response.request().postDataJSON() ?? {});
+        const [response] = await Promise.all([this.container.page().waitForResponse(isMatch), action()]);
+        const {rows} = (await response.json()) as {rows: unknown[]};
+        await expect(this.rows).toHaveCount(rows.length);
     }
 
     async search(term: string) {
-        const response = this.waitForListingResponse();
-        await this.searchInput.fill(term);
-        await response;
+        await this.waitForListing(
+            (search) => search.term === (term.trim() || undefined),
+            () => this.searchInput.fill(term),
+        );
     }
 
     async clearSearch() {
-        const response = this.waitForListingResponse();
-        await this.searchInput.clear();
-        await response;
+        await this.waitForListing(
+            (search) => search.term === undefined,
+            () => this.searchInput.clear(),
+        );
     }
 
     async selectSourceFilter(source: ListingSourceFilter) {
-        const response = this.waitForListingResponse();
-        await this.sourceFilter.click();
-        await this.container.page().getByRole('menuitemradio', {name: source, exact: true}).click();
-        await response;
+        await this.waitForListing(
+            (search) => search.source === LISTING_SOURCE_VALUES[source],
+            async () => {
+                await this.sourceFilter.click();
+                await this.container.page().getByRole('menuitemradio', {name: source, exact: true}).click();
+            },
+        );
     }
 
     async selectResourceTypeFilter(resourceType: ListingResourceTypeFilter) {
-        const response = this.waitForListingResponse();
-        await this.resourceTypeFilter.click();
-        await this.container.page().getByRole('menuitemradio', {name: resourceType, exact: true}).click();
-        await response;
+        await this.waitForListing(
+            (search) => search.resource_type === LISTING_RESOURCE_TYPE_VALUES[resourceType],
+            async () => {
+                await this.resourceTypeFilter.click();
+                await this.container.page().getByRole('menuitemradio', {name: resourceType, exact: true}).click();
+            },
+        );
     }
 
     async clearFilters() {
-        const response = this.waitForListingResponse();
-        await this.clearFiltersButton.click();
-        await response;
+        await this.waitForListing(
+            (search) => !search.term && !search.source && !search.resource_type,
+            () => this.clearFiltersButton.click(),
+        );
     }
 
     async gotoNewAttribute() {
         await this.container.page().goto(ATTRIBUTE_DETAILS_PATH);
         await expect(this.displayNameInput).toBeVisible();
+    }
+
+    /**
+     * Create page seeded from an existing template (`?from=`). Waits for the
+     * form to finish loading the source — the page shows a spinner until then.
+     */
+    async gotoCreateFrom(fromFieldId: string) {
+        const params = new URLSearchParams({from: fromFieldId});
+        await this.container.page().goto(`${ATTRIBUTE_DETAILS_PATH}?${params.toString()}`);
+        await expect(this.displayNameInput).toBeVisible();
+    }
+
+    /**
+     * Opens the listing row's More-actions menu for `fieldId`.
+     */
+    async openRowActions(fieldId: string) {
+        await this.container.page().getByTestId(`global-attribute-actions-${fieldId}`).click();
+    }
+
+    /**
+     * Listing Duplicate → create prefilled from the source template (`?from=`).
+     */
+    async duplicateFromListing(fieldId: string) {
+        await this.openRowActions(fieldId);
+        await this.container.page().locator(`#global-attribute-actions-${fieldId}-duplicate`).click();
+        await expect(this.container.page()).toHaveURL(new RegExp(`attribute_details\\?from=${fieldId}`));
+        await expect(this.displayNameInput).toBeVisible();
+    }
+
+    get optionChips() {
+        return this.container.getByTestId('attributeOptionsValues__chip');
+    }
+
+    get appliesToUserRow() {
+        return this.container.getByTestId('attributeAppliesToRow-user');
+    }
+
+    get appliesToChannelRow() {
+        return this.container.getByTestId('attributeAppliesToRow-channel');
     }
 
     /**

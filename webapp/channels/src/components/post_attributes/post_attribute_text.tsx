@@ -34,7 +34,7 @@ type Props = {
  */
 export default function PostAttributeText({field, value}: Props) {
     switch (field.type) {
-    // Resolved through the helper the chip row counts with (`chipCount`), so
+    // Resolved through the helper the chip row decides with (`hasChipContent`), so
     // the card and the row cannot disagree about which option a stored value
     // names, or about whether a value whose option was deleted counts at all.
     case 'select':

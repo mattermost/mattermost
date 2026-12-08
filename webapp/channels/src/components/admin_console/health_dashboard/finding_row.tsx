@@ -5,13 +5,14 @@ import classNames from 'classnames';
 import React, {useId} from 'react';
 import {defineMessages, FormattedMessage, useIntl} from 'react-intl';
 
-import {BellOffOutlineIcon, ChevronRightIcon, ChevronUpIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
+import {BellOffOutlineIcon, ChevronDownIcon, ChevronUpIcon, ClockOutlineIcon} from '@mattermost/compass-icons/components';
 import type {HealthFinding} from '@mattermost/types/health';
 
-import {getHealthFindingSection, isHealthFindingMuted} from 'mattermost-redux/utils/health_utils';
+import {getHealthFindingTone, isHealthFindingMuted} from 'mattermost-redux/utils/health_utils';
 
 import {AreaIcon, AreaLabel} from './area';
 import FindingDetail from './finding_detail';
+import FindingText from './finding_text';
 import MuteButton from './mute_button';
 import MutedBy from './muted_by';
 import {severityMessages, ToneIcon} from './severity';
@@ -28,27 +29,20 @@ type Props = {
     hideSeverity?: boolean;
 };
 
-const stateBadges = defineMessages({
-    unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: 'Unknown'},
-    resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
-});
-
-function getBadgeMessage(finding: HealthFinding) {
-    switch (finding.state) {
-    case 'unknown':
-        return stateBadges.unknown;
-    case 'resolved':
-        return stateBadges.resolved;
-    default:
-        return severityMessages[finding.severity];
-    }
-}
+const badges = {
+    ...severityMessages,
+    ...defineMessages({
+        unknown: {id: 'admin.health_dashboard.finding.unknown', defaultMessage: "Couldn't run"},
+        resolved: {id: 'admin.health_dashboard.finding.resolved', defaultMessage: 'Resolved'},
+        nodeLeft: {id: 'admin.health_dashboard.finding.node_left', defaultMessage: 'Server no longer present'},
+    }),
+};
 
 const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideArea = false, hideSeverity = false}: Props) => {
     const {formatMessage} = useIntl();
     const detailId = useId();
 
-    const tone = getHealthFindingSection(finding);
+    const tone = getHealthFindingTone(finding);
     const title = finding.title || finding.code;
     const muted = isHealthFindingMuted(finding);
 
@@ -56,11 +50,11 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
     if (!message && finding.state === 'unknown') {
         message = formatMessage({
             id: 'admin.health_dashboard.finding.unknown_fallback',
-            defaultMessage: 'This check could not run, so its result is unknown.',
+            defaultMessage: "This check couldn't run, and the server didn't say why.",
         });
     }
 
-    const Chevron = expanded ? ChevronUpIcon : ChevronRightIcon;
+    const Chevron = expanded ? ChevronUpIcon : ChevronDownIcon;
 
     return (
         <li
@@ -94,14 +88,22 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                                 />
                             ) : title}
                         </span>
-                        {message && <span className='HealthFinding__message'>{message}</span>}
+                        {message && (
+                            <span className='HealthFinding__message'>
+                                <FindingText
+                                    text={message}
+                                    links={false}
+                                />
+                            </span>
+                        )}
                         <span className='HealthFinding__meta'>
-                            {!hideSeverity && (
+                            {/* The section heading names the state, but not that the server is gone. */}
+                            {(!hideSeverity || tone === 'nodeLeft') && (
                                 <span
                                     className='HealthFinding__badge'
                                     data-testid='healthFindingBadge'
                                 >
-                                    <FormattedMessage {...getBadgeMessage(finding)}/>
+                                    <FormattedMessage {...badges[tone]}/>
                                 </span>
                             )}
                             {!hideArea && (
@@ -142,12 +144,6 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                             )}
                         </span>
                     </span>
-                    <Chevron
-                        className='HealthFinding__chevron'
-                        size={18}
-                        color='currentColor'
-                        aria-hidden={true}
-                    />
                 </button>
                 {onMute && onUnmute && (
                     <span className='HealthFinding__action'>
@@ -158,6 +154,20 @@ const FindingRow = ({finding, now, expanded, onToggle, onMute, onUnmute, hideAre
                         />
                     </span>
                 )}
+
+                {/* Mute can't be nested in the header button, so the chevron after it is a pointer-only copy of that toggle. */}
+                <button
+                    type='button'
+                    className='HealthFinding__chevron'
+                    tabIndex={-1}
+                    aria-hidden={true}
+                    onClick={() => onToggle(finding.fingerprint)}
+                >
+                    <Chevron
+                        size={18}
+                        color='currentColor'
+                    />
+                </button>
             </div>
             <FindingDetail
                 id={detailId}

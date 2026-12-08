@@ -27,8 +27,13 @@ type PropertyService struct {
 	hooks                   []PropertyHook
 	callerIDExtractor       CallerIDExtractor
 	requestOptionsExtractor RequestOptionsExtractor
+	licenseProvider         LicenseProvider
 	groupCache              sync.Map // name -> *model.PropertyGroup
 	groupIDCache            sync.Map // id -> *model.PropertyGroup
+
+	// requiredFillableEnforcement reports whether a channel field may only be
+	// required while channel creators can set it. Nil means it may always be.
+	requiredFillableEnforcement func() bool
 }
 
 type ServiceConfig struct {
@@ -37,6 +42,8 @@ type ServiceConfig struct {
 	PropertyValueStore      store.PropertyValueStore
 	CallerIDExtractor       CallerIDExtractor
 	RequestOptionsExtractor RequestOptionsExtractor
+	// License is optional. When unset, bounds and mutability are always enforced.
+	License LicenseProvider
 }
 
 func New(c ServiceConfig) (*PropertyService, error) {
@@ -50,6 +57,7 @@ func New(c ServiceConfig) (*PropertyService, error) {
 		valueStore:              c.PropertyValueStore,
 		callerIDExtractor:       c.CallerIDExtractor,
 		requestOptionsExtractor: c.RequestOptionsExtractor,
+		licenseProvider:         c.License,
 	}, nil
 }
 
@@ -58,6 +66,16 @@ func (c *ServiceConfig) validate() error {
 		return errors.New("required parameters are not provided")
 	}
 	return nil
+}
+
+// SetRequiredFillableEnforcement sets what decides whether a channel field may
+// only be required while channel creators can set it.
+func (ps *PropertyService) SetRequiredFillableEnforcement(enforced func() bool) {
+	ps.requiredFillableEnforcement = enforced
+}
+
+func (ps *PropertyService) requiredFillableEnforced() bool {
+	return ps.requiredFillableEnforcement != nil && ps.requiredFillableEnforcement()
 }
 
 // extractCallerID gets the caller ID from a request context using the configured extractor.
@@ -75,4 +93,12 @@ func (ps *PropertyService) extractRequestOptions(rctx request.CTX) model.Propert
 		return model.PropertyRequestOptions{}
 	}
 	return ps.requestOptionsExtractor(rctx)
+}
+
+// boundsEnforced reports whether bounds and mutability rules are enforced: only with Enterprise
+// Advanced or higher. With no license provider it is always true, so a service built without one
+// (tests, embedded callers) keeps refusing. The license is read on every call so a change applies
+// without a restart.
+func (ps *PropertyService) boundsEnforced() bool {
+	return ps.licenseProvider == nil || model.MinimumEnterpriseAdvancedLicense(ps.licenseProvider())
 }
