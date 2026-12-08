@@ -20,6 +20,7 @@ func TestAuthenticationPolicyStore(t *testing.T, rctx request.CTX, ss store.Stor
 	t.Run("ApplySettingsCopy", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopy(t, ss, s) })
 	t.Run("ApplySettingsCopyConcurrently", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopyConcurrently(t, ss, s) })
 	t.Run("ApplySettingsCopyWithoutPolicies", func(t *testing.T) { testAuthenticationPolicyApplySettingsCopyWithoutPolicies(t, ss, s) })
+	t.Run("SaveCopiedSettings", func(t *testing.T) { testAuthenticationPolicySaveCopiedSettings(t, ss, s) })
 	t.Run("Errors", func(t *testing.T) { testAuthenticationPolicyErrors(t, ss, s) })
 }
 
@@ -228,4 +229,120 @@ func testAuthenticationPolicyErrors(t *testing.T, ss store.Store, s SqlStore) {
 	require.Error(t, err)
 	_, err = policies.GetSettingsCopyRecord("bad_prints")
 	require.Error(t, err)
+}
+
+func testAuthenticationPolicySaveCopiedSettings(t *testing.T, ss store.Store, s SqlStore) {
+	resetAuthenticationPolicies(t, s)
+	policies := ss.AuthenticationPolicy()
+	require.NoError(t, policies.SeedBuiltIns(model.BuiltInAuthenticationPolicies(), model.BuiltInSessionPolicies()))
+	settingsCopy := newTestSettingsCopy(100)
+	_, err := policies.ApplySettingsCopy(settingsCopy)
+	require.NoError(t, err)
+
+	read := func(t *testing.T) (*model.AuthenticationPolicy, *model.SessionPolicy, *model.SessionPolicy, *model.SettingsCopyRecord) {
+		t.Helper()
+		defaultPolicy, err := policies.GetBuiltIn(model.AuthenticationPolicyBuiltInDefault)
+		require.NoError(t, err)
+		defaultSession, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInDefault)
+		require.NoError(t, err)
+		sso, err := policies.GetBuiltInSessionPolicy(model.SessionPolicyBuiltInSSO)
+		require.NoError(t, err)
+		record, err := policies.GetSettingsCopyRecord(model.SettingsCopyRelease1A)
+		require.NoError(t, err)
+		return defaultPolicy, defaultSession, sso, record
+	}
+
+	t.Run("only the changed values are written", func(t *testing.T) {
+		change, err := model.NewRelease1ASettingsChange(map[string]any{
+			model.CopiedSettingEnableMfa:           false,
+			model.CopiedSettingSessionLengthMobile: 7,
+			model.CopiedSettingSessionLengthSSO:    3,
+		})
+		require.NoError(t, err)
+		require.NoError(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+
+		defaultPolicy, defaultSession, sso, record := read(t)
+		assert.Equal(t, new(false), defaultPolicy.Settings.EnableMultifactorAuthentication)
+		assert.Equal(t, new(true), defaultPolicy.Settings.EnforceMultifactorAuthentication, "the other MFA values stay")
+		assert.Equal(t, new(7), defaultSession.MaxLengthMobileHours)
+		assert.Equal(t, new(100), defaultSession.MaxLengthWebHours)
+		assert.Equal(t, new(3), sso.MaxLengthWebHours)
+		assert.Equal(t, new(3), sso.MaxLengthDesktopHours, "the desktop length followed the web length it equalled")
+		assert.Equal(t, settingsCopy.Record.Fingerprints, record.Fingerprints, "no fingerprints given, none changed")
+	})
+
+	t.Run("a web length moves the desktop length only while they are equal", func(t *testing.T) {
+		change, err := model.NewRelease1ASettingsChange(map[string]any{model.CopiedSettingSessionLengthWeb: 50})
+		require.NoError(t, err)
+		require.NoError(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+		_, defaultSession, _, _ := read(t)
+		assert.Equal(t, new(50), defaultSession.MaxLengthWebHours)
+		assert.Equal(t, new(50), defaultSession.MaxLengthDesktopHours)
+
+		_, err = s.GetMaster().Exec(`UPDATE SessionPolicies SET MaxLengthDesktopHours = 9 WHERE BuiltIn = 'default'`)
+		require.NoError(t, err)
+		change, err = model.NewRelease1ASettingsChange(map[string]any{model.CopiedSettingSessionLengthWeb: 60})
+		require.NoError(t, err)
+		require.NoError(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+		_, defaultSession, _, _ = read(t)
+		assert.Equal(t, new(60), defaultSession.MaxLengthWebHours)
+		assert.Equal(t, new(9), defaultSession.MaxLengthDesktopHours, "a desktop length of its own stays")
+	})
+
+	t.Run("fingerprints are merged into the record", func(t *testing.T) {
+		change, err := model.NewRelease1ASettingsChange(map[string]any{
+			model.CopiedSettingSessionIdleTimeout:        11,
+			model.CopiedSettingExtendSessionWithActivity: false,
+			model.CopiedSettingTerminateOnPasswordChange: false,
+			model.CopiedSettingGuestEnforceMfa:           true,
+		})
+		require.NoError(t, err)
+		change.Fingerprints = map[string]string{model.CopiedSettingSessionIdleTimeout: model.SettingsFingerprint(11)}
+		require.NoError(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+
+		defaultPolicy, defaultSession, _, record := read(t)
+		assert.Equal(t, new(true), defaultPolicy.Settings.GuestEnforceMultifactorAuthentication)
+		assert.Equal(t, new(11), defaultSession.IdleTimeoutMinutes)
+		assert.Equal(t, new(false), defaultSession.ExtendWithActivity)
+		assert.Equal(t, new(false), defaultSession.TerminateOnPasswordChange)
+		assert.Equal(t, model.SettingsFingerprint(11), record.Fingerprints[model.CopiedSettingSessionIdleTimeout])
+		assert.Equal(t, settingsCopy.Record.Fingerprints[model.CopiedSettingSessionLengthWeb], record.Fingerprints[model.CopiedSettingSessionLengthWeb])
+		assert.Len(t, record.Fingerprints, len(model.Release1ACopiedSettings))
+
+		require.NoError(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, &model.CopiedSettingsChange{
+			Fingerprints: map[string]string{model.CopiedSettingSessionLengthWeb: "x"},
+		}))
+		_, _, _, record = read(t)
+		assert.Equal(t, "x", record.Fingerprints[model.CopiedSettingSessionLengthWeb], "fingerprints alone can be written")
+	})
+
+	t.Run("an empty change writes nothing", func(t *testing.T) {
+		require.NoError(t, policies.SaveCopiedSettings("no_such_record", &model.CopiedSettingsChange{}))
+	})
+
+	t.Run("a missing row fails the whole change", func(t *testing.T) {
+		before, beforeSession, _, _ := read(t)
+		change, err := model.NewRelease1ASettingsChange(map[string]any{
+			model.CopiedSettingEnforceMfa:          false,
+			model.CopiedSettingSessionLengthMobile: 99,
+		})
+		require.NoError(t, err)
+		change.Fingerprints = map[string]string{model.CopiedSettingEnforceMfa: "y"}
+		require.Error(t, policies.SaveCopiedSettings("no_such_record", change))
+
+		after, afterSession, _, _ := read(t)
+		assert.Equal(t, before.Settings, after.Settings)
+		assert.Equal(t, beforeSession.MaxLengthMobileHours, afterSession.MaxLengthMobileHours, "rolled back")
+
+		_, err = s.GetMaster().Exec(`DELETE FROM SessionPolicies WHERE BuiltIn = 'sso'`)
+		require.NoError(t, err)
+		change, err = model.NewRelease1ASettingsChange(map[string]any{model.CopiedSettingSessionLengthSSO: 1})
+		require.NoError(t, err)
+		require.Error(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+		_, err = s.GetMaster().Exec(`DELETE FROM AuthenticationPolicies`)
+		require.NoError(t, err)
+		change, err = model.NewRelease1ASettingsChange(map[string]any{model.CopiedSettingEnforceMfa: true})
+		require.NoError(t, err)
+		require.Error(t, policies.SaveCopiedSettings(model.SettingsCopyRelease1A, change))
+	})
 }

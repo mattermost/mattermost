@@ -136,6 +136,7 @@ const (
 	AuditEventGetConfig                        = "getConfig"                        // get current server configuration
 	AuditEventGetConfigHistory                 = "getConfigHistory"                 // list saved server configurations
 	AuditEventGetHistoricalConfig              = "getHistoricalConfig"              // get a saved server configuration
+	AuditEventImportCopiedSettings             = "importCopiedSettings"             // take copied MFA and session settings from config into the database
 	AuditEventLocalGetClientConfig             = "localGetClientConfig"             // get client configuration locally
 	AuditEventLocalGetConfig                   = "localGetConfig"                   // get server configuration locally
 	AuditEventLocalPatchConfig                 = "localPatchConfig"                 // update server configuration locally
@@ -144,6 +145,7 @@ const (
 	AuditEventPatchConfig                      = "patchConfig"                      // update server configuration
 	AuditEventRestoreHistoricalConfig          = "restoreHistoricalConfig"          // replace the server configuration with a saved one
 	AuditEventUpdateConfig                     = "updateConfig"                     // update server configuration
+	AuditEventWriteBackCopiedSettings          = "writeBackCopiedSettings"          // write copied MFA and session settings from the database back to config
 )
 
 // Custom Profile Attributes

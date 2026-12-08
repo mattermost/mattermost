@@ -1129,6 +1129,22 @@ func (s *TimerLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (
 	return result, err
 }
 
+func (s *TimerLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.SaveCopiedSettings(id, change)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SaveCopiedSettings", success, elapsed)
+	}
+	return err
+}
+
 func (s *TimerLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
 	start := time.Now()
 

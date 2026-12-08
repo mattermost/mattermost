@@ -7976,6 +7976,46 @@
     "description": "Admin API and mmctl error when the configuration history is requested but the server reads its configuration from a file, which keeps no history; 'database' is the database the server's configuration is stored in."
   },
   {
+    "id": "app.copied_settings.disabled.app_error",
+    "translation": "Settings copied into the database are not available on this server.",
+    "description": "Error when the copied MFA and Session Lengths settings are requested while the server runs without the multi auth-policy feature."
+  },
+  {
+    "id": "app.copied_settings.get.app_error",
+    "translation": "Unable to read the settings copied into the database.",
+    "description": "Error when reading the record of the settings copied from config into the database fails."
+  },
+  {
+    "id": "app.copied_settings.no_keys.app_error",
+    "translation": "Name at least one copied setting to import from config.",
+    "description": "Error when an import of copied settings from config names no settings."
+  },
+  {
+    "id": "app.copied_settings.not_copied.app_error",
+    "translation": "The MFA and Session Lengths settings have not been copied into the database yet.",
+    "description": "Error when the status, import or write-back of copied settings is requested before the one-time copy from config ran."
+  },
+  {
+    "id": "app.copied_settings.read_only.app_error",
+    "translation": "Config is read-only, so the copied settings cannot be written back to it.",
+    "description": "Error when the copied settings are written back to config while config is read-only, for example in a cluster with read-only config files."
+  },
+  {
+    "id": "app.copied_settings.save.app_error",
+    "translation": "Unable to save the copied settings into the database.",
+    "description": "Error when importing copied settings from config into the database fails."
+  },
+  {
+    "id": "app.copied_settings.unknown_key.app_error",
+    "translation": "{{.Key}} is not a setting copied into the database.",
+    "description": "Error when an import from config names a setting that was not copied into the database. {{.Key}} is the setting's name in dot notation, such as ServiceSettings.SessionLengthWebInHours."
+  },
+  {
+    "id": "app.copied_settings.write_back.app_error",
+    "translation": "Unable to write the copied settings back to config.",
+    "description": "Error when writing the database values of the copied settings back into config fails."
+  },
+  {
     "id": "app.create_basic_user.save_member.app_error",
     "translation": "Unable to create default team memberships",
     "description": "Error from the /test slash command tooling when creating team memberships for auto-generated test users fails; mostly developer-facing."

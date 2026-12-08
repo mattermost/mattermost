@@ -132,6 +132,24 @@ func (_m *AuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.Se
 	return r0, r1
 }
 
+// SaveCopiedSettings provides a mock function with given fields: id, change
+func (_m *AuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error {
+	ret := _m.Called(id, change)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SaveCopiedSettings")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, *model.CopiedSettingsChange) error); ok {
+		r0 = rf(id, change)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
 // SeedBuiltIns provides a mock function with given fields: authPolicies, sessionPolicies
 func (_m *AuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
 	ret := _m.Called(authPolicies, sessionPolicies)

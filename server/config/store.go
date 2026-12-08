@@ -5,6 +5,7 @@ package config
 
 import (
 	"encoding/json"
+	"maps"
 	"reflect"
 	"sync"
 	"time"
@@ -40,6 +41,7 @@ type Store struct {
 	configNoEnv          *model.Config
 	configCustomDefaults *model.Config
 	overlay              Overlay
+	overlayWriter        OverlayWriter
 
 	readOnly   bool
 	readOnlyFF bool
@@ -190,7 +192,10 @@ func (s *Store) SetReadOnlyFF(readOnly bool) {
 }
 
 // Set replaces the current configuration in its entirety and updates the backing store.
-// It returns both old and new versions of the config.
+// It returns both old and new versions of the config. A change to an overlaid
+// setting is saved by the overlay writer instead, and the backing store keeps
+// its value; when nothing else changed, nothing is persisted, so a read-only
+// backing store allows it.
 func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) {
 	s.configLock.Lock()
 	defer s.configLock.Unlock()
@@ -210,9 +215,22 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	// data from the existing config as necessary.
 	Desanitize(oldCfg, newCfg)
 
+	overlayChanges, err := s.overlayChanges(newCfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	overlay := s.overlay
+	if len(overlayChanges) > 0 {
+		if s.overlayWriter == nil {
+			return nil, nil, errors.New("overlaid settings cannot be changed without an overlay writer")
+		}
+		overlay = maps.Clone(s.overlay)
+		maps.Copy(overlay, overlayChanges)
+	}
+
 	// The overlay and then environment overrides are applied back since the
 	// input config may or may not have them applied.
-	newCfg, err := applyOverlay(newCfg, s.overlay)
+	newCfg, err = applyOverlay(newCfg, overlay)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "failed to apply the config overlay")
 	}
@@ -226,7 +244,7 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	// We attempt to remove any environment override that may be present in the input config.
 	newCfgNoEnv := removeEnvOverrides(newCfg, oldCfgNoEnv, s.GetEnvironmentOverrides())
 	// The stored config keeps its own values for the overlaid settings.
-	newCfgNoEnv, err = removeOverlay(newCfgNoEnv, oldCfgNoEnv, s.overlay)
+	newCfgNoEnv, err = removeOverlay(newCfgNoEnv, oldCfgNoEnv, overlay)
 	if err != nil {
 		return nil, nil, errors.Wrap(err, "failed to remove the config overlay")
 	}
@@ -238,15 +256,38 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	// Backing up feature flags section in case we need to restore them later on.
 	oldCfgFF := oldCfg.FeatureFlags
 	oldCfgNoEnvFF := oldCfgNoEnv.FeatureFlags
+	storedBefore := oldCfgNoEnv
 	// Clearing FF sections to avoid both comparing and persisting them.
 	if s.readOnlyFF {
 		oldCfg.FeatureFlags = nil
 		newCfg.FeatureFlags = nil
 		newCfgNoEnv.FeatureFlags = nil
+		storedBefore = oldCfgNoEnv.Clone()
+		storedBefore.FeatureFlags = nil
 	}
 
-	if err = s.backingStore.Set(newCfgNoEnv); err != nil {
-		return nil, nil, errors.Wrap(err, "failed to persist")
+	persist := true
+	if len(overlayChanges) > 0 {
+		if persist, err = equal(storedBefore, newCfgNoEnv); err != nil {
+			return nil, nil, errors.Wrap(err, "failed to compare configs")
+		}
+	}
+	if persist {
+		if err = s.backingStore.Set(newCfgNoEnv); err != nil {
+			return nil, nil, errors.Wrap(err, "failed to persist")
+		}
+	}
+	overlayWriter := s.overlayWriter
+	if len(overlayChanges) > 0 {
+		if err = overlayWriter.WriteOverlay(overlayChanges); err != nil {
+			if persist {
+				if restoreErr := s.backingStore.Set(storedBefore); restoreErr != nil {
+					err = errors.Wrapf(err, "the rest of the config was saved and could not be restored: %v", restoreErr)
+				}
+			}
+			return nil, nil, errors.Wrap(err, "failed to save the overlaid settings")
+		}
+		s.overlay = overlay
 	}
 
 	hasChanged, err := equal(oldCfg, newCfg)
@@ -266,13 +307,103 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 
 	newCfgCopy := newCfg.Clone()
 
-	if hasChanged {
+	if hasChanged || len(overlayChanges) > 0 {
 		s.configLock.Unlock()
-		s.invokeConfigListeners(oldCfg, newCfgCopy.Clone())
+		if hasChanged {
+			s.invokeConfigListeners(oldCfg, newCfgCopy.Clone())
+		}
+		if len(overlayChanges) > 0 {
+			overlayWriter.OverlayWritten(overlayChanges)
+		}
 		s.configLock.Lock()
 	}
 
 	return oldCfg, newCfgCopy, nil
+}
+
+// overlayChanges returns the overlaid settings newCfg changes, leaving out
+// those set by environment variables.
+func (s *Store) overlayChanges(newCfg *model.Config) (Overlay, error) {
+	if len(s.overlay) == 0 {
+		return nil, nil
+	}
+	envOverrides := s.GetEnvironmentOverrides()
+	probe := newCfg.Clone()
+	changes := Overlay{}
+	for key, value := range s.overlay {
+		if isEnvOverridden(envOverrides, key) {
+			continue
+		}
+		field, err := overlaySetting(probe, key)
+		if err != nil {
+			return nil, err
+		}
+		if newValue := field.Interface(); !reflect.DeepEqual(newValue, value) {
+			changes[key] = newValue
+		}
+	}
+	return changes, nil
+}
+
+// SetOverlayWriter sets what saves changes to overlaid settings made through
+// Set. Without one, Set refuses such changes.
+func (s *Store) SetOverlayWriter(writer OverlayWriter) {
+	s.configLock.Lock()
+	defer s.configLock.Unlock()
+	s.overlayWriter = writer
+}
+
+// ApplyOverlay returns a copy of cfg with the current overlay laid over it. A
+// config from another node carries that node's stored values for the overlaid
+// settings; laying the overlay over it before Set keeps them from reading as
+// changes.
+func (s *Store) ApplyOverlay(cfg *model.Config) *model.Config {
+	s.configLock.RLock()
+	defer s.configLock.RUnlock()
+	applied, err := applyOverlay(cfg, s.overlay)
+	if err != nil {
+		return cfg.Clone()
+	}
+	return applied
+}
+
+// WriteOverlayToBackingStore writes the given overlaid settings' current
+// values into the backing store, which otherwise always keeps its own. The
+// effective config does not change.
+func (s *Store) WriteOverlayToBackingStore(keys []string) error {
+	s.configLock.Lock()
+	defer s.configLock.Unlock()
+
+	if s.readOnly {
+		return ErrReadOnlyStore
+	}
+	values := Overlay{}
+	for _, key := range keys {
+		value, ok := s.overlay[key]
+		if !ok {
+			return errors.Errorf("setting %q is not overlaid", key)
+		}
+		values[key] = value
+	}
+
+	newCfgNoEnv, err := applyOverlay(s.configNoEnv, values)
+	if err != nil {
+		return errors.Wrap(err, "failed to apply the overlaid settings")
+	}
+	if appErr := newCfgNoEnv.IsValid(); appErr != nil {
+		appErr.Translate(i18n.GetUserTranslations("en"))
+		return errors.Wrap(appErr, "the overlaid settings make the stored config invalid")
+	}
+	persisted := newCfgNoEnv
+	if s.readOnlyFF {
+		persisted = newCfgNoEnv.Clone()
+		persisted.FeatureFlags = nil
+	}
+	if err := s.backingStore.Set(persisted); err != nil {
+		return errors.Wrap(err, "failed to persist")
+	}
+	s.configNoEnv = newCfgNoEnv
+	return nil
 }
 
 // SetOverlay lays overlay over the stored config, under environment

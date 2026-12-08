@@ -275,3 +275,106 @@ func (s *SqlAuthenticationPolicyStore) sessionPolicyCopy(builtIn string, p *mode
 		Set("UpdateAt", now).
 		Where(sq.Eq{"BuiltIn": builtIn})
 }
+
+// SaveCopiedSettings writes a change to copied settings into the built-in
+// policies, and its fingerprints into the copy record, in one transaction.
+// A new web length moves the desktop length with it while the two are equal,
+// as config has a single web length for both.
+func (s *SqlAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) (err error) {
+	now := model.GetMillis()
+	var updates []sq.UpdateBuilder
+
+	settings, err := json.Marshal(change.DefaultSettings)
+	if err != nil {
+		return errors.Wrap(err, "failed to encode the Default policy settings")
+	}
+	if string(settings) != "{}" {
+		updates = append(updates, s.getQueryBuilder().Update("AuthenticationPolicies").
+			Set("Settings", sq.Expr("Settings || ?::jsonb", string(settings))).
+			Set("UpdateAt", now).
+			Where(sq.Eq{"BuiltIn": model.AuthenticationPolicyBuiltInDefault}))
+	}
+	if update, ok := s.sessionPolicyChange(model.SessionPolicyBuiltInDefault, &change.DefaultSession, now); ok {
+		updates = append(updates, update)
+	}
+	if update, ok := s.sessionPolicyChange(model.SessionPolicyBuiltInSSO, &change.SSOSession, now); ok {
+		updates = append(updates, update)
+	}
+
+	var fingerprints []byte
+	if len(change.Fingerprints) > 0 {
+		if fingerprints, err = json.Marshal(change.Fingerprints); err != nil {
+			return errors.Wrap(err, "failed to encode the copy fingerprints")
+		}
+	}
+	if len(updates) == 0 && fingerprints == nil {
+		return nil
+	}
+
+	tx, err := s.GetMaster().Begin()
+	if err != nil {
+		return errors.Wrap(err, "failed to start transaction")
+	}
+	defer finalizeTransactionX(tx, &err)
+
+	for _, update := range updates {
+		if err = execOneRow(tx, update); err != nil {
+			return errors.Wrap(err, "failed to save copied settings into a built-in policy")
+		}
+	}
+	if fingerprints != nil {
+		err = execOneRow(tx, s.getQueryBuilder().Update("SettingsCopyRecords").
+			Set("Fingerprints", sq.Expr("Fingerprints || ?::jsonb", string(fingerprints))).
+			Where(sq.Eq{"Id": id}))
+		if err != nil {
+			return errors.Wrap(err, "failed to save the copy fingerprints")
+		}
+	}
+
+	if err = tx.Commit(); err != nil {
+		return errors.Wrap(err, "failed to commit the copied settings")
+	}
+	return nil
+}
+
+func (s *SqlAuthenticationPolicyStore) sessionPolicyChange(builtIn string, p *model.SessionPolicy, now int64) (sq.UpdateBuilder, bool) {
+	update := s.getQueryBuilder().Update("SessionPolicies")
+	changed := false
+	set := func(column string, value any) {
+		update = update.Set(column, value)
+		changed = true
+	}
+	if p.MaxLengthWebHours != nil {
+		// Postgres evaluates every SET expression against the old row.
+		set("MaxLengthDesktopHours", sq.Expr("CASE WHEN MaxLengthDesktopHours IS NOT DISTINCT FROM MaxLengthWebHours THEN ? ELSE MaxLengthDesktopHours END", *p.MaxLengthWebHours))
+		set("MaxLengthWebHours", *p.MaxLengthWebHours)
+	}
+	if p.MaxLengthMobileHours != nil {
+		set("MaxLengthMobileHours", *p.MaxLengthMobileHours)
+	}
+	if p.IdleTimeoutMinutes != nil {
+		set("IdleTimeoutMinutes", *p.IdleTimeoutMinutes)
+	}
+	if p.ExtendWithActivity != nil {
+		set("ExtendWithActivity", *p.ExtendWithActivity)
+	}
+	if p.TerminateOnPasswordChange != nil {
+		set("TerminateOnPasswordChange", *p.TerminateOnPasswordChange)
+	}
+	return update.Set("UpdateAt", now).Where(sq.Eq{"BuiltIn": builtIn}), changed
+}
+
+func execOneRow(tx *sqlxTxWrapper, update sq.UpdateBuilder) error {
+	result, err := tx.ExecBuilder(update)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows != 1 {
+		return errors.New("the row to update is missing")
+	}
+	return nil
+}

@@ -4659,6 +4659,39 @@ func (c *Client4) ReloadConfig(ctx context.Context) (*Response, error) {
 	return BuildResponse(r), nil
 }
 
+// GetCopiedSettings reports which settings were copied from config into the
+// database and which of them config holds a different value for.
+func (c *Client4) GetCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.configRoute().Join("copied_settings"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
+}
+
+// ImportCopiedSettings takes the named copied settings from config into the
+// database.
+func (c *Client4) ImportCopiedSettings(ctx context.Context, keys []string) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.configRoute().Join("copied_settings", "import"), CopiedSettingsImport{Keys: keys})
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
+}
+
+// WriteBackCopiedSettings writes the database values of the copied settings
+// back into config.
+func (c *Client4) WriteBackCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {
+	r, err := c.doAPIPost(ctx, c.configRoute().Join("copied_settings", "write_back"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*CopiedSettingsStatus](r)
+}
+
 // GetClientConfig will retrieve the parts of the server configuration needed by the client.
 func (c *Client4) GetClientConfig(ctx context.Context, etag string) (map[string]string, *Response, error) {
 	r, err := c.doAPIGet(ctx, c.configRoute().Join("client"), etag)

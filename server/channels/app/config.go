@@ -47,7 +47,11 @@ func (a *App) IsConfigReadOnly() bool {
 }
 
 func (a *App) ReloadConfig() error {
-	return a.Srv().platform.ReloadConfig()
+	if err := a.Srv().platform.ReloadConfig(); err != nil {
+		return err
+	}
+	a.Srv().reportCopiedSettingsDrift()
+	return nil
 }
 
 func (a *App) ClientConfig() map[string]string {

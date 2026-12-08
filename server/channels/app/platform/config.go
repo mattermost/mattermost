@@ -53,6 +53,18 @@ func (ps *PlatformService) SetConfigOverlay(overlay config.Overlay) error {
 	return ps.configStore.SetOverlay(overlay)
 }
 
+// SetConfigOverlayWriter sets what saves changes to overlaid settings made by
+// saving config. The stored config keeps its values for them.
+func (ps *PlatformService) SetConfigOverlayWriter(writer config.OverlayWriter) {
+	ps.configStore.SetOverlayWriter(writer)
+}
+
+// WriteConfigOverlayToStore writes the overlaid settings named by keys into
+// the stored config, with their effective values.
+func (ps *PlatformService) WriteConfigOverlayToStore(keys []string) error {
+	return ps.configStore.WriteOverlayToBackingStore(keys)
+}
+
 // getSanitizedConfig gets the configuration without any secrets.
 func (ps *PlatformService) getSanitizedConfig(rctx request.CTX, opts *model.SanitizeOptions) *model.Config {
 	cfg := ps.Config().Clone()
@@ -135,6 +147,12 @@ func (ps *PlatformService) SaveConfig(newCfg *model.Config, sendConfigChangeClus
 	// certificate unless that same string is already stored on the target with TLS on.
 	if err := config.ValidateAdvancedLoggingCerts(newCfg, ps.Config()); err != nil {
 		return nil, nil, model.NewAppError("saveConfig", "app.save_config.app_error", nil, "", http.StatusBadRequest)
+	}
+
+	if !sendConfigChangeClusterMessage {
+		// Another node sent its stored config, whose overlaid settings are not
+		// changes: that node saved those through its overlay writer.
+		newCfg = ps.configStore.ApplyOverlay(newCfg)
 	}
 
 	oldCfg, newCfg, err := ps.configStore.Set(newCfg)

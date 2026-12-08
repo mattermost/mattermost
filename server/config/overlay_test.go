@@ -91,7 +91,6 @@ func TestStoreOverlay(t *testing.T) {
 
 		cfg := store.Get().Clone()
 		*cfg.ServiceSettings.SessionLengthSSOInHours = 9
-		*cfg.ServiceSettings.SessionLengthWebInHours = 1
 		_, newCfg, err := store.Set(cfg)
 		require.NoError(t, err)
 
@@ -104,6 +103,19 @@ func TestStoreOverlay(t *testing.T) {
 		assert.Equal(t, 200, *file.ServiceSettings.SessionLengthMobileInHours)
 		assert.False(t, *file.ServiceSettings.EnforceMultifactorAuthentication)
 		assert.Equal(t, 9, *file.ServiceSettings.SessionLengthSSOInHours)
+	})
+
+	t.Run("saving a change to an overlaid setting needs an overlay writer", func(t *testing.T) {
+		store, path := newOverlayTestStore(t)
+		require.NoError(t, store.SetOverlay(overlay))
+		before := readFile(t, path)
+
+		cfg := store.Get().Clone()
+		*cfg.ServiceSettings.SessionLengthWebInHours = 1
+		_, _, err := store.Set(cfg)
+		require.Error(t, err)
+		assert.Equal(t, 300, *store.Get().ServiceSettings.SessionLengthWebInHours)
+		assert.Equal(t, before, readFile(t, path))
 	})
 
 	t.Run("a nil overlay runs on the stored config", func(t *testing.T) {

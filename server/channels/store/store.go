@@ -883,6 +883,9 @@ type AuthenticationPolicyStore interface {
 	// together with the copy record, unless a record with the same ID exists.
 	// It reports whether this call made the copy.
 	ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error)
+	// SaveCopiedSettings writes a change to copied settings into the built-in
+	// policies, and its fingerprints into the copy record id.
+	SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error
 }
 
 type EmojiStore interface {

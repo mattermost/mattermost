@@ -958,6 +958,22 @@ func (mr *MockClientMockRecorder) GetConfigWithOptions(ctx, options any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetConfigWithOptions", reflect.TypeOf((*MockClient)(nil).GetConfigWithOptions), ctx, options)
 }
 
+// GetCopiedSettings mocks base method.
+func (m *MockClient) GetCopiedSettings(ctx context.Context) (*model.CopiedSettingsStatus, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetCopiedSettings", ctx)
+	ret0, _ := ret[0].(*model.CopiedSettingsStatus)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetCopiedSettings indicates an expected call of GetCopiedSettings.
+func (mr *MockClientMockRecorder) GetCopiedSettings(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetCopiedSettings", reflect.TypeOf((*MockClient)(nil).GetCopiedSettings), ctx)
+}
+
 // GetDeletedChannelsForTeam mocks base method.
 func (m *MockClient) GetDeletedChannelsForTeam(ctx context.Context, teamID string, page, perPage int, etag string) ([]*model.Channel, *model.Response, error) {
 	m.ctrl.T.Helper()
@@ -1822,6 +1838,22 @@ func (m *MockClient) GetUsersWithCustomQueryParameters(ctx context.Context, page
 func (mr *MockClientMockRecorder) GetUsersWithCustomQueryParameters(ctx, page, perPage, queryParameters, etag any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUsersWithCustomQueryParameters", reflect.TypeOf((*MockClient)(nil).GetUsersWithCustomQueryParameters), ctx, page, perPage, queryParameters, etag)
+}
+
+// ImportCopiedSettings mocks base method.
+func (m *MockClient) ImportCopiedSettings(ctx context.Context, keys []string) (*model.CopiedSettingsStatus, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ImportCopiedSettings", ctx, keys)
+	ret0, _ := ret[0].(*model.CopiedSettingsStatus)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// ImportCopiedSettings indicates an expected call of ImportCopiedSettings.
+func (mr *MockClientMockRecorder) ImportCopiedSettings(ctx, keys any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ImportCopiedSettings", reflect.TypeOf((*MockClient)(nil).ImportCopiedSettings), ctx, keys)
 }
 
 // InstallMarketplacePlugin mocks base method.
@@ -2976,4 +3008,20 @@ func (m *MockClient) VerifyUserEmailWithoutToken(ctx context.Context, userID str
 func (mr *MockClientMockRecorder) VerifyUserEmailWithoutToken(ctx, userID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyUserEmailWithoutToken", reflect.TypeOf((*MockClient)(nil).VerifyUserEmailWithoutToken), ctx, userID)
+}
+
+// WriteBackCopiedSettings mocks base method.
+func (m *MockClient) WriteBackCopiedSettings(ctx context.Context) (*model.CopiedSettingsStatus, *model.Response, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WriteBackCopiedSettings", ctx)
+	ret0, _ := ret[0].(*model.CopiedSettingsStatus)
+	ret1, _ := ret[1].(*model.Response)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// WriteBackCopiedSettings indicates an expected call of WriteBackCopiedSettings.
+func (mr *MockClientMockRecorder) WriteBackCopiedSettings(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WriteBackCopiedSettings", reflect.TypeOf((*MockClient)(nil).WriteBackCopiedSettings), ctx)
 }

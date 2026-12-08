@@ -1202,6 +1202,27 @@ func (s *RetryLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (
 
 }
 
+func (s *RetryLayerAuthenticationPolicyStore) SaveCopiedSettings(id string, change *model.CopiedSettingsChange) error {
+
+	tries := 0
+	for {
+		err := s.AuthenticationPolicyStore.SaveCopiedSettings(id, change)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
 
 	tries := 0
