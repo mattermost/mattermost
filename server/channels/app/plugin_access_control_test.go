@@ -32,13 +32,16 @@ const (
 )
 
 // enablePluginAccessControl licenses and configures the server so
-// pluginAccessControlAvailable() is true.
+// pluginAccessControlAvailable() is true using the legacy EA + ABAC path.
+// PluginAccessControlAllTiers is set to false so existing tests that mock
+// AccessEvaluation/SavePolicy/etc. keep working unchanged.
 func enablePluginAccessControl(t *testing.T, th *TestHelper) {
 	t.Helper()
 	ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 	require.True(t, ok)
 	th.App.UpdateConfig(func(cfg *model.Config) {
 		*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		cfg.FeatureFlags.PluginAccessControlAllTiers = false
 	})
 }
 
@@ -1771,5 +1774,88 @@ func TestPluginAPIAccessControlCallsNameThePlugin(t *testing.T) {
 		require.True(t, decisions[id].Decision)
 		mockACS.AssertExpectations(t)
 		requireNamesPlugin(t, got)
+	})
+}
+
+func TestPluginAccessControlAvailable(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	originalACS := th.App.Srv().ch.AccessControl
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+
+	t.Run("nil AccessControl returns false regardless of flag", func(t *testing.T) {
+		th.App.Srv().ch.AccessControl = nil
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		})
+		assert.False(t, th.App.pluginAccessControlAvailable(th.Context))
+	})
+
+	t.Run("flag on + PluginReady true returns true", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		})
+		mockACS.On("PluginReady", mock.Anything).Return(true)
+		assert.True(t, th.App.pluginAccessControlAvailable(th.Context))
+	})
+
+	t.Run("flag on + PluginReady false returns false", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		})
+		mockACS.On("PluginReady", mock.Anything).Return(false)
+		assert.False(t, th.App.pluginAccessControlAvailable(th.Context))
+	})
+
+	t.Run("flag off falls back to EA+ABAC check", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = false
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok)
+		assert.True(t, th.App.pluginAccessControlAvailable(th.Context))
+	})
+
+	t.Run("flag off + no EA license returns false", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = false
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		th.App.Srv().SetLicense(nil)
+		assert.False(t, th.App.pluginAccessControlAvailable(th.Context))
+	})
+}
+
+func TestPluginAccessControlAllTiersRouting(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	originalACS := th.App.Srv().ch.AccessControl
+	t.Cleanup(func() { th.App.Srv().ch.AccessControl = originalACS })
+
+	t.Run("evaluate routes through PluginAccessEvaluation when flag is on", func(t *testing.T) {
+		mockACS := &mocks.AccessControlServiceInterface{}
+		th.App.Srv().ch.AccessControl = mockACS
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.FeatureFlags.PluginAccessControlAllTiers = true
+		})
+		mockACS.On("PluginReady", mock.Anything).Return(true)
+		mockACS.On("PluginAccessEvaluation", mock.Anything, mock.Anything).
+			Return(model.AccessDecision{Decision: true}, nil).Once()
+
+		decision, appErr := th.App.EvaluatePluginAccessRequest(
+			th.Context, testAgentsPluginID, th.BasicUser.Id,
+			testAgentResourceType, model.NewId(), testAgentAction,
+		)
+		require.Nil(t, appErr)
+		require.NotNil(t, decision)
+		assert.True(t, decision.Decision)
+		mockACS.AssertExpectations(t)
 	})
 }

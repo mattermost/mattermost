@@ -112,3 +112,23 @@ func TestSubjectClone(t *testing.T) {
 	require.Equal(t, "security", orig.Attributes["department"])
 	require.Equal(t, true, orig.Session["mdm_enrolled"])
 }
+
+func TestSubjectCloneGroups(t *testing.T) {
+	orig := &Subject{
+		ID:     "user-1",
+		Type:   "user",
+		Groups: []string{"group-a", "group-b"},
+	}
+
+	cloned := orig.Clone()
+	require.Equal(t, orig.Groups, cloned.Groups)
+
+	cloned.Groups[0] = "group-c"
+	require.Equal(t, "group-a", orig.Groups[0], "modifying clone must not affect original")
+}
+
+func TestSubjectCloneNilGroups(t *testing.T) {
+	orig := &Subject{ID: "user-1", Type: "user"}
+	cloned := orig.Clone()
+	require.Nil(t, cloned.Groups)
+}
