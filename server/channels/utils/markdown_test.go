@@ -568,6 +568,31 @@ func TestMarkdownToHTMLWithBlockedImages(t *testing.T) {
 			markdown: "![](https://external.example/pic.png?a=1&amp;copy=2)",
 			want:     "<p><a href=\"https://external.example/pic.png?a=1&amp;copy=2\">https://external.example/pic.png?a=1&amp;copy=2</a></p>\n",
 		},
+		{
+			name:     "backslash-escaped punctuation in external image destination is unescaped",
+			markdown: `![photo](https://external.example/a\(1\).png)`,
+			want:     "<p><a href=\"https://external.example/a(1).png\">photo</a></p>\n",
+		},
+		{
+			name:     "backslash-escaped protocol-relative external image is blocked",
+			markdown: `![photo](\/\/external.example/pic.png)`,
+			want:     "<p>photo</p>\n",
+		},
+		{
+			name:     "backslash-escaped proxy path unwraps to external destination link",
+			markdown: `![photo](/api\/v4\/image?url=https%3A%2F%2Fexternal.example%2Fphoto.png)`,
+			want:     "<p><a href=\"https://external.example/photo.png\">photo</a></p>\n",
+		},
+		{
+			name:     "backslash-escaped punctuation in alt text is unescaped",
+			markdown: `![a \* b](https://external.example/p.png)`,
+			want:     "<p><a href=\"https://external.example/p.png\">a * b</a></p>\n",
+		},
+		{
+			name:     "code span in alt text keeps literal backslashes",
+			markdown: "![`a \\* b`](https://external.example/p.png)",
+			want:     "<p><a href=\"https://external.example/p.png\">a \\* b</a></p>\n",
+		},
 	}
 
 	for _, tt := range tests {

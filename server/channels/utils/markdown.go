@@ -130,7 +130,7 @@ func (r *blockedImageRenderer) renderImage(w util.BufWriter, source []byte, node
 		return ast.WalkContinue, nil
 	}
 
-	dest := html.UnescapeString(string(img.Destination))
+	dest := html.UnescapeString(string(util.UnescapePunctuations(img.Destination)))
 	if !model.IsExternalImageURL(dest, r.siteURL) {
 		return r.defaultImage(w, source, node, entering)
 	}
@@ -142,7 +142,11 @@ func (r *blockedImageRenderer) renderImage(w util.BufWriter, source []byte, node
 		}
 		switch v := n.(type) {
 		case *ast.Text:
-			if _, writeErr := altBuf.Write(v.Segment.Value(source)); writeErr != nil {
+			val := v.Segment.Value(source)
+			if !v.IsRaw() {
+				val = util.UnescapePunctuations(val)
+			}
+			if _, writeErr := altBuf.Write(val); writeErr != nil {
 				return ast.WalkStop, writeErr
 			}
 			if v.SoftLineBreak() || v.HardLineBreak() {
@@ -151,7 +155,11 @@ func (r *blockedImageRenderer) renderImage(w util.BufWriter, source []byte, node
 				}
 			}
 		case *ast.String:
-			if _, writeErr := altBuf.Write(v.Value); writeErr != nil {
+			val := v.Value
+			if !v.IsRaw() && !v.IsCode() {
+				val = util.UnescapePunctuations(val)
+			}
+			if _, writeErr := altBuf.Write(val); writeErr != nil {
 				return ast.WalkStop, writeErr
 			}
 		case *ast.AutoLink:
