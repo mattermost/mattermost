@@ -69,6 +69,8 @@ type PlatformService struct {
 	limitedClientConfig  atomic.Value
 	auditLoggingActive   atomic.Pointer[func() bool]
 
+	multiAuthPolicy atomic.Bool
+
 	isFirstUserAccountLock sync.Mutex
 	isFirstUserAccount     atomic.Bool
 
@@ -401,7 +403,9 @@ func New(sc ServiceConfig, options ...Option) (*PlatformService, error) {
 	}
 
 	ps.sessionCache, err = cache.NewProvider().NewCache(&cache.CacheOptions{
-		Name:           "Session",
+		// The name prefixes Redis keys. It changes whenever Session's encoding
+		// does, so a node never reads entries in another version's encoding.
+		Name:           "SessionV2",
 		Size:           model.SessionCacheSize,
 		Striped:        true,
 		StripedBuckets: max(runtime.NumCPU()-1, 1),

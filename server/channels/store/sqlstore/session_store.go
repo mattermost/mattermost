@@ -20,6 +20,37 @@ const (
 	sessionsCleanupDelay = 100 * time.Millisecond
 )
 
+// The sign-in record columns are NULL for sessions an older binary created,
+// or created with the MultiAuthPolicy flag off.
+var sessionSignInColumns = []string{
+	"COALESCE(IdentityId, '') AS IdentityId",
+	"COALESCE(ProviderId, '') AS ProviderId",
+	"COALESCE(MfaMethod, '') AS MfaMethod",
+	"COALESCE(SignedInAt, 0) AS SignedInAt",
+	"COALESCE(CredentialType, '') AS CredentialType",
+	"COALESCE(IdTokenCheck, '') AS IdTokenCheck",
+	"COALESCE(AuthPolicyId, '') AS AuthPolicyId",
+	"COALESCE(SessionPolicyId, '') AS SessionPolicyId",
+	"COALESCE(ProviderSessionId, '') AS ProviderSessionId",
+	"COALESCE(ConfirmedAt, 0) AS ConfirmedAt",
+}
+
+// nullIfEmpty and nullIfZero keep an unset optional column NULL, as an older
+// binary leaves it.
+func nullIfEmpty(s string) any {
+	if s == "" {
+		return nil
+	}
+	return s
+}
+
+func nullIfZero(n int64) any {
+	if n == 0 {
+		return nil
+	}
+	return n
+}
+
 type SqlSessionStore struct {
 	*SqlStore
 
@@ -33,6 +64,7 @@ func newSqlSessionStore(sqlStore *SqlStore) store.SessionStore {
 
 	s.sessionSelectQuery = s.getQueryBuilder().
 		Select("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props").
+		Columns(sessionSignInColumns...).
 		From("Sessions")
 
 	return s
@@ -59,8 +91,11 @@ func (me SqlSessionStore) Save(rctx request.CTX, session *model.Session) (*model
 
 	query, args, err := me.getQueryBuilder().
 		Insert("Sessions").
-		Columns("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props").
-		Values(session.Id, session.Token, session.CreateAt, session.ExpiresAt, session.LastActivityAt, session.UserId, session.DeviceId, session.VoIPDeviceId, session.Roles, session.IsOAuth, session.ExpiredNotify, jsonProps).
+		Columns("Id", "Token", "CreateAt", "ExpiresAt", "LastActivityAt", "UserId", "DeviceId", "VoIPDeviceId", "Roles", "IsOAuth", "ExpiredNotify", "Props",
+			"IdentityId", "ProviderId", "MfaMethod", "SignedInAt", "CredentialType", "IdTokenCheck", "AuthPolicyId", "SessionPolicyId", "ProviderSessionId", "ConfirmedAt").
+		Values(session.Id, session.Token, session.CreateAt, session.ExpiresAt, session.LastActivityAt, session.UserId, session.DeviceId, session.VoIPDeviceId, session.Roles, session.IsOAuth, session.ExpiredNotify, jsonProps,
+			nullIfEmpty(session.IdentityId), nullIfEmpty(session.ProviderId), nullIfEmpty(session.MfaMethod), nullIfZero(session.SignedInAt), nullIfEmpty(session.CredentialType),
+			nullIfEmpty(session.IdTokenCheck), nullIfEmpty(session.AuthPolicyId), nullIfEmpty(session.SessionPolicyId), nullIfEmpty(session.ProviderSessionId), nullIfZero(session.ConfirmedAt)).
 		ToSql()
 	if err != nil {
 		return nil, errors.Wrap(err, "sessions_tosql")

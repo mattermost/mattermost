@@ -611,6 +611,7 @@ func NewServer(options ...Option) (*Server, error) {
 	s.EmailService = emailService
 
 	s.platform.SetupFeatureFlags()
+	s.platform.LatchMultiAuthPolicy()
 
 	s.initJobs()
 

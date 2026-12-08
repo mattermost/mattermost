@@ -227,6 +227,13 @@ type FeatureFlags struct {
 	// many elements or attributes, or too many encrypted assertions, is rejected
 	// before it is parsed.
 	SamlResponseXMLLimits bool
+
+	// MultiAuthPolicy turns on Release 1A of the multi-provider authentication
+	// rework: sign-in records, the sign-in log, the ID-token warning,
+	// authentication and session policies and emergency access. Off is today's
+	// behaviour. The server reads it once at start, so switching takes a
+	// restart; every node of a cluster must carry the same value.
+	MultiAuthPolicy bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -313,6 +320,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.OpenIdAttributeSync = true
 
 	f.SamlResponseXMLLimits = true
+
+	f.MultiAuthPolicy = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

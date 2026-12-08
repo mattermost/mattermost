@@ -4,6 +4,7 @@
 package model
 
 import (
+	"encoding/json"
 	"strconv"
 	"strings"
 	"testing"
@@ -246,4 +247,74 @@ func TestRedactDeviceId(t *testing.T) {
 			assert.Equal(t, tc.Expected, RedactDeviceId(tc.Input))
 		})
 	}
+}
+
+func TestSessionIsValidSignInRecord(t *testing.T) {
+	valid := func() Session {
+		return Session{Id: NewId(), UserId: NewId(), CreateAt: 1000}
+	}
+	for name, tc := range map[string]struct {
+		change func(*Session)
+		valid  bool
+	}{
+		"empty record": {change: func(*Session) {}, valid: true},
+		"full record": {change: func(s *Session) {
+			s.IdentityId, s.AuthPolicyId, s.SessionPolicyId = NewId(), NewId(), NewId()
+			s.ProviderId, s.MfaMethod, s.CredentialType, s.IdTokenCheck = "office365", "provider", "sso", "verified"
+			s.SignedInAt, s.ConfirmedAt = 1000, 1000
+			s.ProviderSessionId = strings.Repeat("x", 512)
+		}, valid: true},
+		"malformed identity":       {change: func(s *Session) { s.IdentityId = "nope" }},
+		"malformed auth policy":    {change: func(s *Session) { s.AuthPolicyId = "nope" }},
+		"malformed session policy": {change: func(s *Session) { s.SessionPolicyId = "nope" }},
+		"long provider":            {change: func(s *Session) { s.ProviderId = strings.Repeat("p", 33) }},
+		"long MFA method":          {change: func(s *Session) { s.MfaMethod = strings.Repeat("m", 33) }},
+		"long provider session":    {change: func(s *Session) { s.ProviderSessionId = strings.Repeat("x", 513) }},
+		"negative signed-in time":  {change: func(s *Session) { s.SignedInAt = -1 }},
+		"negative confirmed time":  {change: func(s *Session) { s.ConfirmedAt = -1 }},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := valid()
+			tc.change(&s)
+			appErr := s.IsValid()
+			if tc.valid {
+				assert.Nil(t, appErr)
+				return
+			}
+			require.NotNil(t, appErr)
+			assert.Equal(t, "model.session.is_valid.sign_in_record.app_error", appErr.Id)
+		})
+	}
+}
+
+func TestSessionSignInRecordSerialization(t *testing.T) {
+	s := Session{
+		Id: NewId(), UserId: NewId(), CreateAt: 1, Props: StringMap{},
+		IdentityId: NewId(), ProviderId: "saml", MfaMethod: "provider", SignedInAt: 5,
+		CredentialType: "sso", IdTokenCheck: "verified", AuthPolicyId: NewId(),
+		SessionPolicyId: NewId(), ConfirmedAt: 6, ProviderSessionId: "idx",
+	}
+
+	t.Run("the cache encoding keeps the record", func(t *testing.T) {
+		buf, err := s.MarshalMsg(nil)
+		require.NoError(t, err)
+		var got Session
+		_, err = got.UnmarshalMsg(buf)
+		require.NoError(t, err)
+		assert.Equal(t, s, got)
+	})
+
+	t.Run("JSON leaves out the provider's session reference", func(t *testing.T) {
+		b, err := json.Marshal(s)
+		require.NoError(t, err)
+		assert.Contains(t, string(b), `"provider_id":"saml"`)
+		assert.NotContains(t, string(b), "idx")
+	})
+
+	t.Run("JSON of a session without a record is unchanged", func(t *testing.T) {
+		b, err := json.Marshal(Session{Id: "x"})
+		require.NoError(t, err)
+		assert.NotContains(t, string(b), "provider_id")
+		assert.NotContains(t, string(b), "mfa_method")
+	})
 }

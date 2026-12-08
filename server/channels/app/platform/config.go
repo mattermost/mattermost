@@ -267,6 +267,8 @@ func (ps *PlatformService) regenerateClientConfig() {
 		limitedClientConfig["AsymmetricSigningPublicKey"] = base64.StdEncoding.EncodeToString(der)
 	}
 
+	clientConfig["FeatureFlagMultiAuthPolicy"] = strconv.FormatBool(ps.MultiAuthPolicyEnabled())
+
 	clientConfigJSON, _ := json.Marshal(clientConfig)
 
 	// AuditLoggingActive reflects this node's audit logger, so it is left out of the hash that

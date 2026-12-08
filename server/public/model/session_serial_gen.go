@@ -398,8 +398,8 @@ func (z *Session) DecodeMsg(dc *msgp.Reader) (err error) {
 		err = msgp.WrapError(err)
 		return
 	}
-	if zb0001 != 14 {
-		err = msgp.ArrayError{Wanted: 14, Got: zb0001}
+	if zb0001 != 24 {
+		err = msgp.ArrayError{Wanted: 24, Got: zb0001}
 		return
 	}
 	z.Id, err = dc.ReadString()
@@ -521,13 +521,63 @@ func (z *Session) DecodeMsg(dc *msgp.Reader) (err error) {
 		err = msgp.WrapError(err, "Local")
 		return
 	}
+	z.IdentityId, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "IdentityId")
+		return
+	}
+	z.ProviderId, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderId")
+		return
+	}
+	z.MfaMethod, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "MfaMethod")
+		return
+	}
+	z.SignedInAt, err = dc.ReadInt64()
+	if err != nil {
+		err = msgp.WrapError(err, "SignedInAt")
+		return
+	}
+	z.CredentialType, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "CredentialType")
+		return
+	}
+	z.IdTokenCheck, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "IdTokenCheck")
+		return
+	}
+	z.AuthPolicyId, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "AuthPolicyId")
+		return
+	}
+	z.SessionPolicyId, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "SessionPolicyId")
+		return
+	}
+	z.ConfirmedAt, err = dc.ReadInt64()
+	if err != nil {
+		err = msgp.WrapError(err, "ConfirmedAt")
+		return
+	}
+	z.ProviderSessionId, err = dc.ReadString()
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderSessionId")
+		return
+	}
 	return
 }
 
 // EncodeMsg implements msgp.Encodable
 func (z *Session) EncodeMsg(en *msgp.Writer) (err error) {
-	// array header, size 14
-	err = en.Append(0x9e)
+	// array header, size 24
+	err = en.Append(0xdc, 0x0, 0x18)
 	if err != nil {
 		return
 	}
@@ -627,14 +677,64 @@ func (z *Session) EncodeMsg(en *msgp.Writer) (err error) {
 		err = msgp.WrapError(err, "Local")
 		return
 	}
+	err = en.WriteString(z.IdentityId)
+	if err != nil {
+		err = msgp.WrapError(err, "IdentityId")
+		return
+	}
+	err = en.WriteString(z.ProviderId)
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderId")
+		return
+	}
+	err = en.WriteString(z.MfaMethod)
+	if err != nil {
+		err = msgp.WrapError(err, "MfaMethod")
+		return
+	}
+	err = en.WriteInt64(z.SignedInAt)
+	if err != nil {
+		err = msgp.WrapError(err, "SignedInAt")
+		return
+	}
+	err = en.WriteString(z.CredentialType)
+	if err != nil {
+		err = msgp.WrapError(err, "CredentialType")
+		return
+	}
+	err = en.WriteString(z.IdTokenCheck)
+	if err != nil {
+		err = msgp.WrapError(err, "IdTokenCheck")
+		return
+	}
+	err = en.WriteString(z.AuthPolicyId)
+	if err != nil {
+		err = msgp.WrapError(err, "AuthPolicyId")
+		return
+	}
+	err = en.WriteString(z.SessionPolicyId)
+	if err != nil {
+		err = msgp.WrapError(err, "SessionPolicyId")
+		return
+	}
+	err = en.WriteInt64(z.ConfirmedAt)
+	if err != nil {
+		err = msgp.WrapError(err, "ConfirmedAt")
+		return
+	}
+	err = en.WriteString(z.ProviderSessionId)
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderSessionId")
+		return
+	}
 	return
 }
 
 // MarshalMsg implements msgp.Marshaler
 func (z *Session) MarshalMsg(b []byte) (o []byte, err error) {
 	o = msgp.Require(b, z.Msgsize())
-	// array header, size 14
-	o = append(o, 0x9e)
+	// array header, size 24
+	o = append(o, 0xdc, 0x0, 0x18)
 	o = msgp.AppendString(o, z.Id)
 	o = msgp.AppendString(o, z.Token)
 	o = msgp.AppendInt64(o, z.CreateAt)
@@ -664,6 +764,16 @@ func (z *Session) MarshalMsg(b []byte) (o []byte, err error) {
 		}
 	}
 	o = msgp.AppendBool(o, z.Local)
+	o = msgp.AppendString(o, z.IdentityId)
+	o = msgp.AppendString(o, z.ProviderId)
+	o = msgp.AppendString(o, z.MfaMethod)
+	o = msgp.AppendInt64(o, z.SignedInAt)
+	o = msgp.AppendString(o, z.CredentialType)
+	o = msgp.AppendString(o, z.IdTokenCheck)
+	o = msgp.AppendString(o, z.AuthPolicyId)
+	o = msgp.AppendString(o, z.SessionPolicyId)
+	o = msgp.AppendInt64(o, z.ConfirmedAt)
+	o = msgp.AppendString(o, z.ProviderSessionId)
 	return
 }
 
@@ -675,8 +785,8 @@ func (z *Session) UnmarshalMsg(bts []byte) (o []byte, err error) {
 		err = msgp.WrapError(err)
 		return
 	}
-	if zb0001 != 14 {
-		err = msgp.ArrayError{Wanted: 14, Got: zb0001}
+	if zb0001 != 24 {
+		err = msgp.ArrayError{Wanted: 24, Got: zb0001}
 		return
 	}
 	z.Id, bts, err = msgp.ReadStringBytes(bts)
@@ -797,13 +907,63 @@ func (z *Session) UnmarshalMsg(bts []byte) (o []byte, err error) {
 		err = msgp.WrapError(err, "Local")
 		return
 	}
+	z.IdentityId, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "IdentityId")
+		return
+	}
+	z.ProviderId, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderId")
+		return
+	}
+	z.MfaMethod, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "MfaMethod")
+		return
+	}
+	z.SignedInAt, bts, err = msgp.ReadInt64Bytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "SignedInAt")
+		return
+	}
+	z.CredentialType, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "CredentialType")
+		return
+	}
+	z.IdTokenCheck, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "IdTokenCheck")
+		return
+	}
+	z.AuthPolicyId, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "AuthPolicyId")
+		return
+	}
+	z.SessionPolicyId, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "SessionPolicyId")
+		return
+	}
+	z.ConfirmedAt, bts, err = msgp.ReadInt64Bytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "ConfirmedAt")
+		return
+	}
+	z.ProviderSessionId, bts, err = msgp.ReadStringBytes(bts)
+	if err != nil {
+		err = msgp.WrapError(err, "ProviderSessionId")
+		return
+	}
 	o = bts
 	return
 }
 
 // Msgsize returns an upper bound estimate of the number of bytes occupied by the serialized message
 func (z *Session) Msgsize() (s int) {
-	s = 1 + msgp.StringPrefixSize + len(z.Id) + msgp.StringPrefixSize + len(z.Token) + msgp.Int64Size + msgp.Int64Size + msgp.Int64Size + msgp.StringPrefixSize + len(z.UserId) + msgp.StringPrefixSize + len(z.DeviceId) + msgp.StringPrefixSize + len(z.VoIPDeviceId) + msgp.StringPrefixSize + len(z.Roles) + msgp.BoolSize + msgp.BoolSize + msgp.MapHeaderSize
+	s = 3 + msgp.StringPrefixSize + len(z.Id) + msgp.StringPrefixSize + len(z.Token) + msgp.Int64Size + msgp.Int64Size + msgp.Int64Size + msgp.StringPrefixSize + len(z.UserId) + msgp.StringPrefixSize + len(z.DeviceId) + msgp.StringPrefixSize + len(z.VoIPDeviceId) + msgp.StringPrefixSize + len(z.Roles) + msgp.BoolSize + msgp.BoolSize + msgp.MapHeaderSize
 	if z.Props != nil {
 		for za0001, za0002 := range z.Props {
 			_ = za0002
@@ -818,7 +978,7 @@ func (z *Session) Msgsize() (s int) {
 			s += z.TeamMembers[za0003].Msgsize()
 		}
 	}
-	s += msgp.BoolSize
+	s += msgp.BoolSize + msgp.StringPrefixSize + len(z.IdentityId) + msgp.StringPrefixSize + len(z.ProviderId) + msgp.StringPrefixSize + len(z.MfaMethod) + msgp.Int64Size + msgp.StringPrefixSize + len(z.CredentialType) + msgp.StringPrefixSize + len(z.IdTokenCheck) + msgp.StringPrefixSize + len(z.AuthPolicyId) + msgp.StringPrefixSize + len(z.SessionPolicyId) + msgp.Int64Size + msgp.StringPrefixSize + len(z.ProviderSessionId)
 	return
 }
 

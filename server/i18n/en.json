@@ -20045,6 +20045,11 @@
     "description": "API error when the roles string stored on a login session exceeds the length limit; {{.Limit}} is the maximum character count."
   },
   {
+    "id": "model.session.is_valid.sign_in_record.app_error",
+    "translation": "Invalid sign-in record on the session.",
+    "description": "API error when the record of how a login session signed in (provider, MFA method, policy IDs) holds a malformed or over-long value."
+  },
+  {
     "id": "model.session.is_valid.user_id.app_error",
     "translation": "Invalid UserId field for session.",
     "description": "API error when a login session record's UserId field is malformed; 'UserId' is the field name and can stay untranslated."
