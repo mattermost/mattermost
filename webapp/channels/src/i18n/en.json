@@ -20213,7 +20213,7 @@
   },
   "channel_attributes.info.locked_set_on_create": {
     "defaultMessage": "This attribute can only be set when a channel is created",
-    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, when only creating a channel can give the attribute a value, so an existing channel's value can't be set or changed."
+    "description": "Screen-reader label for the lock icon next to a channel attribute in the channel info panel, and the line under the disabled attribute on the System Console channel page, when only creating a channel can give the attribute a value, so an existing channel's value can't be set or changed."
   },
   "channel_attributes.info.locked_source_managed": {
     "defaultMessage": "This attribute is managed by an integration and cannot be changed here",
@@ -20294,6 +20294,10 @@
   "channel_attributes.missing_notice.text": {
     "defaultMessage": "Channel attribute values are missing",
     "description": "Text of the red notice shown under the channel header to channel admins when a required channel attribute has no value on the channel."
+  },
+  "channel_attributes.set_on_create_hint": {
+    "defaultMessage": "Can only be set now, when the channel is created.",
+    "description": "Help line under a channel attribute in the create-channel and convert-to-channel dialogs, when the attribute can only be given a value as the channel is created. Leaving it empty means the channel never gets a value."
   },
   "channel_attributes.title": {
     "defaultMessage": "Channel attributes",

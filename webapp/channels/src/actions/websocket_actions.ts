@@ -1635,7 +1635,11 @@ export function handlePropertyFieldCreatedOrUpdated(
             field = {...field, bounds: cached.bounds, mutability: cached.mutability};
         }
 
-        if (optionsOmitted || rulesOmitted) {
+        // A rule added to a field cached without one shows up in no broadcast,
+        // so while v3 rules can exist every channel field event rereads its scope.
+        const rulesMayHaveChanged = cached !== undefined && field.object_type === 'channel' && getConfig(state).FeatureFlagPropertyFieldPermissionsV3 === 'true';
+
+        if (optionsOmitted || rulesOmitted || rulesMayHaveChanged) {
             const groupName = getPropertyGroupById(state, field.group_id)?.name;
             if (groupName) {
                 doDispatch(refetchPropertyFieldsWithJitter(groupName, field));

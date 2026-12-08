@@ -222,6 +222,10 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                     const reachableOptions = options.filter((option) => option.id === currentOptionId || allowed.optionIds.has(option.id));
                     const locked = !canSet(field) || allowed.locked;
 
+                    // Disabled and left out of missing-required: say why, or an empty
+                    // required attribute just looks broken.
+                    const createOnly = field.mutability === 'set_on_create' && !isPropertyValueSet(savedRaw) && allowed.locked;
+
                     // Without the saved values an edit can't be merged with them, so a
                     // multiselect change would drop the options already stored.
                     const disabled = Boolean(isDisabled) || Boolean(isSaving) || locked || !valuesLoaded || valuesFailed;
@@ -258,6 +262,14 @@ const ChannelAttributesSettings = ({channelId, isDisabled, isSaving, onChange, o
                                 {label}
                             </label>
                             {control}
+                            {createOnly && (
+                                <span className='help-text'>
+                                    <FormattedMessage
+                                        id='channel_attributes.info.locked_set_on_create'
+                                        defaultMessage='This attribute can only be set when a channel is created'
+                                    />
+                                </span>
+                            )}
                             {showRequiredError && (
                                 <span
                                     id={errorId}

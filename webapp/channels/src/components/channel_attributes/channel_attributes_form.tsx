@@ -117,6 +117,9 @@ const ChannelAttributesForm = ({fields, values, onChange, disabled, writeKind}: 
                 const errorId = `${comboboxId}-error`;
                 const showError = hasOptions && required && Boolean(touched[field.id]) && !isPropertyValueSet(selected);
 
+                // An optional one left empty here can never get a value later.
+                const onlyNow = writeKind === 'create' && field.mutability === 'set_on_create';
+
                 let control;
                 if (supportsHierarchy(field)) {
                     control = (
@@ -181,7 +184,7 @@ const ChannelAttributesForm = ({fields, values, onChange, disabled, writeKind}: 
                 return (
                     <div
                         key={field.id}
-                        className={classNames('channel-attributes-form__row', {'channel-attributes-form__row--error': showError})}
+                        className={classNames('channel-attributes-form__row', {'channel-attributes-form__row--error': showError, 'channel-attributes-form__row--hint': onlyNow})}
                         data-testid={`channelAttributeRow-${field.name}`}
                     >
                         {hasOptions ? (
@@ -204,6 +207,14 @@ const ChannelAttributesForm = ({fields, values, onChange, disabled, writeKind}: 
                         )}
                         <div className='channel-attributes-form__control'>
                             {control}
+                            {onlyNow && (
+                                <p className='channel-attributes-form__description channel-attributes-form__hint'>
+                                    <FormattedMessage
+                                        id='channel_attributes.set_on_create_hint'
+                                        defaultMessage='Can only be set now, when the channel is created.'
+                                    />
+                                </p>
+                            )}
                             {showError && (
                                 <div
                                     id={errorId}

@@ -582,6 +582,14 @@ describe('allowedOptions', () => {
             expect(allowedOptions(makeField({type: 'text', mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
         });
 
+        test('a graph field, or one whose option list was withheld, locks only through its mutability', () => {
+            const graph = (overrides: Partial<PropertyField> = {}) => makeField({type: 'graph', object_type: 'channel', attrs: {options_omitted: true}, ...overrides});
+            expect(allowedOptions(graph(), [], {enforced: true}).locked).toBe(false);
+            expect(allowedOptions(graph({mutability: 'set_on_create'}), [], {enforced: true}).locked).toBe(true);
+            const withheld = channelField({attrs: {options_omitted: true}});
+            expect(allowedOptions(withheld, [], {enforced: true}).locked).toBe(false);
+        });
+
         test('an unknown mutability is treated as mutable', () => {
             const result = allowed(channelField({mutability: 'frozen' as PropertyField['mutability']}), {stored: 'mid'});
             expect(result.ids).toEqual(ALL);
@@ -604,16 +612,21 @@ describe('allowedOptions', () => {
     });
 
     describe('without v3 data', () => {
-        test('keeps the change_policy behaviour, licensed or not', () => {
-            for (const enforced of [true, false]) {
-                const never = allowedOptions(makeRankField('never'), RANKS, {enforced, stored: 'mid'});
-                expect(never.locked).toBe(true);
-                expect(never.change).toBe('write_once');
+        test('keeps the change_policy behaviour', () => {
+            const never = allowedOptions(makeRankField('never'), RANKS, {enforced: true, stored: 'mid'});
+            expect(never.locked).toBe(true);
+            expect(never.change).toBe('write_once');
 
-                const raise = allowedOptions(makeRankField('raise_only'), RANKS, {enforced, stored: 'mid'});
-                expect(ALL.filter((id) => raise.optionIds.has(id))).toEqual(['mid', 'high']);
-                expect(raise.clearable).toBe(false);
-            }
+            const raise = allowedOptions(makeRankField('raise_only'), RANKS, {enforced: true, stored: 'mid'});
+            expect(ALL.filter((id) => raise.optionIds.has(id))).toEqual(['mid', 'high']);
+            expect(raise.clearable).toBe(false);
+        });
+
+        test('filters nothing without Enterprise Advanced', () => {
+            const result = allowedOptions(makeRankField('never'), RANKS, {enforced: false, stored: 'mid'});
+            expect(ALL.filter((id) => result.optionIds.has(id))).toEqual(ALL);
+            expect(result.clearable).toBe(true);
+            expect(result.locked).toBe(false);
         });
 
         test('reads a stale editable=false as locked', () => {
