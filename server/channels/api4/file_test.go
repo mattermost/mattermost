@@ -1715,10 +1715,16 @@ func TestGetFile(t *testing.T) {
 
 		reviewer := th.CreateUser(t)
 		response, err := th.SystemAdminClient.SaveContentFlaggingSettings(context.Background(), &model.ContentFlaggingSettingsRequest{
-			EnableContentFlagging: new(true),
+			ContentFlaggingSettingsBase: model.ContentFlaggingSettingsBase{
+				EnableContentFlagging: new(true),
+			},
 			ReviewerSettings: &model.ReviewSettingsRequest{
-				CommonReviewers:   new(true),
-				CommonReviewerIds: []string{reviewer.Id},
+				ReviewerSettings: model.ReviewerSettings{
+					CommonReviewers: new(true),
+				},
+				ReviewerIDsSettings: model.ReviewerIDsSettings{
+					CommonReviewerIds: []string{reviewer.Id},
+				},
 			},
 		})
 		require.NoError(t, err)
@@ -1742,10 +1748,16 @@ func TestGetFile(t *testing.T) {
 
 		// Try again after removing the user from content reviewers
 		response, err = th.SystemAdminClient.SaveContentFlaggingSettings(context.Background(), &model.ContentFlaggingSettingsRequest{
-			EnableContentFlagging: new(true),
+			ContentFlaggingSettingsBase: model.ContentFlaggingSettingsBase{
+				EnableContentFlagging: new(true),
+			},
 			ReviewerSettings: &model.ReviewSettingsRequest{
-				CommonReviewers:   new(true),
-				CommonReviewerIds: []string{th.BasicUser.Id},
+				ReviewerSettings: model.ReviewerSettings{
+					CommonReviewers: new(true),
+				},
+				ReviewerIDsSettings: model.ReviewerIDsSettings{
+					CommonReviewerIds: []string{th.BasicUser.Id},
+				},
 			},
 		})
 		require.NoError(t, err)
