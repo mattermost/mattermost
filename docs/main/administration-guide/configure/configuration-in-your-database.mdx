@@ -57,7 +57,7 @@ MM_CONFIG='postgres://mmuser:<mmuser-password>@localhost:5432/mattermost?sslmode
 
 Hosts that already load `/opt/mattermost/config/mattermost.environment` should keep that file. `mattermost setup` stops when the unit's effective `MM_CONFIG` comes from a different file, so it will not replace that path.
 
-`mattermost setup` does not change ownership of `/opt/mattermost`. It creates the runtime directories it needs and leaves the rest of the install tree alone. Do not recursively change ownership of `/opt/mattermost`.
+`mattermost setup` does not change ownership of `/opt/mattermost`. It creates the runtime directories it needs and leaves the rest of the install tree alone.
 
 ### Enable local mode
 

@@ -64,16 +64,17 @@ sudo dnf update
 sudo dnf upgrade
 ```
 
-Extract the tarball and move it into place:
+Extract the tarball, move it into place, and set ownership:
 
 ```sh
 tar -xvzf mattermost*.gz
 sudo mv mattermost /opt
-sudo chown -R root:root /opt/mattermost
-sudo chmod -R go-w /opt/mattermost
+sudo useradd --system --user-group mattermost
+sudo chown -R mattermost:mattermost /opt/mattermost
+sudo chmod -R g+w /opt/mattermost
 ```
 
-Setup runs the server binary as root, so it refuses an install that another user can change.
+Setup runs the server binary as root, so it refuses an install that a user other than root or `mattermost` can change.
 
 <Note title="Files, plugins, and the service user">
 

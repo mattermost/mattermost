@@ -67,21 +67,27 @@ func TestValidateSiteURL(t *testing.T) {
 	}
 }
 
-func TestWritableByNonRoot(t *testing.T) {
+func TestWritableByUntrusted(t *testing.T) {
 	t.Parallel()
+	svc := &serviceAccount{uid: 999, gid: 999}
 	for name, tc := range map[string]struct {
 		owner pathOwnership
+		svc   *serviceAccount
 		want  bool
 	}{
-		"root 0755":                {owner: pathOwnership{mode: 0o755}, want: false},
-		"root world-writable":      {owner: pathOwnership{mode: 0o777}, want: true},
-		"root sticky directory":    {owner: pathOwnership{mode: os.ModeDir | os.ModeSticky | 0o777}, want: false},
-		"root group-writable root": {owner: pathOwnership{mode: 0o775}, want: false},
-		"root group-writable user": {owner: pathOwnership{gid: 999, mode: 0o775}, want: true},
-		"owned by service user":    {owner: pathOwnership{uid: 999, gid: 999, mode: 0o755}, want: true},
+		"root 0755":                         {owner: pathOwnership{mode: 0o755}, want: false},
+		"root world-writable":               {owner: pathOwnership{mode: 0o777}, want: true},
+		"root sticky directory":             {owner: pathOwnership{mode: os.ModeDir | os.ModeSticky | 0o777}, want: false},
+		"root group-writable root":          {owner: pathOwnership{mode: 0o775}, want: false},
+		"root group-writable other group":   {owner: pathOwnership{gid: 1000, mode: 0o775}, svc: svc, want: true},
+		"root group-writable service group": {owner: pathOwnership{gid: 999, mode: 0o775}, svc: svc, want: false},
+		"service user, no service account":  {owner: pathOwnership{uid: 999, gid: 999, mode: 0o755}, want: true},
+		"service user":                      {owner: pathOwnership{uid: 999, gid: 999, mode: 0o775}, svc: svc, want: false},
+		"service user world-writable":       {owner: pathOwnership{uid: 999, gid: 999, mode: 0o777}, svc: svc, want: true},
+		"other user":                        {owner: pathOwnership{uid: 1000, gid: 1000, mode: 0o755}, svc: svc, want: true},
 	} {
 		t.Run(name, func(t *testing.T) {
-			require.Equal(t, tc.want, writableByNonRoot(tc.owner))
+			require.Equal(t, tc.want, writableByUntrusted(tc.owner, tc.svc))
 		})
 	}
 }
@@ -101,33 +107,40 @@ func TestCheckInputFile(t *testing.T) {
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
 
-	warning, err := checkInputFile("--database-url-file", file, stat)
+	warning, err := checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Empty(t, warning)
 
 	owners[resolved] = pathOwnership{mode: 0o644}
-	warning, err = checkInputFile("--database-url-file", file, stat)
+	warning, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Contains(t, warning, "chmod 600 "+resolved)
 
 	owners[resolved] = pathOwnership{gid: 0, mode: 0o640}
-	warning, err = checkInputFile("--database-url-file", file, stat)
+	warning, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Empty(t, warning, "readable only by root's group")
 
 	owners[resolved] = pathOwnership{uid: 1000, gid: 1000, mode: 0o600}
-	_, err = checkInputFile("--database-url-file", file, stat)
+	_, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "chown root:root "+resolved)
 
+	svc := &serviceAccount{uid: 999, gid: 999}
+	owners[resolved] = pathOwnership{uid: 999, gid: 999, mode: 0o600}
+	_, err = checkInputFile("--migrate-from", file, stat, svc)
+	require.NoError(t, err, "the service's own config.json")
+	_, err = checkInputFile("--database-url-file", file, stat, nil)
+	require.Error(t, err, "the URL file trusts root only")
+
 	owners[resolved] = pathOwnership{mode: 0o600}
 	owners[filepath.Dir(resolved)] = pathOwnership{mode: os.ModeDir | 0o777}
-	_, err = checkInputFile("--migrate-from", file, stat)
+	_, err = checkInputFile("--migrate-from", file, stat, svc)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "--migrate-from")
 	require.Contains(t, err.Error(), filepath.Dir(resolved))
 
-	_, err = checkInputFile("--database-url-file", filepath.Join(dir, "missing"), stat)
+	_, err = checkInputFile("--database-url-file", filepath.Join(dir, "missing"), stat, nil)
 	require.Error(t, err)
 }
 
@@ -150,7 +163,7 @@ func TestCheckInputFileFollowsSymlinks(t *testing.T) {
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
 
-	_, err = checkInputFile("--database-url-file", link, stat)
+	_, err = checkInputFile("--database-url-file", link, stat, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), resolvedDir)
 }
@@ -182,8 +195,9 @@ func TestSetupRefusesInputFileWritableByNonRoot(t *testing.T) {
 	require.True(t, os.IsNotExist(statErr))
 }
 
-func TestNonRootWritablePaths(t *testing.T) {
+func TestUntrustedWritablePaths(t *testing.T) {
 	t.Parallel()
+	svc := &serviceAccount{uid: 999, gid: 999}
 	owners := map[string]pathOwnership{
 		"/opt/mattermost/bin/mattermost": {mode: 0o777},
 		"/opt/mattermost/bin":            {mode: os.ModeDir | 0o755},
@@ -195,15 +209,42 @@ func TestNonRootWritablePaths(t *testing.T) {
 		}
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
-	unsafe, err := nonRootWritablePaths("/opt/mattermost/bin/mattermost", stat)
+	unsafe, err := untrustedWritablePaths("/opt/mattermost/bin/mattermost", stat, svc)
 	require.NoError(t, err)
 	require.Equal(t, []string{"/opt/mattermost/bin/mattermost", "/opt/mattermost"}, unsafe)
 
 	owners["/opt/mattermost/bin/mattermost"] = pathOwnership{mode: 0o755}
 	owners["/opt/mattermost"] = pathOwnership{mode: os.ModeDir | 0o755}
-	unsafe, err = nonRootWritablePaths("/opt/mattermost/bin/mattermost", stat)
+	unsafe, err = untrustedWritablePaths("/opt/mattermost/bin/mattermost", stat, svc)
 	require.NoError(t, err)
 	require.Empty(t, unsafe)
+
+	// The layout the deb package and the earlier guides create.
+	for _, p := range []string{"/opt/mattermost/bin/mattermost", "/opt/mattermost/bin", "/opt/mattermost"} {
+		owners[p] = pathOwnership{uid: 999, gid: 999, mode: owners[p].mode | 0o775}
+	}
+	unsafe, err = untrustedWritablePaths("/opt/mattermost/bin/mattermost", stat, svc)
+	require.NoError(t, err)
+	require.Empty(t, unsafe)
+
+	unsafe, err = untrustedWritablePaths("/opt/mattermost/bin/mattermost", stat, nil)
+	require.NoError(t, err)
+	require.Len(t, unsafe, 3, "without the service user only root is trusted")
+}
+
+func TestSetupAcceptsBinaryOwnedByServiceUser(t *testing.T) {
+	env, opts, _, _ := newTestSetup(t)
+	uid, gid, err := env.lookupUser(mattermostUser)
+	require.NoError(t, err)
+	env.binaryPath = "/opt/mattermost/bin/mattermost"
+	env.statOwnership = func(p string) (pathOwnership, error) {
+		if strings.HasPrefix(p, "/opt/mattermost") {
+			return pathOwnership{uid: uid, gid: gid, mode: os.ModeDir | 0o775}, nil
+		}
+		return pathOwnership{mode: os.ModeDir | 0o755}, nil
+	}
+
+	require.NoError(t, runSetup(opts, env))
 }
 
 func TestSetupRefusesBinaryWritableByNonRoot(t *testing.T) {

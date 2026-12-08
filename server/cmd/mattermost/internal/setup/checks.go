@@ -328,30 +328,38 @@ type pathOwnership struct {
 	mode os.FileMode
 }
 
-// writableByNonRoot reports whether a user other than root can replace or
-// rename the path. A root-owned sticky directory only lets others remove
-// their own entries, so it does not count.
-func writableByNonRoot(o pathOwnership) bool {
-	if o.uid != 0 {
+// serviceAccount is the mattermost user and group. Installs and packages have
+// long given it /opt/mattermost, so it may own the binary and the
+// configuration it already runs with.
+type serviceAccount struct {
+	uid int
+	gid int
+}
+
+// writableByUntrusted reports whether a user other than root or svc can
+// replace or rename the path. A nil svc trusts root only. A sticky directory
+// only lets others remove their own entries, so it does not count.
+func writableByUntrusted(o pathOwnership, svc *serviceAccount) bool {
+	if o.uid != 0 && (svc == nil || o.uid != svc.uid) {
 		return true
 	}
 	perm := o.mode.Perm()
 	if perm&0o002 != 0 && !(o.mode.IsDir() && o.mode&os.ModeSticky != 0) {
 		return true
 	}
-	return perm&0o020 != 0 && o.gid != 0
+	return perm&0o020 != 0 && o.gid != 0 && (svc == nil || o.gid != svc.gid)
 }
 
-// nonRootWritablePaths returns the path and each parent directory that a user
-// other than root can change.
-func nonRootWritablePaths(path string, stat func(string) (pathOwnership, error)) ([]string, error) {
+// untrustedWritablePaths returns the path and each parent directory that a
+// user other than root or svc can change.
+func untrustedWritablePaths(path string, stat func(string) (pathOwnership, error), svc *serviceAccount) ([]string, error) {
 	var unsafe []string
 	for p := filepath.Clean(path); ; p = filepath.Dir(p) {
 		owner, err := stat(p)
 		if err != nil {
 			return nil, err
 		}
-		if writableByNonRoot(owner) {
+		if writableByUntrusted(owner, svc) {
 			unsafe = append(unsafe, p)
 		}
 		if p == filepath.Dir(p) {
@@ -360,8 +368,15 @@ func nonRootWritablePaths(path string, stat func(string) (pathOwnership, error))
 	}
 }
 
-func unsafeExecError(binary string, paths []string) error {
-	return errors.Errorf("setup runs %s as root, but a user other than root can change %s. %s", binary, strings.Join(paths, ", "), ownershipFix(paths))
+func unsafeExecError(binary string, paths []string, svc *serviceAccount) error {
+	return errors.Errorf("setup runs %s as root, but %s can change %s. %s", binary, untrustedWho(svc), strings.Join(paths, ", "), ownershipFix(paths))
+}
+
+func untrustedWho(svc *serviceAccount) string {
+	if svc == nil {
+		return "a user other than root"
+	}
+	return "a user other than root or " + mattermostUser
 }
 
 func ownershipFix(paths []string) string {
@@ -370,11 +385,11 @@ func ownershipFix(paths []string) string {
 }
 
 // checkInputFile refuses a file that setup reads as root when a user other than
-// root can change it or a directory above it: that user would choose the
+// root or svc can change it or a directory above it: that user would choose the
 // database setup connects to, or the configuration it imports. Symlinks are
 // resolved first so the check covers the file that is actually read. The
 // returned warning flags a file other users can read.
-func checkInputFile(flag, path string, stat func(string) (pathOwnership, error)) (string, error) {
+func checkInputFile(flag, path string, stat func(string) (pathOwnership, error), svc *serviceAccount) (string, error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
 		return "", errors.Wrapf(err, "cannot resolve %s %s", flag, path)
@@ -383,12 +398,12 @@ func checkInputFile(flag, path string, stat func(string) (pathOwnership, error))
 	if err != nil {
 		return "", errors.Wrapf(err, "cannot read %s %s", flag, path)
 	}
-	unsafe, err := nonRootWritablePaths(resolved, stat)
+	unsafe, err := untrustedWritablePaths(resolved, stat, svc)
 	if err != nil {
 		return "", err
 	}
 	if len(unsafe) > 0 {
-		return "", errors.Errorf("setup trusts %s %s as root, but a user other than root can change %s. %s", flag, path, strings.Join(unsafe, ", "), ownershipFix(unsafe))
+		return "", errors.Errorf("setup trusts %s %s as root, but %s can change %s. %s", flag, path, untrustedWho(svc), strings.Join(unsafe, ", "), ownershipFix(unsafe))
 	}
 	owner, err := stat(resolved)
 	if err != nil {

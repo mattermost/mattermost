@@ -238,12 +238,13 @@ func (e setupEnv) preflight(opts *Options) error {
 		if e.binaryPath == "" {
 			return errors.New("cannot find the path of the mattermost binary")
 		}
-		unsafe, err := nonRootWritablePaths(e.binaryPath, e.statOwnership)
+		svc := e.serviceAccount()
+		unsafe, err := untrustedWritablePaths(e.binaryPath, e.statOwnership, svc)
 		if err != nil {
 			return err
 		}
 		if len(unsafe) > 0 {
-			return unsafeExecError(e.binaryPath, unsafe)
+			return unsafeExecError(e.binaryPath, unsafe, svc)
 		}
 	}
 	if keys := mmOverrides(e.environ); len(keys) > 0 {
@@ -263,14 +264,19 @@ func (e setupEnv) preflight(opts *Options) error {
 func (e setupEnv) checkDatabase(opts Options) (*setupPlan, func(), error) {
 	noop := func() {}
 	if e.statOwnership != nil {
-		for _, input := range []struct{ flag, path string }{
-			{"--database-url-file", opts.DatabaseURLFile},
-			{"--migrate-from", opts.MigrateFrom},
+		// The URL file is written for setup alone, so only root may own it. The
+		// imported configuration is often the service's own config.json.
+		for _, input := range []struct {
+			flag, path string
+			svc        *serviceAccount
+		}{
+			{"--database-url-file", opts.DatabaseURLFile, nil},
+			{"--migrate-from", opts.MigrateFrom, e.serviceAccount()},
 		} {
 			if input.path == "" {
 				continue
 			}
-			warning, err := checkInputFile(input.flag, input.path, e.statOwnership)
+			warning, err := checkInputFile(input.flag, input.path, e.statOwnership, input.svc)
 			if err != nil {
 				return nil, noop, err
 			}
@@ -1045,6 +1051,19 @@ func (e setupEnv) ensureServiceUser(opts Options) (int, int, error) {
 	}
 	e.note("Created system user and group %s.", mattermostUser)
 	return e.lookupUser(mattermostUser)
+}
+
+// serviceAccount returns the mattermost user and group, or nil when the user
+// doesn't exist yet.
+func (e setupEnv) serviceAccount() *serviceAccount {
+	if e.lookupUser == nil {
+		return nil
+	}
+	uid, gid, err := e.lookupUser(mattermostUser)
+	if err != nil {
+		return nil
+	}
+	return &serviceAccount{uid: uid, gid: gid}
 }
 
 func affirmDefaultYes(line string) bool {
