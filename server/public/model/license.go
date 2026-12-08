@@ -587,3 +587,19 @@ func MinimumEnterpriseLicense(license *License) bool {
 func MinimumEnterpriseAdvancedLicense(license *License) bool {
 	return license != nil && LicenseToLicenseTier[license.SkuShortName] >= EnterpriseAdvancedTier
 }
+
+// IsEnterpriseAdvancedExcludingEntry returns true for an Enterprise Advanced
+// license. Unlike MinimumEnterpriseAdvancedLicense it is false for Entry, which
+// shares the Enterprise Advanced tier but provides only what Enterprise
+// provides to authentication policies and every other new Enterprise Advanced
+// check.
+func IsEnterpriseAdvancedExcludingEntry(license *License) bool {
+	return MinimumEnterpriseAdvancedLicense(license) && !license.IsMattermostEntry()
+}
+
+// AuthenticationPoliciesLicensed returns true when the license provides
+// authentication policies and the Emergency access policy: Enterprise, Entry
+// and Enterprise Advanced.
+func AuthenticationPoliciesLicensed(license *License) bool {
+	return MinimumEnterpriseLicense(license)
+}

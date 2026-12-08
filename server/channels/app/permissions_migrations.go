@@ -1367,6 +1367,25 @@ func (a *App) getAddAIRecapsPermissionsMigration() (permissionsMap, error) {
 }
 
 // DoPermissionsMigrations execute all the permissions migrations need by the current version.
+// getAddAuthenticationPolicyPermissionsMigration grants the Authentication
+// Policies, Session Policies and Sign-in Log permissions to system admins only.
+// Delegated admins keep what the legacy MFA and Session Lengths permissions
+// gave them (see authentication_policy_permissions.go).
+func (a *App) getAddAuthenticationPolicyPermissionsMigration() (permissionsMap, error) {
+	return permissionsMap{
+		permissionTransformation{
+			On: isExactRole(model.SystemAdminRoleId),
+			Add: []string{
+				model.PermissionSysconsoleReadAuthenticationPolicies.Id,
+				model.PermissionSysconsoleWriteAuthenticationPolicies.Id,
+				model.PermissionSysconsoleReadAuthenticationSessionPolicies.Id,
+				model.PermissionSysconsoleWriteAuthenticationSessionPolicies.Id,
+				model.PermissionSysconsoleReadAuthenticationSignInLog.Id,
+			},
+		},
+	}, nil
+}
+
 func (a *App) DoPermissionsMigrations() error {
 	return a.Srv().doPermissionsMigrations()
 }
@@ -1431,6 +1450,7 @@ func (s *Server) doPermissionsMigrations() error {
 		{Key: model.MigrationKeyAddDiscoverableChannelPermissions, Migration: a.getAddDiscoverableChannelPermissionsMigration},
 		{Key: model.MigrationRemoveImportTeamPermission, Migration: a.removeImportTeamPermissionMigration},
 		{Key: model.MigrationKeyAddAIRecapsPermissions, Migration: a.getAddAIRecapsPermissionsMigration},
+		{Key: model.MigrationKeyAddAuthenticationPolicyPermissions, Migration: a.getAddAuthenticationPolicyPermissionsMigration},
 	}
 
 	roles, err := s.Store().Role().GetAll()

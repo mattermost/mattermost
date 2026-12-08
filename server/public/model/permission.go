@@ -331,6 +331,12 @@ var PermissionSysconsoleWriteAuthenticationOpenid *Permission
 var PermissionSysconsoleReadAuthenticationGuestAccess *Permission
 var PermissionSysconsoleWriteAuthenticationGuestAccess *Permission
 
+var PermissionSysconsoleReadAuthenticationPolicies *Permission
+var PermissionSysconsoleWriteAuthenticationPolicies *Permission
+var PermissionSysconsoleReadAuthenticationSessionPolicies *Permission
+var PermissionSysconsoleWriteAuthenticationSessionPolicies *Permission
+var PermissionSysconsoleReadAuthenticationSignInLog *Permission
+
 var PermissionSysconsoleReadPlugins *Permission
 var PermissionSysconsoleWritePlugins *Permission
 
@@ -1996,6 +2002,36 @@ func initializePermissions() {
 		"",
 		PermissionScopeSystem,
 	}
+	PermissionSysconsoleReadAuthenticationPolicies = &Permission{
+		"sysconsole_read_authentication_policies",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
+	PermissionSysconsoleWriteAuthenticationPolicies = &Permission{
+		"sysconsole_write_authentication_policies",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
+	PermissionSysconsoleReadAuthenticationSessionPolicies = &Permission{
+		"sysconsole_read_authentication_session_policies",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
+	PermissionSysconsoleWriteAuthenticationSessionPolicies = &Permission{
+		"sysconsole_write_authentication_session_policies",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
+	PermissionSysconsoleReadAuthenticationSignInLog = &Permission{
+		"sysconsole_read_authentication_sign_in_log",
+		"",
+		"",
+		PermissionScopeSystem,
+	}
 	PermissionSysconsoleReadPlugins = &Permission{
 		"sysconsole_read_plugins",
 		"authentication.permissions.use_group_mentions.name",
@@ -2424,6 +2460,9 @@ func initializePermissions() {
 		PermissionSysconsoleReadAuthenticationSaml,
 		PermissionSysconsoleReadAuthenticationOpenid,
 		PermissionSysconsoleReadAuthenticationGuestAccess,
+		PermissionSysconsoleReadAuthenticationPolicies,
+		PermissionSysconsoleReadAuthenticationSessionPolicies,
+		PermissionSysconsoleReadAuthenticationSignInLog,
 		PermissionSysconsoleReadPlugins,
 		PermissionSysconsoleReadIntegrationsIntegrationManagement,
 		PermissionSysconsoleReadIntegrationsBotAccounts,
@@ -2484,6 +2523,8 @@ func initializePermissions() {
 		PermissionSysconsoleWriteAuthenticationSaml,
 		PermissionSysconsoleWriteAuthenticationOpenid,
 		PermissionSysconsoleWriteAuthenticationGuestAccess,
+		PermissionSysconsoleWriteAuthenticationPolicies,
+		PermissionSysconsoleWriteAuthenticationSessionPolicies,
 		PermissionSysconsoleWritePlugins,
 		PermissionSysconsoleWriteIntegrationsIntegrationManagement,
 		PermissionSysconsoleWriteIntegrationsBotAccounts,
