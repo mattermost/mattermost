@@ -229,6 +229,7 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
     const endRename = () => {
         returnFocusTo.current = renamingId;
         setRenamingId(null);
+        setServerError(null);
     };
 
     const saveName = async (passkey: Passkey) => {
@@ -331,7 +332,11 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                         if (e.key === 'Escape') {
                             // Escape would otherwise also close the settings modal.
                             e.stopPropagation();
-                            endRename();
+
+                            // A running save closes the form itself, like Cancel, which is disabled then.
+                            if (!savingName) {
+                                endRename();
+                            }
                         }
                     }}
                 />
@@ -426,6 +431,9 @@ export default function PasskeySection({visible, canAddPasskey, active, areAllSe
                                     }
                                 }}
                                 aria-label={formatMessage(messages.renameLabel, {name: passkey.name})}
+
+                                // Opening another row's form mid-save would let that save close it.
+                                disabled={savingName}
                                 onClick={() => startRename(passkey)}
                             >
                                 <FormattedMessage

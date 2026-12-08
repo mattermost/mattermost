@@ -754,6 +754,25 @@ describe('PasskeySection', () => {
             expect(screen.getByRole('textbox', {name: 'Passkey name'})).toHaveValue('Laptop 2');
         });
 
+        test('keeps the form open on Escape and disables other rows\' Rename while a save runs', async () => {
+            let resolveRename: (p: Passkey) => void = () => {};
+            renamePasskey.mockReturnValue(new Promise((r) => {
+                resolveRename = r;
+            }));
+            await renderExpanded();
+
+            const input = await startRename();
+            await userEvent.type(input, ' 2{enter}');
+            await userEvent.type(input, '{escape}');
+
+            expect(screen.getByRole('textbox', {name: 'Passkey name'})).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Rename passkey Phone'})).toBeDisabled();
+
+            resolveRename({...passkeys[0], name: 'Laptop 2'});
+            expect(await screen.findByRole('button', {name: 'Rename passkey Laptop 2'})).toHaveFocus();
+            expect(screen.getByRole('button', {name: 'Rename passkey Phone'})).toBeEnabled();
+        });
+
         test('the delete dialog names the passkey by its new name', async () => {
             await renderExpanded();
 
