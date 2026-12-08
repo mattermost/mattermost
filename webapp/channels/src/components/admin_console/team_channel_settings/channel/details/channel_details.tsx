@@ -547,12 +547,38 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         let sentWithRestore = new Set<string>();
 
         if (this.channelToBeArchived()) {
+            // Archiving drops every other pending change, so the privacy change runs first.
+            if (isPrivacyChanging) {
+                const privacyResult = await actions.updateChannelPrivacy(channel.id, isPublic ? Constants.OPEN_CHANNEL : Constants.PRIVATE_CHANNEL);
+                if ('error' in privacyResult) {
+                    this.setState({serverError: <FormError error={privacyResult.error.message}/>, saving: false, saveNeeded: true});
+                    actions.setNavigationBlocked(true);
+                    return;
+                }
+            }
+
             const result = await actions.deleteChannel(channel.id);
             if ('error' in result) {
                 serverError = <FormError error={result.error.message}/>;
                 saveNeeded = true;
             }
             this.setState({serverError, saving: false, saveNeeded, isPrivacyChanging: false, usersToRemoveCount: 0, rolesToUpdate: {}, usersToAdd: {}, usersToRemove: {}}, () => {
+                actions.setNavigationBlocked(saveNeeded);
+                if (!saveNeeded) {
+                    getHistory().push('/admin_console/user_management/channels');
+                }
+            });
+            return;
+        } else if (this.channelStaysArchived()) {
+            // Privacy is the only setting an archived channel can change.
+            if (isPrivacyChanging) {
+                const result = await actions.updateChannelPrivacy(channel.id, isPublic ? Constants.OPEN_CHANNEL : Constants.PRIVATE_CHANNEL);
+                if ('error' in result) {
+                    serverError = <FormError error={result.error.message}/>;
+                    saveNeeded = true;
+                }
+            }
+            this.setState({serverError, saving: false, saveNeeded, isPrivacyChanging: saveNeeded}, () => {
                 actions.setNavigationBlocked(saveNeeded);
                 if (!saveNeeded) {
                     getHistory().push('/admin_console/user_management/channels');
@@ -1056,6 +1082,10 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
         const {isLocalArchived} = this.state;
         const isServerArchived = this.props.channel?.delete_at !== 0;
         return isLocalArchived && !isServerArchived;
+    };
+
+    private channelStaysArchived = (): boolean => {
+        return this.state.isLocalArchived && this.props.channel?.delete_at !== 0;
     };
 
     private channelToBeRestored = (): boolean => {
@@ -1562,6 +1592,27 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 }
             </>
         );
+        const archivedContent = !isSynced && (
+            <>
+                <ConvertConfirmModal
+                    show={showConvertConfirmModal}
+                    onCancel={this.hideConvertConfirmModal}
+                    onConfirm={this.handleConvertConfirm}
+                    displayName={channel.display_name || ''}
+                    toPublic={isPublic}
+                />
+                <ChannelModes
+                    isPublic={isPublic}
+                    isSynced={isSynced}
+                    isDefault={isDefault}
+                    onToggle={this.setToggles}
+                    isDisabled={this.props.isDisabled}
+                    policyEnforced={policyToggled}
+                    policyEnforcedToggleAvailable={false}
+                    privacyOnly={true}
+                />
+            </>
+        );
         return (
             <div className='wrapper--fixed'>
                 <AdminHeader withBackButton={true}>
@@ -1623,7 +1674,7 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                                 showRequiredErrors={attributesBlockSave}
                             />
                         )}
-                        {!isLocalArchived && nonArchivedContent}
+                        {isLocalArchived ? archivedContent : nonArchivedContent}
                     </div>
                 </div>
 

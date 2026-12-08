@@ -568,4 +568,99 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             expect(updateChannelPrivacy).toHaveBeenLastCalledWith(testChannel.id, 'P', [{field_id: 'field2', value: 'dialogValue'}]);
         });
     });
+
+    describe('privacy of archived channels', () => {
+        const archivedChannel = {...testChannel, delete_at: 1};
+
+        const renderDetails = (channel: Channel & {team_name: string}) => {
+            const updateChannelPrivacy = jest.fn().mockResolvedValue({data: {}});
+            const deleteChannel = jest.fn().mockResolvedValue({data: true});
+            const unarchiveChannel = jest.fn().mockResolvedValue({data: true});
+            const patchChannel = jest.fn().mockResolvedValue({data: {}});
+            const setNavigationBlocked = jest.fn();
+            renderWithContext(
+                <ChannelDetails
+                    teamScheme={teamScheme}
+                    groups={groups}
+                    team={team}
+                    totalGroups={groups.length}
+                    actions={{...actions, updateChannelPrivacy, deleteChannel, unarchiveChannel, patchChannel, setNavigationBlocked}}
+                    channel={channel}
+                    channelID={channel.id}
+                    allGroups={allGroups}
+                    channelPermissions={[]}
+                    guestAccountsEnabled={true}
+                    channelModerationEnabled={false}
+                    channelGroupsEnabled={false}
+                    abacSupported={false}
+                    channelAttributesEnabled={true}
+                    channelAttributesRequiredEnabled={true}
+                    isDisabled={false}
+                />,
+            );
+            return {updateChannelPrivacy, deleteChannel, unarchiveChannel, patchChannel, setNavigationBlocked};
+        };
+
+        test('changes only the privacy of a channel that stays archived, without asking for required attributes', async () => {
+            mockUseRequiredChannelAttributesToAsk.mockReturnValue({
+                fields: [{id: 'field1', group_id: 'group1', name: 'field1', type: 'text', target_id: '', target_type: 'system', object_type: 'channel', attrs: {required: true}, create_at: 0, update_at: 0, delete_at: 0, created_by: '', updated_by: ''}],
+                cannotSet: [],
+                enabled: true,
+                loading: false,
+            });
+            const {updateChannelPrivacy, deleteChannel, unarchiveChannel, patchChannel, setNavigationBlocked} = renderDetails(archivedChannel);
+
+            expect(screen.getByRole('button', {name: 'Unarchive Channel'})).toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: /private/i}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+
+            expect(screen.queryByText('This channel has no value for these required attributes:')).not.toBeInTheDocument();
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+
+            await waitFor(() => expect(updateChannelPrivacy).toHaveBeenCalledWith(archivedChannel.id, 'P'));
+            expect(setNavigationBlocked).toHaveBeenLastCalledWith(false);
+            expect(patchChannel).not.toHaveBeenCalled();
+            expect(unarchiveChannel).not.toHaveBeenCalled();
+            expect(deleteChannel).not.toHaveBeenCalled();
+        });
+
+        test('keeps a refused privacy change pending with its error', async () => {
+            const {updateChannelPrivacy, setNavigationBlocked} = renderDetails(archivedChannel);
+            updateChannelPrivacy.mockResolvedValueOnce({error: {message: 'conversion refused'}});
+
+            await userEvent.click(screen.getByRole('button', {name: /private/i}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Yes, convert to private channel'}));
+
+            expect(await screen.findByText('conversion refused')).toBeInTheDocument();
+            expect(setNavigationBlocked).toHaveBeenLastCalledWith(true);
+            expect(screen.getByTestId('saveSetting')).toBeEnabled();
+        });
+
+        test('applies a privacy change made in the same save that archives the channel, before archiving', async () => {
+            const {updateChannelPrivacy, deleteChannel} = renderDetails(testChannel);
+
+            await userEvent.click(screen.getByRole('button', {name: /private/i}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            await waitFor(() => expect(deleteChannel).toHaveBeenCalledWith(testChannel.id));
+            expect(updateChannelPrivacy).toHaveBeenCalledWith(testChannel.id, 'P');
+            expect(updateChannelPrivacy.mock.invocationCallOrder[0]).toBeLessThan(deleteChannel.mock.invocationCallOrder[0]);
+        });
+
+        test('does not archive when the privacy change made in the same save is refused', async () => {
+            const {updateChannelPrivacy, deleteChannel} = renderDetails(testChannel);
+            updateChannelPrivacy.mockResolvedValueOnce({error: {message: 'conversion refused'}});
+
+            await userEvent.click(screen.getByRole('button', {name: /private/i}));
+            await userEvent.click(screen.getByRole('button', {name: 'Archive Channel'}));
+            await userEvent.click(screen.getByTestId('saveSetting'));
+            await userEvent.click(screen.getByRole('button', {name: 'Save and Archive Channel'}));
+
+            expect(await screen.findByText('conversion refused')).toBeInTheDocument();
+            expect(deleteChannel).not.toHaveBeenCalled();
+        });
+    });
 });

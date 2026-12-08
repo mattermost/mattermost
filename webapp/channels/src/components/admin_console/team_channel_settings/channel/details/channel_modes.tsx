@@ -20,6 +20,9 @@ interface Props {
     abacSupported?: boolean;
     policyEnforced: boolean;
     policyEnforcedToggleAvailable: boolean;
+
+    // Shows only the public/private control, for an archived channel.
+    privacyOnly?: boolean;
 }
 
 const SyncGroupsToggle = (props: Props): JSX.Element => {
@@ -191,14 +194,14 @@ const PolicyEnforceToggle = (props: Props): JSX.Element | null => {
 };
 
 export const ChannelModes = (props: Props): JSX.Element => {
-    const {isPublic, isSynced, isDefault, onToggle, isDisabled, groupsSupported, policyEnforced, policyEnforcedToggleAvailable, abacSupported} = props;
+    const {isPublic, isSynced, isDefault, onToggle, isDisabled, groupsSupported, policyEnforced, policyEnforcedToggleAvailable, abacSupported, privacyOnly} = props;
     return (
         <AdminPanel
             id='channel_manage'
             title={defineMessage({id: 'admin.channel_settings.channel_detail.manageTitle', defaultMessage: 'Channel Management'})}
             subtitle={defineMessage({id: 'admin.channel_settings.channel_detail.manageDescription', defaultMessage: 'Choose between inviting members manually or syncing members automatically from groups.'})}
         >
-            {!policyEnforced && groupsSupported &&
+            {!privacyOnly && !policyEnforced && groupsSupported &&
                 <SyncGroupsToggle
                     isPublic={isPublic}
                     isSynced={isSynced}
@@ -217,7 +220,7 @@ export const ChannelModes = (props: Props): JSX.Element => {
                 policyEnforced={policyEnforced}
                 policyEnforcedToggleAvailable={policyEnforcedToggleAvailable}
             />
-            {abacSupported &&
+            {!privacyOnly && abacSupported &&
                 <PolicyEnforceToggle
                     isPublic={isPublic}
                     isSynced={isSynced}
