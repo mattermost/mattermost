@@ -249,6 +249,13 @@ type FeatureFlags struct {
 	// action calls between plugins. While off, every event bus API method returns
 	// ErrEventBusDisabled and no event bus hook is invoked.
 	PluginEventBus bool
+
+	// MultiAuthPolicy turns on Release 1A of the multi-provider authentication
+	// rework: sign-in records, the sign-in log, the ID-token warning,
+	// authentication and session policies and emergency access. Off is today's
+	// behaviour. The server reads it once at start, so switching takes a
+	// restart; every node of a cluster must carry the same value.
+	MultiAuthPolicy bool
 }
 
 func (f *FeatureFlags) SetDefaults() {
@@ -342,6 +349,8 @@ func (f *FeatureFlags) SetDefaults() {
 	f.ContentTypeHeaderLimit = true
 
 	f.PluginEventBus = false
+
+	f.MultiAuthPolicy = false
 }
 
 // isValid rejects feature flag combinations that are no longer supported.

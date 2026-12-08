@@ -786,6 +786,7 @@
         "SamlResponseXMLLimits": false,
         "WebSocketFrameLimits": false,
         "ContentTypeHeaderLimit": false,
-        "PluginEventBus": false
+        "PluginEventBus": false,
+        "MultiAuthPolicy": false
     }
 }

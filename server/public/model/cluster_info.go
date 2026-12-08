@@ -10,4 +10,13 @@ type ClusterInfo struct {
 	ConfigHash    string `json:"config_hash"`
 	IPAddress     string `json:"ipaddress"`
 	Hostname      string `json:"hostname"`
+	// MultiAuthPolicy is "on" or "off", or empty for a node too old to report it.
+	MultiAuthPolicy string `json:"multi_auth_policy,omitempty"`
+}
+
+func MultiAuthPolicyNodeValue(enabled bool) string {
+	if enabled {
+		return "on"
+	}
+	return "off"
 }
