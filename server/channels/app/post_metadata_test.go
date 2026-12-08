@@ -5046,4 +5046,100 @@ func TestPostMetadataImageProxyBlockMode(t *testing.T) {
 		assert.Empty(t, prepared.Metadata.Images)
 		assert.Equal(t, int32(0), hits.Load())
 	})
+
+	t.Run("same-site redirect to external host is blocked in block mode", func(t *testing.T) {
+		var proxyHits atomic.Int32
+		siteServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			switch r.URL.Path {
+			case "/redirect-external":
+				http.Redirect(w, r, imgServer.URL+"/redirected.png", http.StatusFound)
+			case "/redirect-external-local":
+				http.Redirect(w, r, imgServer.URL+"/redirected-local.png", http.StatusFound)
+			case "/redirect-same-site":
+				http.Redirect(w, r, "/local.png", http.StatusFound)
+			case "/redirect-proxy":
+				http.Redirect(w, r, "/api/v4/image?url="+url.QueryEscape(imgServer.URL+"/proxied.png"), http.StatusFound)
+			case "/api/v4/image":
+				proxyHits.Add(1)
+				w.WriteHeader(http.StatusForbidden)
+			case "/local.png":
+				w.Header().Set("Content-Type", "image/png")
+				var buf bytes.Buffer
+				img := image.NewGray(image.Rect(0, 0, 16, 16))
+				if err := (&png.Encoder{}).Encode(&buf, img); err == nil {
+					if _, writeErr := w.Write(buf.Bytes()); writeErr != nil {
+						return
+					}
+				}
+			default:
+				w.WriteHeader(http.StatusNotFound)
+			}
+		}))
+		defer siteServer.Close()
+
+		prevSiteURL := *th.App.Config().ServiceSettings.SiteURL
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new(siteServer.URL)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SiteURL = new(prevSiteURL)
+		})
+
+		hits.Store(0)
+		extRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![ext](" + siteServer.URL + "/redirect-external)",
+		}
+		preparedExt := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, extRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedExt.Metadata.Images)
+		assert.Equal(t, int32(0), hits.Load())
+
+		proxyHits.Store(0)
+		proxyRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![proxy](" + siteServer.URL + "/redirect-proxy)",
+		}
+		preparedProxy := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, proxyRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		assert.Empty(t, preparedProxy.Metadata.Images)
+		assert.Equal(t, int32(0), proxyHits.Load())
+
+		sameSiteURL := siteServer.URL + "/redirect-same-site"
+		sameSitePost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![local](" + sameSiteURL + ")",
+		}
+		preparedSameSite := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, sameSitePost, &model.PreparePostForClientOpts{IsNewPost: true})
+		require.Contains(t, preparedSameSite.Metadata.Images, sameSiteURL)
+		assert.Equal(t, 16, preparedSameSite.Metadata.Images[sameSiteURL].Width)
+		assert.Equal(t, 16, preparedSameSite.Metadata.Images[sameSiteURL].Height)
+
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeLocal)
+		})
+		defer th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ImageProxySettings.ImageProxyType = new(model.ImageProxyTypeBlock)
+		})
+
+		hits.Store(0)
+		localRedirectURL := siteServer.URL + "/redirect-external-local"
+		localRedirectPost := &model.Post{
+			Id:        model.NewId(),
+			ChannelId: th.BasicChannel.Id,
+			UserId:    th.BasicUser.Id,
+			CreateAt:  model.GetMillis(),
+			Message:   "![ext](" + localRedirectURL + ")",
+		}
+		preparedLocal := th.App.PreparePostForClientWithEmbedsAndImages(th.Context, localRedirectPost, &model.PreparePostForClientOpts{IsNewPost: true})
+		require.Contains(t, preparedLocal.Metadata.Images, localRedirectURL)
+		assert.Greater(t, hits.Load(), int32(0))
+	})
 }

@@ -1291,6 +1291,10 @@ func (a *App) makeLinkMetadataClient(rctx request.CTX) *http.Client {
 			return fmt.Errorf("stopped after %d redirects", len(via))
 		}
 
+		if a.Config().ImageProxySettings.IsBlockMode() && model.IsExternalImageURL(req.URL.String(), a.GetSiteURL()) {
+			return fmt.Errorf("redirect target %q is external and blocked by image proxy settings", req.URL.Redacted())
+		}
+
 		if !a.isLinkAllowedForPreview(rctx, req.URL.String()) {
 			return fmt.Errorf("redirect target %q is disabled for link previews", req.URL.Redacted())
 		}
