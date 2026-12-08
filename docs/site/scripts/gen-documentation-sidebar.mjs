@@ -303,7 +303,8 @@ const DEPLOYMENT_GROUPS = {
   // landing page helps choose one and each version is its own sub-group. The
   // v1 pages keep their existing file paths (they are linked from the product,
   // other guides and legacy redirects); only their place in the nav changes.
-  // The offloader serves both versions, so it sits above them, not in v1.
+  // The offloader, logging and usage metrics serve both versions, so they sit
+  // alongside the version groups, not in v1.
   calls: {
     label: 'Calls',
     landing: 'calls/calls-overview',
@@ -311,7 +312,6 @@ const DEPLOYMENT_GROUPS = {
       {label: 'Calls v1', landing: 'calls/calls-deployment-guide', items: [
         'calls/calls-rtcd-setup',
         'calls/calls-kubernetes',
-        'calls/calls-logging',
         'calls/calls-metrics-monitoring',
       ]},
       {label: 'Calls v2', landing: 'calls/v2/calls-v2-overview', items: [
@@ -320,8 +320,10 @@ const DEPLOYMENT_GROUPS = {
         'calls/v2/deploy-kubernetes-helm',
         'calls/v2/networking',
         'calls/v2/sip-outbound',
+        'calls/v2/livekit-metrics',
       ]},
       'calls/calls-offloader-setup',
+      'calls/calls-logging',
       'calls/calls-usage-metrics',
       'calls/migrate-v1-to-v2',
     ],
