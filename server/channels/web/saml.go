@@ -108,6 +108,42 @@ func loginWithSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, data.URL, http.StatusFound)
 }
 
+// samlPendingSignInResume is where completeSaml would have sent the person,
+// for a sign-in that first owes a second step.
+func samlPendingSignInResume(c *Context, relayProps map[string]string, redirectURL string, hasRedirectURL bool) model.PendingSignInResume {
+	action := relayProps["action"]
+	isMobile := action == model.OAuthActionMobile
+	if desktopToken := relayProps["desktop_token"]; desktopToken != "" {
+		return model.PendingSignInResume{
+			Flow:              model.PendingSignInFlowDesktop,
+			RedirectURL:       c.GetSiteURLHeader() + "/login/desktop",
+			DesktopRedirectTo: relayProps["redirect_to"],
+			IsDesktopDev:      strings.HasPrefix(desktopToken, "dev-"),
+		}
+	}
+	if isMobile && hasRedirectURL {
+		if relayProps["code_challenge"] != "" && c.App.Config().FeatureFlags.MobileSSOCodeExchange {
+			return model.PendingSignInResume{
+				Flow:                model.PendingSignInFlowMobileCode,
+				RedirectURL:         redirectURL,
+				State:               relayProps["state"],
+				CodeChallenge:       relayProps["code_challenge"],
+				CodeChallengeMethod: relayProps["code_challenge_method"],
+			}
+		}
+		return model.PendingSignInResume{Flow: model.PendingSignInFlowMobile, RedirectURL: redirectURL, IsMobile: true, IsSaml: true}
+	}
+
+	resume := model.PendingSignInResume{Flow: model.PendingSignInFlowWeb, RedirectURL: redirectURL, IsMobile: isMobile, IsSaml: true}
+	if !hasRedirectURL {
+		resume.RedirectURL = c.GetSiteURLHeader()
+		if action == model.OAuthActionEmailToSSO {
+			resume.RedirectURL += "/login?extra=signin_change"
+		}
+	}
+	return resume
+}
+
 func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 	samlInterface := c.App.Saml()
 
@@ -226,6 +262,18 @@ func completeSaml(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	desktopToken := relayProps["desktop_token"]
 	signIn := c.App.SamlSignInRecord(c.AppContext, assertion)
+
+	paused, pauseErr := pauseForSecondStep(c, w, r, user, signIn, samlPendingSignInResume(c, relayProps, redirectURL, hasRedirectURL), desktopToken)
+	if pauseErr != nil {
+		handleError(pauseErr)
+		return
+	}
+	if paused {
+		auditRec.Success()
+		auditRec.AddMeta("second_step_owed", true)
+		c.LogAuditWithUserId(user.Id, "second step owed")
+		return
+	}
 
 	// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 	if desktopToken != "" {

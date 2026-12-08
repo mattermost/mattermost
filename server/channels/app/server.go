@@ -150,6 +150,7 @@ type Server struct {
 	propertyAccessControlHook *properties.AccessControlHook
 
 	sessionAttributeSchema atomic.Pointer[sessionAttributeSchema]
+	secondStepPolicy       atomic.Pointer[SecondStepPolicy]
 
 	serviceMux           sync.RWMutex
 	remoteClusterService remotecluster.RemoteClusterServiceIFace
@@ -1783,6 +1784,7 @@ func doSessionCleanup(s *Server) {
 	if err != nil {
 		mlog.Warn("Error while cleaning up sessions", mlog.Err(err))
 	}
+	doPendingSignInCleanup(s)
 }
 
 func doJobsCleanup(s *Server) {

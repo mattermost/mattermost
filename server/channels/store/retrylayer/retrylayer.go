@@ -50,6 +50,7 @@ type RetryLayer struct {
 	OAuthStore                      store.OAuthStore
 	OutgoingOAuthConnectionStore    store.OutgoingOAuthConnectionStore
 	PasskeyStore                    store.PasskeyStore
+	PendingSignInStore              store.PendingSignInStore
 	PluginStore                     store.PluginStore
 	PostStore                       store.PostStore
 	PostAcknowledgementStore        store.PostAcknowledgementStore
@@ -205,6 +206,10 @@ func (s *RetryLayer) OutgoingOAuthConnection() store.OutgoingOAuthConnectionStor
 
 func (s *RetryLayer) Passkey() store.PasskeyStore {
 	return s.PasskeyStore
+}
+
+func (s *RetryLayer) PendingSignIn() store.PendingSignInStore {
+	return s.PendingSignInStore
 }
 
 func (s *RetryLayer) Plugin() store.PluginStore {
@@ -494,6 +499,11 @@ type RetryLayerOutgoingOAuthConnectionStore struct {
 
 type RetryLayerPasskeyStore struct {
 	store.PasskeyStore
+	Root *RetryLayer
+}
+
+type RetryLayerPendingSignInStore struct {
+	store.PendingSignInStore
 	Root *RetryLayer
 }
 
@@ -9301,6 +9311,111 @@ func (s *RetryLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, sig
 	tries := 0
 	for {
 		err := s.PasskeyStore.UpdateUsage(id, prevSignCount, signCount, lastUsedAt)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Consume(id string, now int64) (*model.PendingSignIn, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.Consume(id, now)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) CountAttempt(id string, maxAttempts int) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.CountAttempt(id, maxAttempts)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) DeleteExpired(now int64, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.DeleteExpired(now, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Get(id string, now int64) (*model.PendingSignIn, error) {
+
+	tries := 0
+	for {
+		result, err := s.PendingSignInStore.Get(id, now)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerPendingSignInStore) Save(pending *model.PendingSignIn) error {
+
+	tries := 0
+	for {
+		err := s.PendingSignInStore.Save(pending)
 		if err == nil {
 			return nil
 		}
@@ -21951,6 +22066,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.OAuthStore = &RetryLayerOAuthStore{OAuthStore: childStore.OAuth(), Root: &newStore}
 	newStore.OutgoingOAuthConnectionStore = &RetryLayerOutgoingOAuthConnectionStore{OutgoingOAuthConnectionStore: childStore.OutgoingOAuthConnection(), Root: &newStore}
 	newStore.PasskeyStore = &RetryLayerPasskeyStore{PasskeyStore: childStore.Passkey(), Root: &newStore}
+	newStore.PendingSignInStore = &RetryLayerPendingSignInStore{PendingSignInStore: childStore.PendingSignIn(), Root: &newStore}
 	newStore.PluginStore = &RetryLayerPluginStore{PluginStore: childStore.Plugin(), Root: &newStore}
 	newStore.PostStore = &RetryLayerPostStore{PostStore: childStore.Post(), Root: &newStore}
 	newStore.PostAcknowledgementStore = &RetryLayerPostAcknowledgementStore{PostAcknowledgementStore: childStore.PostAcknowledgement(), Root: &newStore}

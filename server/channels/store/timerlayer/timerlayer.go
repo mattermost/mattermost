@@ -49,6 +49,7 @@ type TimerLayer struct {
 	OAuthStore                      store.OAuthStore
 	OutgoingOAuthConnectionStore    store.OutgoingOAuthConnectionStore
 	PasskeyStore                    store.PasskeyStore
+	PendingSignInStore              store.PendingSignInStore
 	PluginStore                     store.PluginStore
 	PostStore                       store.PostStore
 	PostAcknowledgementStore        store.PostAcknowledgementStore
@@ -204,6 +205,10 @@ func (s *TimerLayer) OutgoingOAuthConnection() store.OutgoingOAuthConnectionStor
 
 func (s *TimerLayer) Passkey() store.PasskeyStore {
 	return s.PasskeyStore
+}
+
+func (s *TimerLayer) PendingSignIn() store.PendingSignInStore {
+	return s.PendingSignInStore
 }
 
 func (s *TimerLayer) Plugin() store.PluginStore {
@@ -493,6 +498,11 @@ type TimerLayerOutgoingOAuthConnectionStore struct {
 
 type TimerLayerPasskeyStore struct {
 	store.PasskeyStore
+	Root *TimerLayer
+}
+
+type TimerLayerPendingSignInStore struct {
+	store.PendingSignInStore
 	Root *TimerLayer
 }
 
@@ -7507,6 +7517,86 @@ func (s *TimerLayerPasskeyStore) UpdateUsage(id string, prevSignCount int64, sig
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("PasskeyStore.UpdateUsage", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerPendingSignInStore) Consume(id string, now int64) (*model.PendingSignIn, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.Consume(id, now)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Consume", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) CountAttempt(id string, maxAttempts int) (bool, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.CountAttempt(id, maxAttempts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.CountAttempt", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) DeleteExpired(now int64, limit int) (int64, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.DeleteExpired(now, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.DeleteExpired", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) Get(id string, now int64) (*model.PendingSignIn, error) {
+	start := time.Now()
+
+	result, err := s.PendingSignInStore.Get(id, now)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Get", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerPendingSignInStore) Save(pending *model.PendingSignIn) error {
+	start := time.Now()
+
+	err := s.PendingSignInStore.Save(pending)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("PendingSignInStore.Save", success, elapsed)
 	}
 	return err
 }
@@ -17358,6 +17448,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.OAuthStore = &TimerLayerOAuthStore{OAuthStore: childStore.OAuth(), Root: &newStore}
 	newStore.OutgoingOAuthConnectionStore = &TimerLayerOutgoingOAuthConnectionStore{OutgoingOAuthConnectionStore: childStore.OutgoingOAuthConnection(), Root: &newStore}
 	newStore.PasskeyStore = &TimerLayerPasskeyStore{PasskeyStore: childStore.Passkey(), Root: &newStore}
+	newStore.PendingSignInStore = &TimerLayerPendingSignInStore{PendingSignInStore: childStore.PendingSignIn(), Root: &newStore}
 	newStore.PluginStore = &TimerLayerPluginStore{PluginStore: childStore.Plugin(), Root: &newStore}
 	newStore.PostStore = &TimerLayerPostStore{PostStore: childStore.Post(), Root: &newStore}
 	newStore.PostAcknowledgementStore = &TimerLayerPostAcknowledgementStore{PostAcknowledgementStore: childStore.PostAcknowledgement(), Root: &newStore}

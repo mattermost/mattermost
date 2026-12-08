@@ -387,6 +387,33 @@ func completeOAuth(c *Context, w http.ResponseWriter, r *http.Request) {
 		}
 		signIn := c.App.OAuthSignInRecord(c.AppContext, service, auth)
 
+		resume := model.PendingSignInResume{Flow: model.PendingSignInFlowWeb, RedirectURL: redirectURL, IsMobile: isMobile, IsOAuthUser: user.IsOAuthUser()}
+		switch {
+		case desktopToken != "":
+			resume = model.PendingSignInResume{
+				Flow:              model.PendingSignInFlowDesktop,
+				RedirectURL:       c.GetSiteURLHeader() + "/login/desktop",
+				DesktopRedirectTo: props["redirect_to"],
+				IsDesktopDev:      strings.HasPrefix(desktopToken, "dev-"),
+			}
+		case isMobile && hasRedirectURL:
+			resume.Flow = model.PendingSignInFlowMobile
+		}
+		paused, pauseErr := pauseForSecondStep(c, w, r, user, signIn, resume, desktopToken)
+		if pauseErr != nil {
+			pauseErr.Translate(c.AppContext.T)
+			c.LogErrorByCode(pauseErr)
+			renderError(pauseErr)
+			return
+		}
+		if paused {
+			auditRec.Success()
+			auditRec.AddMeta("second_step_owed", true)
+			auditRec.Actor.UserId = user.Id
+			c.LogAuditWithUserId(user.Id, "second step owed")
+			return
+		}
+
 		// If it's a desktop login we generate a token and redirect to another endpoint to handle session creation
 		if desktopToken != "" {
 			serverToken, serverTokenErr := c.App.GenerateAndSaveDesktopToken(time.Now().Unix(), user, signIn)

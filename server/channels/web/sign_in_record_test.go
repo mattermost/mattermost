@@ -192,9 +192,11 @@ func (gitLabTestProvider) IsSameUser(_ request.CTX, dbUser, oauthUser *model.Use
 	return dbUser.AuthData != nil && oauthUser.AuthData != nil && *dbUser.AuthData == *oauthUser.AuthData
 }
 
-func TestOAuthCompleteSignInRecord(t *testing.T) {
-	th := Setup(t).InitBasic(t)
-
+// setupGitLabSignIn points GitLab at a fake provider that signs in a new
+// GitLab account, and returns that account and a function that completes a
+// GitLab sign-in, for the desktop app when desktopToken is set.
+func setupGitLabSignIn(t *testing.T, th *TestHelper) (*model.User, func(t *testing.T, desktopToken string) *httptest.ResponseRecorder) {
+	t.Helper()
 	user, appErr := th.App.CreateUser(th.Context, &model.User{
 		Email:    "gitlab-" + model.NewId() + "@example.com",
 		Username: "gitlab" + model.NewId(),
@@ -215,7 +217,7 @@ func TestOAuthCompleteSignInRecord(t *testing.T) {
 			w.WriteHeader(http.StatusNotFound)
 		}
 	}))
-	defer provider.Close()
+	t.Cleanup(provider.Close)
 
 	previous := einterfaces.GetOAuthProvider(model.ServiceGitlab)
 	einterfaces.RegisterOAuthProvider(model.ServiceGitlab, gitLabTestProvider{})
@@ -233,7 +235,7 @@ func TestOAuthCompleteSignInRecord(t *testing.T) {
 		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = providerURL.Hostname()
 	})
 
-	complete := func(t *testing.T, desktopToken string) *httptest.ResponseRecorder {
+	return user, func(t *testing.T, desktopToken string) *httptest.ResponseRecorder {
 		start := httptest.NewRecorder()
 		loginURL, appErr := th.App.GetOAuthLoginEndpoint(th.Context, start, httptest.NewRequest(http.MethodGet, "/oauth/gitlab/login", nil),
 			model.ServiceGitlab, model.OAuthActionLogin, "", "", false, desktopToken, "", "")
@@ -249,6 +251,11 @@ func TestOAuthCompleteSignInRecord(t *testing.T) {
 		th.Web.MainRouter.ServeHTTP(res, req)
 		return res
 	}
+}
+
+func TestOAuthCompleteSignInRecord(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	_, complete := setupGitLabSignIn(t, th)
 	want := model.SignInRecord{
 		ProviderId:     model.SignInProviderGitLab,
 		CredentialType: model.SignInCredentialSSO,
