@@ -408,3 +408,59 @@ func (me SqlSessionStore) Cleanup(expiryTime int64, batchSize int64) error {
 
 	return nil
 }
+
+func (me SqlSessionStore) GetIdentities(rctx request.CTX, ids []string) ([]*model.SessionIdentity, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	read := func(db *sqlxDBWrapper, ids []string) ([]*model.Session, error) {
+		query := me.getQueryBuilder().
+			Select("Id", "UserId", "ExpiresAt", "IsOAuth", "Props").
+			From("Sessions").
+			Where(sq.Eq{"Id": ids})
+		var sessions []*model.Session
+		if err := db.SelectBuilder(&sessions, query); err != nil {
+			return nil, errors.Wrap(err, "failed to read session identities")
+		}
+		return sessions, nil
+	}
+
+	found, err := read(me.DBXFromContext(rctx.Context()), ids)
+	if err != nil {
+		return nil, err
+	}
+	if len(found) < len(ids) && !HasMaster(rctx.Context()) {
+		seen := make(map[string]bool, len(found))
+		for _, s := range found {
+			seen[s.Id] = true
+		}
+		var missing []string
+		for _, id := range ids {
+			if !seen[id] {
+				missing = append(missing, id)
+			}
+		}
+		fromMaster, err := read(me.GetMaster(), missing)
+		if err != nil {
+			return nil, err
+		}
+		found = append(found, fromMaster...)
+	}
+
+	identities := make([]*model.SessionIdentity, 0, len(found))
+	for _, s := range found {
+		attests := !s.IsOAuth
+		switch s.Props[model.SessionPropType] {
+		case model.SessionTypeUserAccessToken, model.SessionTypeCloudKey, model.SessionTypeRemoteclusterToken:
+			attests = false
+		}
+		identities = append(identities, &model.SessionIdentity{
+			ID:        s.Id,
+			UserID:    s.UserId,
+			ExpiresAt: s.ExpiresAt,
+			Attests:   attests,
+		})
+	}
+	return identities, nil
+}

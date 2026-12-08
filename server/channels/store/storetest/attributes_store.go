@@ -5,8 +5,10 @@ package storetest
 
 import (
 	"encoding/json"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
@@ -34,11 +36,14 @@ func TestAttributesStore(t *testing.T, rctx request.CTX, ss store.Store, s SqlSt
 	t.Run("RefreshAndGet", func(t *testing.T) { testAttributesStoreRefresh(t, rctx, ss) })
 	t.Run("GetChannelSubject", func(t *testing.T) { testAttributesStoreGetChannelSubject(t, rctx, ss) })
 	t.Run("EmptyMultiselect", func(t *testing.T) { testAttributesStoreEmptyMultiselect(t, rctx, ss) })
-	t.Run("DeletedOptions", func(t *testing.T) { testAttributesStoreDeletedOptions(t, rctx, ss) })
+	t.Run("DeletedOptions", func(t *testing.T) { testAttributesStoreDeletedOptions(t, rctx, ss, s) })
 	t.Run("SearchUsers", func(t *testing.T) { testAttributesStoreSearchUsers(t, rctx, ss, s) })
 	t.Run("SearchUsersBySubjectID", func(t *testing.T) { testAttributesStoreSearchUsersBySubjectID(t, rctx, ss, s) })
 	t.Run("GetChannelMembersToRemove", func(t *testing.T) { testAttributesStoreGetChannelMembersToRemove(t, rctx, ss, s) })
 	t.Run("GetTeamMembersToRemove", func(t *testing.T) { testAttributesStoreGetTeamMembersToRemove(t, rctx, ss, s) })
+	t.Run("GetAttributeChangesSince", func(t *testing.T) { testAttributesStoreGetAttributeChangesSince(t, rctx, ss) })
+	t.Run("GetUserNatives", func(t *testing.T) { testAttributesStoreGetUserNatives(t, rctx, ss) })
+	t.Run("MembersPages", func(t *testing.T) { testAttributesStoreMembersPages(t, rctx, ss) })
 }
 
 // To help mental model of the test users created by this function:
@@ -400,7 +405,7 @@ func testAttributesStoreEmptyMultiselect(t *testing.T, rctx request.CTX, ss stor
 // pass, negated or not. Leaving it out rather than projecting what is left of the value costs the
 // options a multiselect or graph still holds. A select or rank naming no live option is left out
 // whatever its shape; an empty multiselect or graph projects as before.
-func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.Store) {
+func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
 	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
 	require.NoError(t, err)
 	groupID := group.ID
@@ -519,13 +524,14 @@ func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.
 		{"a rank holding an array", rankField, []string{id(low)}},
 	}
 	shapeTargets := make([]string, len(shapes))
-	for i, s := range shapes {
+	for i, shape := range shapes {
 		shapeTargets[i] = model.NewId()
-		set(t, s.field, shapeTargets[i], s.value)
+		set(t, shape.field, shapeTargets[i], shape.value)
 		set(t, textField, shapeTargets[i], "still here")
 	}
 
 	require.NoError(t, ss.Attributes().RefreshAttributes())
+	requireProjectionMatchesViews(t, rctx, ss, s, groupID)
 	before, ok := attributes(t, heldMulti, model.PropertyFieldObjectTypeUser)
 	require.True(t, ok)
 	require.ElementsMatch(t, []any{"blue", "green"}, before[multiField.Name])
@@ -536,6 +542,10 @@ func testAttributesStoreDeletedOptions(t *testing.T, rctx request.CTX, ss store.
 	deleteOptions(t, graphField, g1, g2)
 	deleteOptions(t, channelField, channelGone)
 	require.NoError(t, ss.Attributes().RefreshAttributes())
+
+	t.Run("the projection matches the attribute views", func(t *testing.T) {
+		requireProjectionMatchesViews(t, rctx, ss, s, groupID)
+	})
 
 	t.Run("a deleted select is left out, and the subject keeps its other attributes", func(t *testing.T) {
 		attrs, ok := attributes(t, heldSelect, model.PropertyFieldObjectTypeUser)
@@ -1108,4 +1118,211 @@ func testAttributesStoreSearchUsersBySubjectID(t *testing.T, rctx request.CTX, s
 			require.NotEqual(t, u.Id, s.Id, "soft-deleted user must not be surfaced by top-level OR query")
 		}
 	})
+}
+
+// requireProjectionMatchesViews checks GetSubjects against the 000246 materialized views for every
+// target of the group, which must have been refreshed after the last write.
+func requireProjectionMatchesViews(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore, groupID string) {
+	t.Helper()
+	for objectType, view := range map[string]string{
+		model.PropertyFieldObjectTypeUser:    "UserAttributeView",
+		model.PropertyFieldObjectTypeChannel: "ChannelAttributeView",
+	} {
+		var rows []struct {
+			TargetID   string
+			Attributes []byte
+		}
+		require.NoError(t, s.GetMaster().Select(&rows, "SELECT TargetID, Attributes FROM "+view+" WHERE GroupID = $1 ORDER BY TargetID", groupID))
+		want := make(map[string]map[string]any, len(rows))
+		ids := make([]string, 0, len(rows))
+		for _, row := range rows {
+			var attrs map[string]any
+			require.NoError(t, json.Unmarshal(row.Attributes, &attrs))
+			want[row.TargetID] = attrs
+			ids = append(ids, row.TargetID)
+		}
+
+		var all []*model.Subject
+		for after, first := "", true; first || after != ""; first = false {
+			page, next, err := ss.Attributes().GetSubjects(rctx, groupID, objectType, model.SubjectListOptions{AfterID: after, Limit: 2})
+			require.NoError(t, err)
+			all = append(all, page...)
+			after = next
+		}
+		got := make(map[string]map[string]any, len(all))
+		for _, subject := range all {
+			got[subject.ID] = roundTrip(t, subject.Attributes)
+		}
+		require.Equal(t, want, got, view)
+
+		if len(ids) > 0 {
+			byID, _, err := ss.Attributes().GetSubjects(rctx, groupID, objectType, model.SubjectListOptions{IDs: append(ids, model.NewId())})
+			require.NoError(t, err)
+			require.Len(t, byID, len(ids), "an id with no attributes is omitted")
+		}
+	}
+}
+
+func roundTrip(t *testing.T, attrs map[string]any) map[string]any {
+	t.Helper()
+	raw, err := json.Marshal(attrs)
+	require.NoError(t, err)
+	var out map[string]any
+	require.NoError(t, json.Unmarshal(raw, &out))
+	return out
+}
+
+func testAttributesStoreGetAttributeChangesSince(t *testing.T, rctx request.CTX, ss store.Store) {
+	group, err := ss.PropertyGroup().Register(&model.PropertyGroup{Name: model.NewId(), Version: model.PropertyGroupVersionV1})
+	require.NoError(t, err)
+	field, err := ss.PropertyField().Create(&model.PropertyField{
+		GroupID:    group.ID,
+		Name:       "f_" + model.NewId(),
+		Type:       model.PropertyFieldTypeSelect,
+		ObjectType: model.PropertyFieldObjectTypeUser,
+		TargetType: string(model.PropertyFieldTargetLevelSystem),
+		Attrs:      map[string]any{"options": []any{map[string]any{"id": model.NewId(), "name": "o"}}},
+	})
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = ss.PropertyField().Delete(group.ID, field.ID) })
+
+	time.Sleep(2 * time.Millisecond)
+	since := model.GetMillis()
+	changes, err := ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, since)
+	require.NoError(t, err)
+	require.False(t, changes.All)
+	require.Empty(t, changes.TargetIDs)
+
+	target := model.NewId()
+	value, err := ss.PropertyValue().Create(&model.PropertyValue{
+		TargetID: target, TargetType: model.PropertyFieldObjectTypeUser, GroupID: group.ID, FieldID: field.ID, Value: json.RawMessage(`"x"`),
+	})
+	require.NoError(t, err)
+
+	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, since)
+	require.NoError(t, err)
+	require.False(t, changes.All)
+	require.Equal(t, []string{target}, changes.TargetIDs)
+
+	channelChanges, err := ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeChannel, since)
+	require.NoError(t, err)
+	require.Empty(t, channelChanges.TargetIDs, "a user value is not a channel change")
+
+	time.Sleep(2 * time.Millisecond)
+	afterWrite := model.GetMillis()
+	require.NoError(t, ss.PropertyValue().Delete(group.ID, value.ID))
+	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, afterWrite)
+	require.NoError(t, err)
+	require.Equal(t, []string{target}, changes.TargetIDs, "a delete is a change")
+
+	time.Sleep(2 * time.Millisecond)
+	beforeSchema := model.GetMillis()
+	current, err := ss.PropertyField().Get(rctx, group.ID, field.ID)
+	require.NoError(t, err)
+	require.NoError(t, ss.PropertyField().DeleteOptions(group.ID, field.ID, current.UpdateAt, []string{current.Attrs["options"].([]any)[0].(map[string]any)["id"].(string)}))
+	changes, err = ss.Attributes().GetAttributeChangesSince(rctx, group.ID, model.PropertyFieldObjectTypeUser, beforeSchema)
+	require.NoError(t, err)
+	require.True(t, changes.All, "an option change can change every target")
+}
+
+func testAttributesStoreGetUserNatives(t *testing.T, rctx request.CTX, ss store.Store) {
+	user, err := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
+	require.NoError(t, err)
+	botUser, err := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
+	require.NoError(t, err)
+	_, err = ss.Bot().Save(&model.Bot{UserId: botUser.Id, Username: botUser.Username, OwnerId: user.Id})
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		_ = ss.Bot().PermanentDelete(botUser.Id)
+		_ = ss.User().PermanentDelete(rctx, botUser.Id)
+		_ = ss.User().PermanentDelete(rctx, user.Id)
+	})
+
+	natives, err := ss.Attributes().GetUserNatives(rctx, model.UserNativesOptions{IDs: []string{user.Id, botUser.Id, model.NewId()}})
+	require.NoError(t, err)
+	require.Len(t, natives, 2)
+	byID := map[string]*model.UserNatives{}
+	for _, n := range natives {
+		byID[n.ID] = n
+	}
+	require.Equal(t, user.Email, byID[user.Id].Email)
+	require.False(t, byID[user.Id].IsBot)
+	require.True(t, byID[botUser.Id].IsBot)
+
+	empty, err := ss.Attributes().GetUserNatives(rctx, model.UserNativesOptions{IDs: []string{}})
+	require.NoError(t, err)
+	require.Empty(t, empty)
+
+	recent, err := ss.Attributes().GetUserNatives(rctx, model.UserNativesOptions{UpdatedSince: user.UpdateAt})
+	require.NoError(t, err)
+	require.True(t, slices.ContainsFunc(recent, func(n *model.UserNatives) bool { return n.ID == user.Id }))
+
+	var paged []string
+	for after := ""; ; {
+		page, err := ss.Attributes().GetUserNatives(rctx, model.UserNativesOptions{AfterID: after, Limit: 3})
+		require.NoError(t, err)
+		if len(page) == 0 {
+			break
+		}
+		for _, n := range page {
+			paged = append(paged, n.ID)
+		}
+		after = page[len(page)-1].ID
+	}
+	require.True(t, slices.IsSorted(paged))
+	require.Contains(t, paged, user.Id)
+	require.Contains(t, paged, botUser.Id)
+}
+
+func testAttributesStoreMembersPages(t *testing.T, rctx request.CTX, ss store.Store) {
+	team, err := ss.Team().Save(&model.Team{DisplayName: "t", Name: NewTestID(), Type: model.TeamOpen})
+	require.NoError(t, err)
+	channel, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, DisplayName: "c", Name: NewTestID(), Type: model.ChannelTypeOpen}, -1)
+	require.NoError(t, err)
+
+	var userIDs []string
+	for range 5 {
+		u, err := ss.User().Save(rctx, &model.User{Email: MakeEmail(), Username: model.NewUsername()})
+		require.NoError(t, err)
+		userIDs = append(userIDs, u.Id)
+		_, err = ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: team.Id, UserId: u.Id}, -1)
+		require.NoError(t, err)
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{ChannelId: channel.Id, UserId: u.Id, NotifyProps: model.GetDefaultChannelNotifyProps()})
+		require.NoError(t, err)
+	}
+	slices.Sort(userIDs)
+	left, err := ss.Team().GetMember(rctx, team.Id, userIDs[0])
+	require.NoError(t, err)
+	left.DeleteAt = model.GetMillis()
+	_, err = ss.Team().UpdateMember(rctx, left)
+	require.NoError(t, err)
+
+	var channelMembers []string
+	for after := ""; ; {
+		page, err := ss.Attributes().GetChannelMembersPage(rctx, channel.Id, after, 2)
+		require.NoError(t, err)
+		require.LessOrEqual(t, len(page), 2)
+		if len(page) == 0 {
+			break
+		}
+		for _, m := range page {
+			channelMembers = append(channelMembers, m.UserId)
+		}
+		after = page[len(page)-1].UserId
+	}
+	require.Equal(t, userIDs, channelMembers)
+
+	var teamMembers []string
+	for after := ""; ; {
+		page, err := ss.Attributes().GetTeamMembersPage(rctx, team.Id, after, 2)
+		require.NoError(t, err)
+		if len(page) == 0 {
+			break
+		}
+		for _, m := range page {
+			teamMembers = append(teamMembers, m.UserId)
+		}
+		after = page[len(page)-1].UserId
+	}
+	require.Equal(t, userIDs[1:], teamMembers, "a member who left the team is not paged")
 }

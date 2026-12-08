@@ -338,33 +338,34 @@ func TestInvalidateUserPropertyValuesEpochs_GatedOnABAC(t *testing.T) {
 		mockAttributes.AssertNotCalled(t, "InvalidateUserAttributes", mock.Anything)
 	})
 
-	// A write made while ABAC was off must not leave the view stale for a switch back on to read,
-	// and the marker is free, so only the epoch half is gated.
-	t.Run("the view is marked stale even when ABAC is off", func(t *testing.T) {
+	// A write made while ABAC was off must still reach the search index, which a switch back on
+	// may read before its next pull.
+	t.Run("the search index is told even when ABAC is off", func(t *testing.T) {
 		thMock, _ := setup(t, true, false)
-		ch := thMock.App.Srv().Channels()
+		observer := &recordingSearchIndexObserver{}
+		thMock.App.Srv().Platform().SetAccessControlSearchIndexObserver(observer)
 
-		ch.attributeViewRefreshLast = time.Now()
 		thMock.App.invalidateUserPropertyValuesEpochs(values)
-		require.True(t, ch.attributeViewRefreshLast.IsZero(), "a user-targeted write should mark the view stale")
+		require.Equal(t, []string{userID}, observer.changed[model.PropertyFieldObjectTypeUser], "duplicates are told once")
 
-		ch.attributeViewRefreshLast = time.Now()
 		thMock.App.invalidateUserPropertyValuesEpoch(model.PropertyFieldObjectTypeUser, userID)
-		require.True(t, ch.attributeViewRefreshLast.IsZero(), "the single-target form should too")
+		require.Equal(t, []string{userID, userID}, observer.changed[model.PropertyFieldObjectTypeUser])
 	})
 
-	t.Run("no user target means no invalidation of either kind", func(t *testing.T) {
+	t.Run("channel targets reach the search index but no user cache", func(t *testing.T) {
 		thMock, mockAttributes := setup(t, true, true)
-		ch := thMock.App.Srv().Channels()
-		now := time.Now()
-		ch.attributeViewRefreshLast = now
+		observer := &recordingSearchIndexObserver{}
+		thMock.App.Srv().Platform().SetAccessControlSearchIndexObserver(observer)
+		channelID := model.NewId()
 
 		thMock.App.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{
+			{TargetType: model.PropertyFieldObjectTypeChannel, TargetID: channelID},
 			{TargetType: model.PropertyFieldObjectTypePost, TargetID: model.NewId()},
 			nil,
 		})
 
-		require.Equal(t, now, ch.attributeViewRefreshLast)
+		require.Equal(t, []string{channelID}, observer.changed[model.PropertyFieldObjectTypeChannel])
+		require.Empty(t, observer.changed[model.PropertyFieldObjectTypeUser])
 		mockAttributes.AssertNotCalled(t, "InvalidateUserPropertyValuesEpoch", mock.Anything)
 	})
 }

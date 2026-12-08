@@ -5,7 +5,9 @@ package app
 
 import (
 	"encoding/json"
+	"maps"
 	"net/http"
+	"slices"
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
@@ -37,60 +39,48 @@ func (a *App) resolveValueBroadcastParams(rctx request.CTX, objectType, targetID
 	}
 }
 
-// invalidateUserPropertyValuesEpochs marks the AttributeView stale and drops the cached CPA epoch
-// for every distinct user the values target. It keys off each value's own TargetType/TargetID
-// rather than a caller-supplied object type, to stay correct for plugin callers that pass none.
-//
-// Both halves must move together: the epoch alone forces a refetch that renders from a stale view
-// and then caches that under the new ETag, and the view alone leaves the client 304ing on content
-// sanitized under the old attributes.
+// invalidateUserPropertyValuesEpochs tells the search index which users and channels the values
+// target, and drops the cached CPA epoch and attributes of every distinct user among them. It keys
+// off each value's own TargetType/TargetID rather than a caller-supplied object type, to stay
+// correct for plugin callers that pass none.
 func (a *App) invalidateUserPropertyValuesEpochs(values []*model.PropertyValue) {
-	seen := make(map[string]bool, len(values))
+	seen := map[string]map[string]bool{}
 	for _, v := range values {
-		if v == nil || v.TargetType != model.PropertyFieldObjectTypeUser || seen[v.TargetID] {
+		if v == nil || (v.TargetType != model.PropertyFieldObjectTypeUser && v.TargetType != model.PropertyFieldObjectTypeChannel) {
 			continue
 		}
-		seen[v.TargetID] = true
+		if seen[v.TargetType] == nil {
+			seen[v.TargetType] = map[string]bool{}
+		}
+		seen[v.TargetType][v.TargetID] = true
 	}
-	if len(seen) == 0 {
-		return
+	for objectType, ids := range seen {
+		a.notifyAttributesChanged(objectType, slices.Collect(maps.Keys(ids)))
 	}
 
-	a.invalidateAttributeViewCache()
-
-	// Only the epoch half is gated: nothing reads it while ABAC is off, and each invalidation
-	// costs a cluster message. A flip clears both caches wholesale, so nothing skipped here
-	// survives as a stale entry.
+	// Gated: nothing reads these caches while ABAC is off, and each invalidation costs a cluster
+	// message. A flip clears both caches wholesale, so nothing skipped here survives as a stale
+	// entry.
 	if !a.attributeBasedAccessControlEnabled() {
 		return
 	}
-	for targetID := range seen {
+	for targetID := range seen[model.PropertyFieldObjectTypeUser] {
 		a.Srv().Store().Attributes().InvalidateUserPropertyValuesEpoch(targetID)
 		a.Srv().Store().Attributes().InvalidateUserAttributes(targetID)
 	}
 }
 
 // invalidateUserPropertyValuesEpoch is the single-target form, for delete paths that have a target
-// ID rather than a set of values. Same split gate as above.
+// ID rather than a set of values.
 func (a *App) invalidateUserPropertyValuesEpoch(targetType, targetID string) {
-	if targetType != model.PropertyFieldObjectTypeUser {
-		return
-	}
-
-	a.invalidateAttributeViewCache()
-
-	if !a.attributeBasedAccessControlEnabled() {
-		return
-	}
-	a.Srv().Store().Attributes().InvalidateUserPropertyValuesEpoch(targetID)
-	a.Srv().Store().Attributes().InvalidateUserAttributes(targetID)
+	a.invalidateUserPropertyValuesEpochs([]*model.PropertyValue{{TargetType: targetType, TargetID: targetID}})
 }
 
-// invalidateAllUserAttributeCaches marks the AttributeView stale and drops every cached CPA epoch.
-// For field mutations, which change what every subject resolves to without touching a single
-// PropertyValues row, and so are invisible to an epoch computed from that table.
+// invalidateAllUserAttributeCaches tells the search index the schema changed and drops every
+// cached CPA epoch. For field mutations, which change what every subject resolves to without
+// touching a single PropertyValues row, and so are invisible to an epoch computed from that table.
 func (a *App) invalidateAllUserAttributeCaches() {
-	a.invalidateAttributeViewCache()
+	a.notifyAttributeSchemaChanged()
 
 	if !a.attributeBasedAccessControlEnabled() {
 		return

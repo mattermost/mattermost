@@ -214,6 +214,62 @@ type SubjectSearchOptions struct {
 	// resource attributes. Stored-policy search paths derive the resource from
 	// the policy itself and ignore this.
 	ResourceID string `json:"resource_id,omitempty"`
+	// SubjectIDs restricts the results to these users, as the access control
+	// search index answers a policy: the store only hydrates them and applies the
+	// other filters. Nil means no restriction; an empty slice matches no one.
+	SubjectIDs []string `json:"-"`
+}
+
+// SubjectListOptions selects the subjects AttributesStore.GetSubjects returns:
+// the ones in IDs when it is set, otherwise up to Limit in target ID order after
+// AfterID.
+type SubjectListOptions struct {
+	IDs     []string
+	AfterID string
+	Limit   int
+}
+
+// AttributeChanges is what changed in the stored attributes of one object type
+// since a point in time. All is set when a change can alter the projected
+// attributes of targets whose values were not written, such as a field or an
+// option being renamed or deleted; TargetIDs is then incomplete.
+type AttributeChanges struct {
+	TargetIDs []string
+	All       bool
+}
+
+// UserNatives are the Mattermost-native fields of a user an access policy can
+// read, as user.id, user.email, user.verified, user.isbot and user.createat.
+type UserNatives struct {
+	ID            string
+	Email         string
+	EmailVerified bool
+	IsBot         bool
+	CreateAt      int64
+	UpdateAt      int64
+	DeleteAt      int64
+}
+
+// UserNativesOptions selects the users AttributesStore.GetUserNatives returns:
+// the ones in IDs, or those updated at or after UpdatedSince when it is set,
+// otherwise up to Limit in ID order after AfterID.
+type UserNativesOptions struct {
+	IDs          []string
+	UpdatedSince int64
+	AfterID      string
+	Limit        int
+}
+
+// SessionIdentity is what the access control search index may know about a
+// session it holds attributes for: whose it is, when it expires and whether it
+// is a kind that can carry session attributes at all.
+type SessionIdentity struct {
+	ID        string
+	UserID    string
+	ExpiresAt int64
+	// Attests is false for the kinds ProcessSessionAttributesRequest skips:
+	// local, OAuth, personal access token, cloud key and remote cluster sessions.
+	Attests bool
 }
 
 type SubjectCursor struct {

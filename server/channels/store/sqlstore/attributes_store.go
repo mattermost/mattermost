@@ -4,11 +4,11 @@
 package sqlstore
 
 import (
-	"database/sql"
-	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/lib/pq"
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
@@ -20,8 +20,6 @@ import (
 type SqlAttributesStore struct {
 	*SqlStore
 	metrics einterfaces.MetricsInterface
-
-	selectQueryBuilder sq.SelectBuilder
 }
 
 // attributeViewsByObjectType is the single source of truth for the
@@ -50,21 +48,6 @@ func attributeViewFor(objectType string) (string, error) {
 	return view, nil
 }
 
-func attributesSliceColumns(prefix ...string) []string {
-	var p string
-	if len(prefix) == 1 {
-		p = prefix[0] + "."
-	} else if len(prefix) > 1 {
-		panic("cannot accept multiple prefixes")
-	}
-
-	return []string{
-		p + "TargetID as ID",
-		p + "TargetType as Type",
-		p + "Attributes",
-	}
-}
-
 // qualify prefixes each column with the given table name. The members-to-remove
 // queries join Users, whose columns (Roles, DeleteAt, CreateAt) collide with the
 // member columns, so the member SELECT must be table-qualified to stay unambiguous.
@@ -81,10 +64,6 @@ func newSqlAttributesStore(sqlStore *SqlStore, metrics einterfaces.MetricsInterf
 		SqlStore: sqlStore,
 		metrics:  metrics,
 	}
-
-	// The From clause is chosen per call by object type (GetSubject), so the
-	// shared builder carries only the Select.
-	s.selectQueryBuilder = s.getQueryBuilder().Select(attributesSliceColumns()...)
 
 	return s
 }
@@ -109,44 +88,193 @@ func (s *SqlAttributesStore) RefreshAttributes() error {
 }
 
 func (s *SqlAttributesStore) GetSubject(rctx request.CTX, ID, groupID, objectType string) (*model.Subject, error) {
-	view, err := attributeViewFor(objectType)
+	subjects, _, err := s.GetSubjects(rctx, groupID, objectType, model.SubjectListOptions{IDs: []string{ID}})
 	if err != nil {
 		return nil, err
 	}
-	query := s.selectQueryBuilder.From(view).Where(sq.And{sq.Eq{"TargetID": ID}, sq.Eq{"GroupID": groupID}})
+	if len(subjects) == 0 {
+		return nil, store.NewErrNotFound("Attributes", ID)
+	}
+	return subjects[0], nil
+}
 
-	q, args, err := query.ToSql()
+// subjectsChunk bounds the targets one projection query reads.
+const subjectsChunk = 1000
+
+func (s *SqlAttributesStore) GetSubjects(rctx request.CTX, groupID, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error) {
+	if _, err := attributeViewFor(objectType); err != nil {
+		return nil, "", err
+	}
+	fields, err := s.loadProjectionFields(rctx, objectType)
 	if err != nil {
-		return nil, errors.Wrap(err, "failed to build query for subject")
+		return nil, "", err
+	}
+	if len(fields) == 0 {
+		return nil, "", nil
 	}
 
-	row := s.GetReplica().QueryRowContext(rctx.Context(), q, args...)
-
-	var subject model.Subject
-	var properties []byte
-
-	if err := row.Scan(&subject.ID, &subject.Type, &properties); err != nil {
-		if err == sql.ErrNoRows {
-			return nil, store.NewErrNotFound("Attributes", ID)
+	targetIDs := opts.IDs
+	next := ""
+	if targetIDs == nil {
+		limit := opts.Limit
+		if limit <= 0 || limit > subjectsChunk {
+			limit = subjectsChunk
 		}
-		return nil, errors.Wrap(err, "failed to scan subject row")
+		query := s.getQueryBuilder().
+			Select("DISTINCT TargetID").
+			From("PropertyValues").
+			Where(sq.Eq{"GroupID": groupID, "FieldID": slices.Collect(mapKeys(fields)), "DeleteAt": 0}).
+			Where(sq.Gt{"TargetID": opts.AfterID}).
+			OrderBy("TargetID").
+			Limit(uint64(limit))
+		if err := s.DBXFromContext(rctx.Context()).SelectBuilder(&targetIDs, query); err != nil {
+			return nil, "", errors.Wrap(err, "failed to page attribute targets")
+		}
+		if len(targetIDs) == limit {
+			next = targetIDs[len(targetIDs)-1]
+		}
 	}
 
-	if err := json.Unmarshal(properties, &subject.Attributes); err != nil {
-		return nil, errors.Wrap(err, "failed to unmarshal attributes")
+	var subjects []*model.Subject
+	for chunk := range slices.Chunk(targetIDs, subjectsChunk) {
+		projected, err := s.projectSubjects(rctx, groupID, fields, chunk)
+		if err != nil {
+			return nil, "", err
+		}
+		subjects = append(subjects, projected...)
+	}
+	return subjects, next, nil
+}
+
+func (s *SqlAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID, objectType string, since int64) (*model.AttributeChanges, error) {
+	if _, err := attributeViewFor(objectType); err != nil {
+		return nil, err
+	}
+	db := s.DBXFromContext(rctx.Context())
+
+	// A field or option change can alter the projection of values nobody wrote. Options are few
+	// and can be shared through linked fields of any object type, so any option change counts.
+	var schemaChanged []int
+	fieldQuery := s.getQueryBuilder().
+		Select("1").From("PropertyFields").
+		Where(sq.Eq{"ObjectType": objectType}).
+		Where(sq.Or{sq.GtOrEq{"UpdateAt": since}, sq.GtOrEq{"DeleteAt": since}}).
+		Limit(1)
+	if err := db.SelectBuilder(&schemaChanged, fieldQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to check property fields for changes")
+	}
+	if len(schemaChanged) == 0 {
+		optionQuery := s.getQueryBuilder().
+			Select("1").From("PropertyOptions").
+			Where(sq.Or{sq.GtOrEq{"UpdateAt": since}, sq.GtOrEq{"DeleteAt": since}}).
+			Limit(1)
+		if err := db.SelectBuilder(&schemaChanged, optionQuery); err != nil {
+			return nil, errors.Wrap(err, "failed to check property options for changes")
+		}
+	}
+	if len(schemaChanged) > 0 {
+		return &model.AttributeChanges{All: true}, nil
 	}
 
-	return &subject, nil
+	// Deletes move UpdateAt too, so one indexed range finds writes and deletes.
+	var targetIDs []string
+	valueQuery := s.getQueryBuilder().
+		Select("DISTINCT pv.TargetID").
+		From("PropertyValues pv").
+		Join("PropertyFields pf ON pf.ID = pv.FieldID").
+		Where(sq.Eq{"pv.GroupID": groupID, "pf.ObjectType": objectType}).
+		Where(sq.GtOrEq{"pv.UpdateAt": since})
+	if err := db.SelectBuilder(&targetIDs, valueQuery); err != nil {
+		return nil, errors.Wrap(err, "failed to read changed attribute targets")
+	}
+	return &model.AttributeChanges{TargetIDs: targetIDs}, nil
+}
+
+func (s *SqlAttributesStore) GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error) {
+	query := s.getQueryBuilder().
+		Select("u.Id AS ID", "u.Email", "u.EmailVerified", "b.UserId IS NOT NULL AS IsBot", "u.CreateAt", "u.UpdateAt", "u.DeleteAt").
+		From("Users u").
+		LeftJoin("Bots b ON b.UserId = u.Id").
+		OrderBy("u.Id")
+	switch {
+	case opts.IDs != nil:
+		if len(opts.IDs) == 0 {
+			return nil, nil
+		}
+		query = query.Where(sq.Eq{"u.Id": opts.IDs})
+	case opts.UpdatedSince > 0:
+		query = query.Where(sq.GtOrEq{"u.UpdateAt": opts.UpdatedSince})
+	default:
+		limit := opts.Limit
+		if limit <= 0 {
+			limit = subjectsChunk
+		}
+		query = query.Where(sq.Gt{"u.Id": opts.AfterID}).Limit(uint64(limit))
+	}
+
+	var natives []*model.UserNatives
+	if err := s.DBXFromContext(rctx.Context()).SelectBuilder(&natives, query); err != nil {
+		return nil, errors.Wrap(err, "failed to read native user attributes")
+	}
+	return natives, nil
+}
+
+func (s *SqlAttributesStore) GetChannelMembersPage(rctx request.CTX, channelID, afterUserID string, limit int) ([]*model.ChannelMember, error) {
+	if limit <= 0 || limit > MaxPerPage {
+		limit = MaxPerPage
+	}
+	query := s.getQueryBuilder().
+		Select(channelMemberSliceColumns()...).
+		From("ChannelMembers").
+		Where(sq.Eq{"ChannelId": channelID}).
+		Where(sq.Gt{"UserId": afterUserID}).
+		OrderBy("UserId").
+		Limit(uint64(limit))
+	members := []*model.ChannelMember{}
+	if err := s.DBXFromContext(rctx.Context()).SelectBuilder(&members, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to page members of channel %s", channelID)
+	}
+	return members, nil
+}
+
+func (s *SqlAttributesStore) GetTeamMembersPage(rctx request.CTX, teamID, afterUserID string, limit int) ([]*model.TeamMember, error) {
+	if limit <= 0 || limit > MaxPerPage {
+		limit = MaxPerPage
+	}
+	query := s.getQueryBuilder().
+		Select(teamMemberSliceColumns()...).
+		From("TeamMembers").
+		Where(sq.Eq{"TeamId": teamID, "DeleteAt": 0}).
+		Where(sq.Gt{"UserId": afterUserID}).
+		OrderBy("UserId").
+		Limit(uint64(limit))
+	members := []*model.TeamMember{}
+	if err := s.DBXFromContext(rctx.Context()).SelectBuilder(&members, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to page members of team %s", teamID)
+	}
+	return members, nil
 }
 
 func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSearchOptions) ([]*model.User, int64, error) {
 	query := s.getQueryBuilder().
-		Select(getUsersColumns()...).From("Users").LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup).
+		Select(getUsersColumns()...).From("Users").
 		OrderBy("Users.Id ASC")
 
-	count := s.getQueryBuilder().Select("COUNT(*)").From("Users").LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup)
+	count := s.getQueryBuilder().Select("COUNT(*)").From("Users")
+
+	if opts.SubjectIDs != nil {
+		if len(opts.SubjectIDs) == 0 {
+			return []*model.User{}, 0, nil
+		}
+		if len(opts.SubjectIDs) > subjectsChunk {
+			return nil, 0, errors.Errorf("at most %d subject ids can be hydrated at once, got %d", subjectsChunk, len(opts.SubjectIDs))
+		}
+	}
 
 	if opts.Query != "" {
+		query = query.LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup)
+		count = count.LeftJoin("UserAttributeView ON Users.Id = UserAttributeView.TargetID AND " + userAttributeViewAccessControlGroup)
+
 		// Wrap the CEL-derived expression in parentheses so that any top-level
 		// OR (e.g. produced by "has any of [a, b]") does not bind across the
 		// AND-joined WHERE clauses appended below (SubjectID, DeleteAt,
@@ -186,6 +314,12 @@ func (s *SqlAttributesStore) SearchUsers(rctx request.CTX, opts model.SubjectSea
 		argCount++
 		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id = $%d", argCount), opts.SubjectID))
 		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id = $%d", argCount), opts.SubjectID))
+	}
+
+	if len(opts.SubjectIDs) > 0 {
+		argCount++
+		query = query.Where(sq.Expr(fmt.Sprintf("Users.Id = ANY($%d)", argCount), pq.Array(opts.SubjectIDs)))
+		count = count.Where(sq.Expr(fmt.Sprintf("Users.Id = ANY($%d)", argCount), pq.Array(opts.SubjectIDs)))
 	}
 
 	if opts.Cursor.TargetID != "" {

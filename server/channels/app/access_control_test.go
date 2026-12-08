@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -6650,28 +6650,59 @@ func TestGetAccessControlFieldsAutocompleteNativeAttributes(t *testing.T) {
 	})
 }
 
-func TestInvalidateAttributeViewCache(t *testing.T) {
-	th := SetupWithStoreMock(t)
-	ch := th.App.Srv().Channels()
+type recordingSearchIndexObserver struct {
+	mut       sync.Mutex
+	changed   map[string][]string
+	schema    int
+	sessions  []string
+	userSyncs []string
+}
 
-	th.App.invalidateAttributeViewCache()
-	require.True(t, ch.attributeViewRefreshLast.IsZero(), "a write should mark the view stale")
-
-	// No rate limit: a deferred write is a lost one, because a client asks for a render decision
-	// once per change event and never re-asks.
-	ch.attributeViewRefreshLast = time.Now()
-	for range 100 {
-		th.App.invalidateAttributeViewCache()
+func (o *recordingSearchIndexObserver) ObserveSessionAttributes(sessionID string, _ map[string]any, _ int64) {
+	o.mut.Lock()
+	defer o.mut.Unlock()
+	o.sessions = append(o.sessions, sessionID)
+}
+func (o *recordingSearchIndexObserver) ObserveSessionRemoved(string)        {}
+func (o *recordingSearchIndexObserver) ObserveAllSessionAttributesRemoved() {}
+func (o *recordingSearchIndexObserver) ObserveUserSessionsChanged(userID string) {
+	o.mut.Lock()
+	defer o.mut.Unlock()
+	o.userSyncs = append(o.userSyncs, userID)
+}
+func (o *recordingSearchIndexObserver) ObserveAllUserSessionsChanged() {}
+func (o *recordingSearchIndexObserver) ObserveAttributesChanged(objectType string, targetIDs []string) {
+	o.mut.Lock()
+	defer o.mut.Unlock()
+	if o.changed == nil {
+		o.changed = map[string][]string{}
 	}
-	require.True(t, ch.attributeViewRefreshLast.IsZero(), "later writes should still mark the view stale")
+	o.changed[objectType] = append(o.changed[objectType], targetIDs...)
+}
+func (o *recordingSearchIndexObserver) ObserveAttributeSchemaChanged() {
+	o.mut.Lock()
+	defer o.mut.Unlock()
+	o.schema++
+}
 
-	// A write landing during an in-flight refresh cannot reset the timer, so it flags a follow-up.
-	ch.attributeViewRefreshLast = time.Now()
-	ch.attributeViewRefreshMut.Lock()
-	th.App.invalidateAttributeViewCache()
-	ch.attributeViewRefreshMut.Unlock()
-	require.False(t, ch.attributeViewRefreshLast.IsZero())
-	require.True(t, ch.attributeViewNeedsRefresh.Load(), "a write during a refresh should flag a follow-up")
+func TestNotifySearchIndex(t *testing.T) {
+	th := SetupWithStoreMock(t)
+	observer := &recordingSearchIndexObserver{}
+	th.App.Srv().Platform().SetAccessControlSearchIndexObserver(observer)
+	t.Cleanup(func() { th.App.Srv().Platform().SetAccessControlSearchIndexObserver(nil) })
+
+	th.App.notifyAttributesChanged(model.PropertyFieldObjectTypeUser, nil)
+	require.Empty(t, observer.changed, "no targets means no notification")
+
+	th.App.notifyAttributesChanged(model.PropertyFieldObjectTypeChannel, []string{"c1"})
+	require.Equal(t, []string{"c1"}, observer.changed[model.PropertyFieldObjectTypeChannel])
+
+	th.App.notifyAttributeSchemaChanged()
+	require.Equal(t, 1, observer.schema)
+
+	th.App.Srv().Platform().SetAccessControlSearchIndexObserver(nil)
+	th.App.notifyAttributeSchemaChanged()
+	require.Equal(t, 1, observer.schema, "a detached observer is not called")
 }
 
 func TestAttributeBasedAccessControlEnabled(t *testing.T) {

@@ -861,6 +861,38 @@ func (s *TimerLayerAttributesStore) ClearUserPropertyValuesEpochCache() {
 	}
 }
 
+func (s *TimerLayerAttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
+	start := time.Now()
+
+	result, err := s.AttributesStore.GetAttributeChangesSince(rctx, groupID, objectType, since)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetAttributeChangesSince", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAttributesStore) GetChannelMembersPage(rctx request.CTX, channelID string, afterUserID string, limit int) ([]*model.ChannelMember, error) {
+	start := time.Now()
+
+	result, err := s.AttributesStore.GetChannelMembersPage(rctx, channelID, afterUserID, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetChannelMembersPage", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerAttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
 	start := time.Now()
 
@@ -893,6 +925,38 @@ func (s *TimerLayerAttributesStore) GetSubject(rctx request.CTX, ID string, grou
 	return result, err
 }
 
+func (s *TimerLayerAttributesStore) GetSubjects(rctx request.CTX, groupID string, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error) {
+	start := time.Now()
+
+	result, resultVar1, err := s.AttributesStore.GetSubjects(rctx, groupID, objectType, opts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetSubjects", success, elapsed)
+	}
+	return result, resultVar1, err
+}
+
+func (s *TimerLayerAttributesStore) GetTeamMembersPage(rctx request.CTX, teamID string, afterUserID string, limit int) ([]*model.TeamMember, error) {
+	start := time.Now()
+
+	result, err := s.AttributesStore.GetTeamMembersPage(rctx, teamID, afterUserID, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetTeamMembersPage", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerAttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
 	start := time.Now()
 
@@ -905,6 +969,22 @@ func (s *TimerLayerAttributesStore) GetTeamMembersToRemove(rctx request.CTX, tea
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetTeamMembersToRemove", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAttributesStore) GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error) {
+	start := time.Now()
+
+	result, err := s.AttributesStore.GetUserNatives(rctx, opts)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AttributesStore.GetUserNatives", success, elapsed)
 	}
 	return result, err
 }
@@ -11810,6 +11890,22 @@ func (s *TimerLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetAllSessionsWithActiveDeviceIds", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerSessionStore) GetIdentities(rctx request.CTX, ids []string) ([]*model.SessionIdentity, error) {
+	start := time.Now()
+
+	result, err := s.SessionStore.GetIdentities(rctx, ids)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetIdentities", success, elapsed)
 	}
 	return result, err
 }

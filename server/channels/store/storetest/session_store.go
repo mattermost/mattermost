@@ -43,6 +43,39 @@ func TestSessionStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("GetAllSessionsWithActiveDeviceIds", func(t *testing.T) { testGetAllSessionsWithActiveDeviceIds(t, rctx, ss) })
 	t.Run("GetMobileSessionMetadata", func(t *testing.T) { testGetMobileSessionMetadata(t, rctx, ss) })
 	t.Run("SessionGetDoesNotLeakToken", func(t *testing.T) { testSessionGetDoesNotLeakToken(t, rctx, ss) })
+	t.Run("GetIdentities", func(t *testing.T) { testSessionGetIdentities(t, rctx, ss) })
+}
+
+func testSessionGetIdentities(t *testing.T, rctx request.CTX, ss store.Store) {
+	userID := model.NewId()
+	save := func(t *testing.T, s *model.Session) *model.Session {
+		t.Helper()
+		s.UserId = userID
+		saved, err := ss.Session().Save(rctx, s)
+		require.NoError(t, err)
+		return saved
+	}
+	web := save(t, &model.Session{ExpiresAt: model.GetMillis() + 60000})
+	oauth := save(t, &model.Session{IsOAuth: true})
+	token := save(t, &model.Session{Props: model.StringMap{model.SessionPropType: model.SessionTypeUserAccessToken}})
+	t.Cleanup(func() { _ = ss.Session().PermanentDeleteSessionsByUser(userID) })
+
+	none, err := ss.Session().GetIdentities(rctx, nil)
+	require.NoError(t, err)
+	require.Empty(t, none)
+
+	identities, err := ss.Session().GetIdentities(rctx, []string{web.Id, oauth.Id, token.Id, model.NewId()})
+	require.NoError(t, err)
+	require.Len(t, identities, 3, "an id naming no session is left out")
+	byID := map[string]*model.SessionIdentity{}
+	for _, identity := range identities {
+		require.Equal(t, userID, identity.UserID)
+		byID[identity.ID] = identity
+	}
+	require.True(t, byID[web.Id].Attests)
+	require.Equal(t, web.ExpiresAt, byID[web.Id].ExpiresAt)
+	require.False(t, byID[oauth.Id].Attests, "an OAuth session carries no session attributes")
+	require.False(t, byID[token.Id].Attests, "a token session carries no session attributes")
 }
 
 // Session().Get accepts either a session id or a session token and cannot tell them

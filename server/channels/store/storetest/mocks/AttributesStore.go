@@ -25,6 +25,66 @@ func (_m *AttributesStore) ClearUserPropertyValuesEpochCache() {
 	_m.Called()
 }
 
+// GetAttributeChangesSince provides a mock function with given fields: rctx, groupID, objectType, since
+func (_m *AttributesStore) GetAttributeChangesSince(rctx request.CTX, groupID string, objectType string, since int64) (*model.AttributeChanges, error) {
+	ret := _m.Called(rctx, groupID, objectType, since)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetAttributeChangesSince")
+	}
+
+	var r0 *model.AttributeChanges
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int64) (*model.AttributeChanges, error)); ok {
+		return rf(rctx, groupID, objectType, since)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int64) *model.AttributeChanges); ok {
+		r0 = rf(rctx, groupID, objectType, since)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*model.AttributeChanges)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string, int64) error); ok {
+		r1 = rf(rctx, groupID, objectType, since)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetChannelMembersPage provides a mock function with given fields: rctx, channelID, afterUserID, limit
+func (_m *AttributesStore) GetChannelMembersPage(rctx request.CTX, channelID string, afterUserID string, limit int) ([]*model.ChannelMember, error) {
+	ret := _m.Called(rctx, channelID, afterUserID, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetChannelMembersPage")
+	}
+
+	var r0 []*model.ChannelMember
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int) ([]*model.ChannelMember, error)); ok {
+		return rf(rctx, channelID, afterUserID, limit)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int) []*model.ChannelMember); ok {
+		r0 = rf(rctx, channelID, afterUserID, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.ChannelMember)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string, int) error); ok {
+		r1 = rf(rctx, channelID, afterUserID, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetChannelMembersToRemove provides a mock function with given fields: rctx, channelID, opts
 func (_m *AttributesStore) GetChannelMembersToRemove(rctx request.CTX, channelID string, opts model.SubjectSearchOptions) ([]*model.ChannelMember, error) {
 	ret := _m.Called(rctx, channelID, opts)
@@ -85,6 +145,73 @@ func (_m *AttributesStore) GetSubject(rctx request.CTX, ID string, groupID strin
 	return r0, r1
 }
 
+// GetSubjects provides a mock function with given fields: rctx, groupID, objectType, opts
+func (_m *AttributesStore) GetSubjects(rctx request.CTX, groupID string, objectType string, opts model.SubjectListOptions) ([]*model.Subject, string, error) {
+	ret := _m.Called(rctx, groupID, objectType, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetSubjects")
+	}
+
+	var r0 []*model.Subject
+	var r1 string
+	var r2 error
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectListOptions) ([]*model.Subject, string, error)); ok {
+		return rf(rctx, groupID, objectType, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, model.SubjectListOptions) []*model.Subject); ok {
+		r0 = rf(rctx, groupID, objectType, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.Subject)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string, model.SubjectListOptions) string); ok {
+		r1 = rf(rctx, groupID, objectType, opts)
+	} else {
+		r1 = ret.Get(1).(string)
+	}
+
+	if rf, ok := ret.Get(2).(func(request.CTX, string, string, model.SubjectListOptions) error); ok {
+		r2 = rf(rctx, groupID, objectType, opts)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
+// GetTeamMembersPage provides a mock function with given fields: rctx, teamID, afterUserID, limit
+func (_m *AttributesStore) GetTeamMembersPage(rctx request.CTX, teamID string, afterUserID string, limit int) ([]*model.TeamMember, error) {
+	ret := _m.Called(rctx, teamID, afterUserID, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetTeamMembersPage")
+	}
+
+	var r0 []*model.TeamMember
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int) ([]*model.TeamMember, error)); ok {
+		return rf(rctx, teamID, afterUserID, limit)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, string, string, int) []*model.TeamMember); ok {
+		r0 = rf(rctx, teamID, afterUserID, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.TeamMember)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, string, string, int) error); ok {
+		r1 = rf(rctx, teamID, afterUserID, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetTeamMembersToRemove provides a mock function with given fields: rctx, teamID, opts
 func (_m *AttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID string, opts model.SubjectSearchOptions) ([]*model.TeamMember, error) {
 	ret := _m.Called(rctx, teamID, opts)
@@ -108,6 +235,36 @@ func (_m *AttributesStore) GetTeamMembersToRemove(rctx request.CTX, teamID strin
 
 	if rf, ok := ret.Get(1).(func(request.CTX, string, model.SubjectSearchOptions) error); ok {
 		r1 = rf(rctx, teamID, opts)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetUserNatives provides a mock function with given fields: rctx, opts
+func (_m *AttributesStore) GetUserNatives(rctx request.CTX, opts model.UserNativesOptions) ([]*model.UserNatives, error) {
+	ret := _m.Called(rctx, opts)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetUserNatives")
+	}
+
+	var r0 []*model.UserNatives
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, model.UserNativesOptions) ([]*model.UserNatives, error)); ok {
+		return rf(rctx, opts)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, model.UserNativesOptions) []*model.UserNatives); ok {
+		r0 = rf(rctx, opts)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.UserNatives)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, model.UserNativesOptions) error); ok {
+		r1 = rf(rctx, opts)
 	} else {
 		r1 = ret.Error(1)
 	}

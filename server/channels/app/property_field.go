@@ -647,7 +647,7 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 		if clearsOptionValues(clearedFieldIDs, storedByID) || slices.ContainsFunc(fields, func(f *model.PropertyField) bool {
 			return dropsOptions(f, storedByID[f.ID], updatedByID[f.ID])
 		}) {
-			a.refreshAttributeViewsAfterOptionRemoval(rctx)
+			a.notifyAttributeSchemaChanged()
 		}
 	}
 
@@ -665,6 +665,8 @@ func (a *App) UpdatePropertyFields(rctx request.CTX, groupID string, fields []*m
 	// drops dependent values, none of it touching the rows the per-user epoch is computed from.
 	if anyUserObjectType(updated) || anyUserObjectType(propagated) {
 		a.invalidateAllUserAttributeCaches()
+	} else if anyAttributeViewObjectType(updated) || anyAttributeViewObjectType(propagated) {
+		a.notifyAttributeSchemaChanged()
 	}
 
 	// Broadcast websocket events for the requested fields and for the linked
@@ -829,13 +831,15 @@ func (a *App) DeletePropertyField(rctx request.CTX, groupID, id string, bypassPr
 
 	// Deleting the field soft-deletes the options it owns.
 	if existing.Type.SupportsOptions() && anyAttributeViewObjectType([]*model.PropertyField{existing}) {
-		a.refreshAttributeViewsAfterOptionRemoval(rctx)
+		a.notifyAttributeSchemaChanged()
 	}
 
 	// The matview filters out soft-deleted fields, so this attribute disappears from every subject
 	// while PropertyValues stays untouched and the per-user epoch cannot see it.
 	if existing.ObjectType == model.PropertyFieldObjectTypeUser {
 		a.invalidateAllUserAttributeCaches()
+	} else if existing.ObjectType == model.PropertyFieldObjectTypeChannel {
+		a.notifyAttributeSchemaChanged()
 	}
 
 	// Without this a deleted rank field's stale options would linger in the
