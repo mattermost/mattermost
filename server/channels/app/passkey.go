@@ -57,8 +57,6 @@ func (a *App) GetPasskeyCoveragePage(afterUsername string, limit int) ([]*model.
 func (a *App) StartPasskeyCoverageExport(rctx request.CTX) *model.AppError {
 	return a.startReportExport(rctx, model.JobTypeExportPasskeyCoverage, map[string]string{
 		"requesting_user_id": rctx.Session().UserId,
-		// The report DMs name a date range; coverage is always current, which reads as "all time".
-		"date_range": model.ReportDurationAllTime,
 	})
 }
 

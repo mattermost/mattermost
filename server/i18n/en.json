@@ -12482,6 +12482,16 @@
     "description": "Internal error from the user-export job when the job data lacks the ID of the user who requested the report; mainly seen in job logs."
   },
   {
+    "id": "app.report.send_report_to_user.passkey_coverage_export_finished",
+    "translation": "Your passkey coverage export is ready. The CSV file is attached below.",
+    "description": "Direct message sent by the system bot to a system admin when their passkey coverage export completes. The export lists every user who could add a passkey to log in with, with how many passkeys they have and when one was last used; the CSV file is attached below the message."
+  },
+  {
+    "id": "app.report.start_passkey_coverage_export.started_export",
+    "translation": "You've started a passkey coverage export of every user who could add a passkey to log in with. When the export is complete, a CSV file will be delivered to you in this direct message.",
+    "description": "Direct message sent by the system bot confirming a system admin's passkey coverage export has begun. The export lists every user who could add a passkey to log in with, and the CSV file arrives later in the same direct message."
+  },
+  {
     "id": "app.report.start_users_batch_export.job_exists",
     "translation": "Job already exists for this user and date range.",
     "description": "API error shown to an admin who starts a user-data export while an identical export (same user and date range) is already running."
