@@ -508,5 +508,16 @@
   "parent rule": {
     "target": "üst kural",
     "note": "Follows 'üst ilke' for parent policy. Plural 'üst kurallar'; possessive 'üst kuralı'."
+  },
+  "app node": {
+    "target": "uygulama düğümü",
+    "note": "Already settled in the health check strings; 'düğüm' is the catalog's word for a cluster node. Plural 'uygulama düğümleri'."
+  },
+  "Entry Edition": {
+    "target": "Entry Edition"
+  },
+  "message options": {
+    "target": "ileti seçenekleri",
+    "note": "No precedent. Built from 'ileti önceliği' (message priority) and 'biçimlendirme seçenekleri' (formatting options). Not 'İleti işlemleri', which is the Message actions menu on a posted message."
   }
 }
