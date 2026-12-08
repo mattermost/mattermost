@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"syscall"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -36,6 +37,12 @@ func TestProbeKeepsRootAccess(t *testing.T) {
 		require.NoError(t, probeOnLockedThread(child, nobody, nobody))
 		_, err := os.Stat(filepath.Join(parent, "plugins"))
 		require.True(t, os.IsNotExist(err), "root lost access to %s: %v", parent, err)
+
+		created := filepath.Join(parent, "after-probe")
+		require.NoError(t, os.WriteFile(created, nil, 0600))
+		info, err := os.Stat(created)
+		require.NoError(t, err)
+		require.Equal(t, uint32(0), info.Sys().(*syscall.Stat_t).Uid, "the probe left a non-root filesystem uid on the thread")
 	})
 
 	t.Run("repeated probes leave root able to traverse", func(t *testing.T) {

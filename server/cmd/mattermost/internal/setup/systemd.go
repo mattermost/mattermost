@@ -64,10 +64,12 @@ type mmConfigSource struct {
 }
 
 type unitAssign struct {
-	kind  string
-	path  string
-	key   string
-	value string
+	kind     string
+	unit     string
+	path     string
+	optional bool
+	key      string
+	value    string
 }
 
 func (p systemdPaths) mainUnit() string {
@@ -171,7 +173,7 @@ func splitEnvFilePaths(value string) []string {
 		if b.Len() == 0 {
 			return
 		}
-		paths = append(paths, strings.TrimPrefix(b.String(), "-"))
+		paths = append(paths, b.String())
 		b.Reset()
 	}
 	for i := range len(value) {
@@ -269,9 +271,11 @@ func parseUnitAssignments(path string) ([]unitAssign, error) {
 				out = append(out, unitAssign{kind: "reset-file"})
 				continue
 			}
-			for _, envPath := range splitEnvFilePaths(value) {
-				out = append(out, unitAssign{kind: "file", path: envPath})
+			for _, entry := range splitEnvFilePaths(value) {
+				out = append(out, unitAssign{kind: "file", path: strings.TrimPrefix(entry, "-"), optional: strings.HasPrefix(entry, "-")})
 			}
+		case "ExecStart":
+			out = append(out, unitAssign{kind: "exec", value: value})
 		case "Environment":
 			if value == "" {
 				out = append(out, unitAssign{kind: "reset-env"})
@@ -282,74 +286,118 @@ func parseUnitAssignments(path string) ([]unitAssign, error) {
 				if !ok || strings.TrimSpace(envKey) == "" {
 					continue
 				}
-				out = append(out, unitAssign{kind: "env", key: strings.TrimSpace(envKey), value: envValue})
+				out = append(out, unitAssign{kind: "env", unit: path, key: strings.TrimSpace(envKey), value: envValue})
 			}
 		}
 	}
 	return out, nil
 }
 
-func effectiveMMConfig(mainUnit string, dropIns []string) (mmConfigSource, error) {
-	var current mmConfigSource
-	var currentKind string
-	var fromFile mmConfigSource
-	var fromEnv mmConfigSource
+// unitAssignments parses the main unit and then its drop-ins, in the order
+// systemd applies them. A missing file is skipped.
+func unitAssignments(mainUnit string, dropIns []string) ([]unitAssign, error) {
+	var out []unitAssign
 	files := make([]string, 0, 1+len(dropIns))
 	if mainUnit != "" {
 		files = append(files, mainUnit)
 	}
 	files = append(files, dropIns...)
 	for _, path := range files {
-		assigns, err := parseUnitAssignments(path)
+		parsed, err := parseUnitAssignments(path)
 		if err != nil {
 			if os.IsNotExist(err) {
 				continue
 			}
-			return mmConfigSource{}, err
+			return nil, err
 		}
-		for _, assign := range assigns {
-			switch assign.kind {
-			case "reset-file":
-				fromFile = mmConfigSource{}
-				if currentKind == "file" {
-					current = fromEnv
-					currentKind = ""
-					if fromEnv.found {
-						currentKind = "env"
-					}
+		out = append(out, parsed...)
+	}
+	return out, nil
+}
+
+func effectiveMMConfig(mainUnit string, dropIns []string) (mmConfigSource, error) {
+	assigns, err := unitAssignments(mainUnit, dropIns)
+	if err != nil {
+		return mmConfigSource{}, err
+	}
+	var fromFile, fromEnv mmConfigSource
+	for _, assign := range assigns {
+		switch assign.kind {
+		case "reset-file":
+			fromFile = mmConfigSource{}
+		case "reset-env":
+			fromEnv = mmConfigSource{}
+		case "file":
+			data, err := os.ReadFile(assign.path)
+			if err != nil {
+				if os.IsNotExist(err) {
+					continue
 				}
-			case "reset-env":
-				fromEnv = mmConfigSource{}
-				if currentKind == "env" {
-					current = fromFile
-					currentKind = ""
-					if fromFile.found {
-						currentKind = "file"
-					}
-				}
-			case "file":
-				data, err := os.ReadFile(assign.path)
-				if err != nil {
-					if os.IsNotExist(err) {
-						continue
-					}
-					return mmConfigSource{}, err
-				}
-				if value, ok := parseEnvFile(string(data))["MM_CONFIG"]; ok {
-					fromFile = mmConfigSource{value: value, source: assign.path, found: true}
-					current = fromFile
-					currentKind = "file"
-				}
-			default:
-				if assign.key == "MM_CONFIG" {
-					fromEnv = mmConfigSource{value: assign.value, source: path, found: true}
-					current = fromEnv
-					currentKind = "env"
-				}
+				return mmConfigSource{}, err
+			}
+			if value, ok := parseEnvFile(string(data))["MM_CONFIG"]; ok {
+				fromFile = mmConfigSource{value: value, source: assign.path, found: true}
+			}
+		case "env":
+			if assign.key == "MM_CONFIG" {
+				fromEnv = mmConfigSource{value: assign.value, source: assign.unit, found: true}
 			}
 		}
 	}
-	return current, nil
+	// systemd applies EnvironmentFile= over Environment=, whatever their order.
+	if fromFile.found {
+		return fromFile, nil
+	}
+	return fromEnv, nil
+}
+
+// unitStartConflict refuses a unit that would not run with envFile: one that
+// requires an env file setup does not write, or whose ExecStart passes
+// --config, which overrides MM_CONFIG.
+func unitStartConflict(mainUnit string, dropIns []string, envFile string) error {
+	assigns, err := unitAssignments(mainUnit, dropIns)
+	if err != nil {
+		return err
+	}
+	var required []string
+	execStart := ""
+	for _, assign := range assigns {
+		switch assign.kind {
+		case "reset-file":
+			required = nil
+		case "file":
+			if !assign.optional {
+				required = append(required, assign.path)
+			}
+		case "exec":
+			execStart = assign.value
+		}
+	}
+	for _, path := range required {
+		if filepath.Clean(path) == filepath.Clean(envFile) {
+			continue
+		}
+		if _, statErr := os.Stat(path); os.IsNotExist(statErr) {
+			return errors.Errorf("the mattermost unit requires %s, which does not exist. Run setup with --env-file %s, or remove that EnvironmentFile line", path, path)
+		}
+	}
+	if hasConfigFlag(execStart) {
+		return errors.Errorf("the mattermost unit starts %s, and --config overrides MM_CONFIG. Remove --config from ExecStart and run setup again", execStart)
+	}
+	return nil
+}
+
+func hasConfigFlag(execStart string) bool {
+	args := strings.Fields(execStart)
+	if len(args) < 2 {
+		return false
+	}
+	for _, arg := range args[1:] {
+		if arg == "--config" || strings.HasPrefix(arg, "--config=") || (strings.HasPrefix(arg, "-c") && !strings.HasPrefix(arg, "--")) {
+			return true
+		}
+	}
+	return false
 }
 
 func mmConfigConflict(paths systemdPaths, envFile string) error {
@@ -359,6 +407,9 @@ func mmConfigConflict(paths systemdPaths, envFile string) error {
 	}
 	dropIns, err := paths.dropIns()
 	if err != nil {
+		return err
+	}
+	if err = unitStartConflict(main, dropIns, envFile); err != nil {
 		return err
 	}
 	src, err := effectiveMMConfig(main, dropIns)

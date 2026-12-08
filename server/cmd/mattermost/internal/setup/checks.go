@@ -91,7 +91,7 @@ func mmOverrides(environ []string) []string {
 	var keys []string
 	for _, entry := range environ {
 		key, _, ok := strings.Cut(entry, "=")
-		if ok && strings.HasPrefix(key, "MM_") {
+		if ok && strings.HasPrefix(strings.ToUpper(key), "MM_") {
 			keys = append(keys, key)
 		}
 	}
@@ -369,7 +369,7 @@ func untrustedWritablePaths(path string, stat func(string) (pathOwnership, error
 }
 
 func unsafeExecError(binary string, paths []string, svc *serviceAccount) error {
-	return errors.Errorf("setup runs %s as root, but %s can change %s. %s", binary, untrustedWho(svc), strings.Join(paths, ", "), ownershipFix(paths))
+	return errors.Errorf("setup runs %s as root, but %s can change %s. %s", binary, untrustedWho(svc), strings.Join(paths, ", "), ownershipFix(paths, svc))
 }
 
 func untrustedWho(svc *serviceAccount) string {
@@ -379,41 +379,45 @@ func untrustedWho(svc *serviceAccount) string {
 	return "a user other than root or " + mattermostUser
 }
 
-func ownershipFix(paths []string) string {
+func ownershipFix(paths []string, svc *serviceAccount) string {
 	quoted := strings.Join(paths, " ")
-	return fmt.Sprintf("Run `chown root:root %s && chmod go-w %s`, then run setup again", quoted, quoted)
+	if svc == nil {
+		return fmt.Sprintf("Run `chown root:root %s && chmod go-w %s`, then run setup again", quoted, quoted)
+	}
+	return fmt.Sprintf("Run `chmod o-w %s`, make sure each is owned by root or %s, then run setup again", quoted, mattermostUser)
 }
 
 // checkInputFile refuses a file that setup reads as root when a user other than
 // root or svc can change it or a directory above it: that user would choose the
 // database setup connects to, or the configuration it imports. Symlinks are
-// resolved first so the check covers the file that is actually read. The
-// returned warning flags a file other users can read.
-func checkInputFile(flag, path string, stat func(string) (pathOwnership, error), svc *serviceAccount) (string, error) {
+// resolved first, and callers read the returned path, so the check covers the
+// file that is actually read. The returned warning flags a file other users
+// can read.
+func checkInputFile(flag, path string, stat func(string) (pathOwnership, error), svc *serviceAccount) (resolved, warning string, err error) {
 	abs, err := filepath.Abs(path)
 	if err != nil {
-		return "", errors.Wrapf(err, "cannot resolve %s %s", flag, path)
+		return "", "", errors.Wrapf(err, "cannot resolve %s %s", flag, path)
 	}
-	resolved, err := filepath.EvalSymlinks(abs)
+	resolved, err = filepath.EvalSymlinks(abs)
 	if err != nil {
-		return "", errors.Wrapf(err, "cannot read %s %s", flag, path)
+		return "", "", errors.Wrapf(err, "cannot read %s %s", flag, path)
 	}
 	unsafe, err := untrustedWritablePaths(resolved, stat, svc)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if len(unsafe) > 0 {
-		return "", errors.Errorf("setup trusts %s %s as root, but %s can change %s. %s", flag, path, untrustedWho(svc), strings.Join(unsafe, ", "), ownershipFix(unsafe))
+		return "", "", errors.Errorf("setup trusts %s %s as root, but %s can change %s. %s", flag, path, untrustedWho(svc), strings.Join(unsafe, ", "), ownershipFix(unsafe, svc))
 	}
 	owner, err := stat(resolved)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	perm := owner.mode.Perm()
 	if perm&0o004 != 0 || (perm&0o040 != 0 && owner.gid != 0) {
-		return fmt.Sprintf("Users other than root can read %s, which can hold the database password. Run `chmod 600 %s`.", resolved, resolved), nil
+		warning = fmt.Sprintf("Users other than root can read %s, which can hold the database password. Run `chmod 600 %s`.", resolved, resolved)
 	}
-	return "", nil
+	return resolved, warning, nil
 }
 
 func needsPrivilegeProbe(hasMigrations bool) bool {

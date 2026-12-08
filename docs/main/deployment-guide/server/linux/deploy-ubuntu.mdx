@@ -112,7 +112,7 @@ sudo mattermost setup \
   --non-interactive
 ```
 
-The URL file keeps the password out of the shell history and the process list. Remove it after setup. `--database-url -` reads one line from stdin instead.
+The URL file keeps the password out of the process list. The `printf` line stays in your shell history, so create the file with an editor such as `sudoedit` if that matters. Remove the file after setup. `--database-url -` reads one line from stdin instead.
 
 :::note[TLS mode for `DataSource`]
 The `sslmode` value depends on your database environment. The two relevant options are `disable` and `require`. Managed services such as AWS Lightsail require `sslmode=require`. Check your provider's documentation.

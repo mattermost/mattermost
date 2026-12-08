@@ -301,14 +301,18 @@ func replaceFile(path, pattern string, write func(*os.File) error, uid, gid int)
 		_ = tmp.Close()
 		return err
 	}
-	if os.Geteuid() == 0 {
-		if err := tmp.Chown(uid, gid); err != nil {
-			_ = tmp.Close()
-			return err
-		}
-	}
 	if err := tmp.Close(); err != nil {
 		return err
+	}
+	// The config store saves by renaming a new file over tmpName, so the open
+	// handle no longer names the file that is published.
+	if err := os.Chmod(tmpName, 0600); err != nil {
+		return err
+	}
+	if os.Geteuid() == 0 {
+		if err := os.Lchown(tmpName, uid, gid); err != nil {
+			return err
+		}
 	}
 	if err := os.Rename(tmpName, path); err != nil {
 		return err
@@ -326,7 +330,7 @@ func ensureConfigDir(dir string, fileStore bool) error {
 	if shared {
 		mode = 0750
 		if fileStore {
-			mode = 01770
+			mode = os.ModeSticky | 0770
 		}
 	}
 	if err := os.MkdirAll(dir, mode); err != nil {

@@ -106,11 +106,14 @@ The second line of output will have the location of the running `mattermost.serv
       Loaded: loaded (/etc/systemd/system/mattermost.service; enabled; vendor preset: enabled)
 ```
 
-Prefer `sudo systemctl edit mattermost` so a package upgrade does not overwrite the change. Do not edit `/lib/systemd/system/mattermost.service`. If you edit the unit shown above instead, add the below text just above the line that begins with `ExecStart`:
+Prefer `sudo systemctl edit mattermost` so a package upgrade does not overwrite the change. Do not edit `/lib/systemd/system/mattermost.service`. In the editor that opens, add:
 
 ``` text
+[Service]
 EnvironmentFile=/etc/mattermost/mattermost.env
 ```
+
+If you edit the unit shown above instead, add only the `EnvironmentFile` line, just above the line that begins with `ExecStart`.
 
 Here's a complete `mattermost.service` file with the `EnvironmentFile` line added:
 
@@ -170,13 +173,15 @@ The Mattermost server keeps active configuration in memory and writes new ones t
 
 ## Rolling back
 
-Commenting out `MM_CONFIG` does not restore your previous configuration. With `MM_CONFIG` unset, Mattermost reads the `config.json` shipped under the install directory, which points at the public sample database. To leave database configuration, migrate the active configuration to a file and point `MM_CONFIG` at that file:
+Commenting out `MM_CONFIG` does not restore your previous configuration. With `MM_CONFIG` unset, Mattermost reads the `config.json` shipped under the install directory, which points at the public sample database. To leave database configuration, migrate the active configuration to a file and point `MM_CONFIG` at that file. In local mode the server writes the file as the `mattermost` user, so first let that user write to `/etc/mattermost`:
 
 ``` sh
+sudo chown root:mattermost /etc/mattermost
+sudo chmod 1770 /etc/mattermost
 ./bin/mmctl config migrate "postgres://mmuser:<mmuser-password>@localhost:5432/mattermost?sslmode=disable" /etc/mattermost/config.json --local
 ```
 
-Then set `MM_CONFIG=/etc/mattermost/config.json` in `/etc/mattermost/mattermost.env` and restart Mattermost with `systemctl restart mattermost`.
+Then set `MM_CONFIG=/etc/mattermost/config.json` in the environment file the unit loads (`/etc/mattermost/mattermost.env`, or `/opt/mattermost/config/mattermost.environment` on hosts that still load it) and restart Mattermost with `systemctl restart mattermost`.
 
 ## Troubleshooting
 

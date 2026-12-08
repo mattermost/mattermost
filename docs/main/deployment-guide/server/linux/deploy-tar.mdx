@@ -82,10 +82,10 @@ tar -xvzf mattermost*.gz
 sudo mv mattermost /opt
 sudo useradd --system --user-group mattermost
 sudo chown -R mattermost:mattermost /opt/mattermost
-sudo chmod -R g+w /opt/mattermost
+sudo chmod -R g+w,o-w /opt/mattermost
 ```
 
-Setup runs the server binary as root, so it refuses an install that a user other than root or `mattermost` can change.
+The release tarball is world-writable, so `o-w` removes write access for other users. Setup runs the server binary as root and refuses an install that a user other than root or `mattermost` can change.
 
 <Note title="Files, plugins, and the service user">
 
@@ -145,7 +145,7 @@ sudo /opt/mattermost/bin/mattermost setup \
   --non-interactive
 ```
 
-The URL file keeps the password out of the shell history and the process list. Remove it after setup. `--database-url -` reads one line from stdin instead.
+The URL file keeps the password out of the process list. The `printf` line stays in your shell history, so create the file with an editor such as `sudoedit` if that matters. Remove the file after setup. `--database-url -` reads one line from stdin instead.
 
 Pass `--config-store file` to keep configuration in a file. Setup then writes `/etc/mattermost/config.json` and sets `MM_CONFIG` to that path.
 

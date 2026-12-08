@@ -128,6 +128,7 @@ Child Commands
 - [mattermost import](#mattermost-import) - Legacy import command
 - [mattermost jobserver](#mattermost-jobserver) - Start the Mattermost job server
 - [mattermost server](#mattermost-server) - Run the Mattermost server
+- [mattermost setup](#mattermost-setup) - Prepare a Linux host to run Mattermost under systemd
 - [mattermost version](#mattermost-version) - Display version information
 
 ## mattermost db
@@ -388,6 +389,39 @@ Runs the Mattermost server.
 Format  
 ``` sh
 mattermost server
+```
+
+------------------------------------------------------------------------------------------------------------------------
+
+## mattermost setup
+
+Description  
+Prepares a Linux host to run Mattermost under systemd against PostgreSQL. Run it as root. It checks the host and the database before writing anything, writes `/etc/mattermost/mattermost.env` and a systemd drop-in, and creates the `mattermost` user when it is missing. On a new database it also stores the configuration and initializes the schema. It never enables or starts the service. See the [Ubuntu](/deployment-guide/server/linux/deploy-ubuntu), [RHEL](/deployment-guide/server/linux/deploy-rhel) and [tarball](/deployment-guide/server/linux/deploy-tar) deployment guides.
+
+Format  
+``` sh
+mattermost setup
+```
+
+Example  
+``` sh
+sudo mattermost setup --database-url-file /root/mattermost-database.url --site-url https://mattermost.example.com --non-interactive
+```
+
+Options  
+``` text
+--database-url string        PostgreSQL URL. Use - to read one line from stdin. A password given here is visible in the process list.
+--database-url-file string   File containing one PostgreSQL URL. Must be owned by root.
+--config-store string        Where a new installation stores configuration: database or file. (default "database")
+--site-url string            Site URL for a new installation.
+--migrate-from string        Import this configuration file when the database has no active configuration.
+--env-file string            Absolute path of the systemd environment file to write. (default "/etc/mattermost/mattermost.env")
+--non-interactive            Fail instead of prompting. Creates the mattermost user when it is missing.
+--no-create-user             Stop when the mattermost user does not exist.
+--uid int                    User ID for the mattermost user when setup creates it.
+--force                      Replace an env file that points at a different database URL, or an existing /etc/mattermost/config.json.
+--dry-run                    Run the checks, then stop before writing.
+--verbose                    Show server and migration logs.
 ```
 
 ------------------------------------------------------------------------------------------------------------------------

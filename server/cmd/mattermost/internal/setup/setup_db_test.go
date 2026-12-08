@@ -32,9 +32,6 @@ func withDatabase(env *setupEnv, dsn string) {
 }
 
 func TestSetupWithDatabase(t *testing.T) {
-	if os.Getenv("TEST_DATABASE_POSTGRESQL_DSN") == "" {
-		t.Skip("set TEST_DATABASE_POSTGRESQL_DSN to run setup against PostgreSQL")
-	}
 	settings := storetest.MakeSqlSettings(model.DatabaseDriverPostgres)
 	t.Cleanup(func() { storetest.CleanupSqlSettings(settings) })
 	dsn := *settings.DataSource

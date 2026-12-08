@@ -107,40 +107,41 @@ func TestCheckInputFile(t *testing.T) {
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
 
-	warning, err := checkInputFile("--database-url-file", file, stat, nil)
+	checked, warning, err := checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Empty(t, warning)
+	require.Equal(t, resolved, checked)
 
 	owners[resolved] = pathOwnership{mode: 0o644}
-	warning, err = checkInputFile("--database-url-file", file, stat, nil)
+	_, warning, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Contains(t, warning, "chmod 600 "+resolved)
 
 	owners[resolved] = pathOwnership{gid: 0, mode: 0o640}
-	warning, err = checkInputFile("--database-url-file", file, stat, nil)
+	_, warning, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.NoError(t, err)
 	require.Empty(t, warning, "readable only by root's group")
 
 	owners[resolved] = pathOwnership{uid: 1000, gid: 1000, mode: 0o600}
-	_, err = checkInputFile("--database-url-file", file, stat, nil)
+	_, _, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "chown root:root "+resolved)
 
 	svc := &serviceAccount{uid: 999, gid: 999}
 	owners[resolved] = pathOwnership{uid: 999, gid: 999, mode: 0o600}
-	_, err = checkInputFile("--migrate-from", file, stat, svc)
+	_, _, err = checkInputFile("--migrate-from", file, stat, svc)
 	require.NoError(t, err, "the service's own config.json")
-	_, err = checkInputFile("--database-url-file", file, stat, nil)
+	_, _, err = checkInputFile("--database-url-file", file, stat, nil)
 	require.Error(t, err, "the URL file trusts root only")
 
 	owners[resolved] = pathOwnership{mode: 0o600}
 	owners[filepath.Dir(resolved)] = pathOwnership{mode: os.ModeDir | 0o777}
-	_, err = checkInputFile("--migrate-from", file, stat, svc)
+	_, _, err = checkInputFile("--migrate-from", file, stat, svc)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), "--migrate-from")
 	require.Contains(t, err.Error(), filepath.Dir(resolved))
 
-	_, err = checkInputFile("--database-url-file", filepath.Join(dir, "missing"), stat, nil)
+	_, _, err = checkInputFile("--database-url-file", filepath.Join(dir, "missing"), stat, nil)
 	require.Error(t, err)
 }
 
@@ -163,7 +164,7 @@ func TestCheckInputFileFollowsSymlinks(t *testing.T) {
 		return pathOwnership{mode: os.ModeDir | 0o755}, nil
 	}
 
-	_, err = checkInputFile("--database-url-file", link, stat, nil)
+	_, _, err = checkInputFile("--database-url-file", link, stat, nil)
 	require.Error(t, err)
 	require.Contains(t, err.Error(), resolvedDir)
 }
@@ -259,7 +260,7 @@ func TestSetupRefusesBinaryWritableByNonRoot(t *testing.T) {
 
 	err := runSetup(opts, env)
 	require.Error(t, err)
-	require.Contains(t, err.Error(), "chown root:root /opt/mattermost/bin/mattermost && chmod go-w /opt/mattermost/bin/mattermost")
+	require.Contains(t, err.Error(), "chmod o-w /opt/mattermost/bin/mattermost")
 	require.Empty(t, calls.order)
 	_, statErr := os.Stat(opts.EnvFile)
 	require.True(t, os.IsNotExist(statErr))
@@ -400,6 +401,7 @@ func TestMMOverrides(t *testing.T) {
 		"MM_CONFIG=postgres://db",
 		"MM_CONFIG=postgres://db",
 	}))
+	require.Equal(t, []string{"mm_servicesettings_siteurl"}, mmOverrides([]string{"mm_servicesettings_siteurl=http://x"}))
 }
 
 func TestActiveConfigQueryIsReadOnly(t *testing.T) {
@@ -536,8 +538,10 @@ func TestSetupBanner(t *testing.T) {
 	require.Contains(t, text, setupBanner)
 	require.Contains(t, text, "System information")
 	require.Contains(t, text, model.CurrentVersion)
-	require.Contains(t, text, "AppArmor")
-	require.Contains(t, text, "SELinux")
+	if runtime.GOOS == "linux" {
+		require.Contains(t, text, "AppArmor")
+		require.Contains(t, text, "SELinux")
+	}
 
 	buf.Reset()
 	(setupEnv{out: &buf, errOut: &buf}).printBanner()
@@ -623,6 +627,22 @@ func TestReplaceFileRefusesSymlink(t *testing.T) {
 	require.True(t, os.IsNotExist(err))
 }
 
+func TestReplaceFileAppliesModeAfterWriterReplacesTemp(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "config.json")
+	err := replaceFile(path, ".config.json.*", func(tmp *os.File) error {
+		replacement := tmp.Name() + ".new"
+		if writeErr := os.WriteFile(replacement, []byte("{}"), 0644); writeErr != nil {
+			return writeErr
+		}
+		return os.Rename(replacement, tmp.Name())
+	}, os.Getuid(), os.Getgid())
+	require.NoError(t, err)
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	require.Equal(t, os.FileMode(0600), info.Mode().Perm())
+}
+
 func TestEnsureRuntimeDirsRejectsUnwritable(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root can write a directory mode 0555")
@@ -703,11 +723,52 @@ func TestEffectiveMMConfig(t *testing.T) {
 	src, err = effectiveMMConfig(quoted, []string{reset})
 	require.NoError(t, err)
 	require.False(t, src.found)
+
+	inline := filepath.Join(root, "20-inline.conf")
+	require.NoError(t, os.WriteFile(inline, []byte("[Service]\nEnvironment=MM_CONFIG=postgres://inline\n"), 0644))
+	src, err = effectiveMMConfig(unit, []string{dropIn, inline})
+	require.NoError(t, err)
+	require.Equal(t, setupFile, src.source, "an env file wins over a later Environment= line")
+}
+
+func TestUnitStartConflict(t *testing.T) {
+	root := t.TempDir()
+	envFile := filepath.Join(root, "custom.env")
+	missing := filepath.Join(root, "mattermost.env")
+	writeUnit := func(service string) string {
+		unit := filepath.Join(t.TempDir(), "mattermost.service")
+		require.NoError(t, os.WriteFile(unit, []byte("[Service]\n"+service), 0644))
+		return unit
+	}
+
+	unit := writeUnit("EnvironmentFile=" + missing + "\nExecStart=/opt/mattermost/bin/mattermost\n")
+	err := unitStartConflict(unit, nil, envFile)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "--env-file "+missing)
+	require.NoError(t, unitStartConflict(unit, nil, missing))
+
+	optional := writeUnit("EnvironmentFile=-" + missing + "\n")
+	require.NoError(t, unitStartConflict(optional, nil, envFile))
+
+	for _, execStart := range []string{"/opt/mattermost/bin/mattermost -c /etc/config.json", "/opt/mattermost/bin/mattermost --config=postgres://db"} {
+		err = unitStartConflict(writeUnit("ExecStart="+execStart+"\n"), nil, envFile)
+		require.Error(t, err, execStart)
+		require.Contains(t, err.Error(), "--config overrides MM_CONFIG")
+	}
+}
+
+func TestPreflightRefusesRelativeEnvFile(t *testing.T) {
+	env, opts, _, _ := newTestSetup(t)
+	opts.EnvFile = "mattermost.env"
+	err := env.preflight(&opts)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "absolute path")
 }
 
 type setupCalls struct {
 	order   []string
 	migrate string
+	probe   bool
 	file    bool
 	binds   []string
 	peers   int
@@ -760,8 +821,9 @@ func newTestSetup(t *testing.T) (setupEnv, Options, *bytes.Buffer, *setupCalls) 
 			return errors.New("createUser should not be called")
 		},
 		dial: func(string) error { return nil },
-		inspect: func(string, bool) (dbInspection, error) {
+		inspect: func(_ string, probe bool) (dbInspection, error) {
 			calls.order = append(calls.order, "inspect")
+			calls.probe = probe
 			return dbInspection{version: 160000, encoding: "UTF8", hasMigrations: false, probedCreate: true}, nil
 		},
 		readActiveConfig: func(string) (*model.Config, bool, error) {
@@ -984,6 +1046,7 @@ func TestSetupNewInstallDoesNotImportShippedConfig(t *testing.T) {
 
 	require.NoError(t, runSetup(opts, env))
 	require.Equal(t, []string{"inspect", "read", "seed", "schema"}, calls.order)
+	require.True(t, calls.probe)
 	require.Empty(t, calls.migrate)
 	require.False(t, calls.file)
 
@@ -1211,6 +1274,7 @@ func TestSetupDryRunWritesNothing(t *testing.T) {
 	opts.DryRun = true
 	require.NoError(t, runSetup(opts, env))
 	require.Equal(t, []string{"inspect", "read"}, calls.order)
+	require.False(t, calls.probe, "a dry run must not create the probe table")
 	_, err := os.Stat(opts.EnvFile)
 	require.True(t, os.IsNotExist(err))
 	require.Contains(t, out.String(), newInstallationLine)

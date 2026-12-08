@@ -197,7 +197,7 @@ func runSetup(opts Options, env setupEnv) error {
 	env.printBanner()
 
 	env.section("Database")
-	plan, unlock, err := env.checkDatabase(opts)
+	plan, unlock, err := env.checkDatabase(&opts)
 	if err != nil {
 		return err
 	}
@@ -273,6 +273,9 @@ func (e setupEnv) preflight(opts *Options) error {
 	if opts.EnvFile == "" {
 		opts.EnvFile = DefaultEnvFile
 	}
+	if !filepath.IsAbs(opts.EnvFile) {
+		return errors.Errorf("--env-file must be an absolute path; systemd ignores %s", opts.EnvFile)
+	}
 	if opts.UIDSet && opts.UID <= 0 {
 		return errors.New("--uid must be a positive user id")
 	}
@@ -281,32 +284,34 @@ func (e setupEnv) preflight(opts *Options) error {
 
 // checkDatabase connects, takes the setup lock and inspects the database. The
 // caller holds the lock until setup ends by calling the returned unlock.
-func (e setupEnv) checkDatabase(opts Options) (*setupPlan, func(), error) {
+func (e setupEnv) checkDatabase(opts *Options) (*setupPlan, func(), error) {
 	noop := func() {}
 	if e.statOwnership != nil {
 		// The URL file is written for setup alone, so only root may own it. The
 		// imported configuration is often the service's own config.json.
 		for _, input := range []struct {
-			flag, path string
-			svc        *serviceAccount
+			flag string
+			path *string
+			svc  *serviceAccount
 		}{
-			{"--database-url-file", opts.DatabaseURLFile, nil},
-			{"--migrate-from", opts.MigrateFrom, e.serviceAccount()},
+			{"--database-url-file", &opts.DatabaseURLFile, nil},
+			{"--migrate-from", &opts.MigrateFrom, e.serviceAccount()},
 		} {
-			if input.path == "" {
+			if *input.path == "" {
 				continue
 			}
-			warning, err := checkInputFile(input.flag, input.path, e.statOwnership, input.svc)
+			resolved, warning, err := checkInputFile(input.flag, *input.path, e.statOwnership, input.svc)
 			if err != nil {
 				return nil, noop, err
 			}
+			*input.path = resolved
 			if warning != "" {
 				e.warnf("%s", warning)
 			}
 		}
 	}
 
-	dsn, err := e.obtainValidDatabaseURL(opts)
+	dsn, err := e.obtainValidDatabaseURL(*opts)
 	if err != nil {
 		return nil, noop, err
 	}
@@ -323,7 +328,7 @@ func (e setupEnv) checkDatabase(opts Options) (*setupPlan, func(), error) {
 			return nil, noop, err
 		}
 	}
-	plan, err := e.readDatabaseState(opts, dsn)
+	plan, err := e.readDatabaseState(*opts, dsn)
 	if err != nil {
 		unlock()
 		return nil, noop, err
@@ -422,6 +427,11 @@ func (e setupEnv) chooseConfiguration(opts Options, plan *setupPlan) error {
 	}
 	if err = rejectDifferentEnvURL(previous, mmConfig, opts.Force); err != nil {
 		return err
+	}
+	if !useDatabase && !info.hasMigrations && !opts.Force {
+		if _, statErr := os.Stat(defaultFileConfig); statErr == nil {
+			return errors.Errorf("%s already exists and this database is empty. Pass --force to replace it with a new configuration", defaultFileConfig)
+		}
 	}
 	if useDatabase && plan.hasActive && storedDataSource(plan.active) != "" && storedDataSource(plan.active) != plan.dsn {
 		e.warnf("Stored DataSource was left unchanged. This host uses MM_SQLSETTINGS_DATASOURCE from %s.", opts.EnvFile)
