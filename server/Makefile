@@ -354,16 +354,26 @@ i18n-extract: ## Extract strings for translation from the source code
 	cd ../tools/mmgotool && $(GO) install .
 	$(GOBIN)/mmgotool i18n extract --portal-dir=""
 
+# Only a translation run changes the non-English catalogs, so only a run is held
+# to them: anywhere else, a change to en.json may leave them behind for the next
+# run, and only en.json is checked. I18N_TRANSLATION_RUN=true or false says which,
+# as CI does; unset, a translations/* branch is a run, as in
+# i18n/scripts/lib/translation_run.mjs.
+ifeq ($(I18N_TRANSLATION_RUN),)
+I18N_TRANSLATION_RUN = $(if $(filter translations/%,$(shell git symbolic-ref --short -q HEAD 2>/dev/null)),true,false)
+endif
+I18N_SOURCE_ONLY = $(if $(filter-out true false,$(I18N_TRANSLATION_RUN)),$(error I18N_TRANSLATION_RUN is "$(I18N_TRANSLATION_RUN)"; set it to true or false, or leave it unset to go by the branch name))$(if $(filter true,$(I18N_TRANSLATION_RUN)),,--source-only)
+
 .PHONY: i18n-verify
-i18n-verify: ## Verify the non-English translation files against en.json
+i18n-verify: ## Verify the server's en.json, and in a translation run the non-English translation files against it
 	cd ../tools/mmgotool && $(GO) install .
-	$(GOBIN)/mmgotool i18n verify --warn-missing-ids
+	$(GOBIN)/mmgotool i18n verify --warn-missing-ids $(I18N_SOURCE_ONLY)
 
 .PHONY: i18n-verify-all
-i18n-verify-all: i18n-verify ## Run every translation check: both surfaces' catalogs, the glossary, and the translation pipeline's tests and lint
+i18n-verify-all: i18n-verify ## Run every translation check: both surfaces' catalogs (only en.json outside a translation run), the glossary, and the translation pipeline's tests and lint
 	cd ../tools/mmgotool && $(GO) test ./commands/ -run TestServerPluralTableMatchesGoI18n
 	@test -d $(BUILD_WEBAPP_DIR)/node_modules || { echo "$(BUILD_WEBAPP_DIR)/node_modules is missing; run make -C $(BUILD_WEBAPP_DIR) node_modules"; exit 1; }
-	cd $(BUILD_WEBAPP_DIR)/channels && npm run i18n-verify-translations -- --warn-missing-keys
+	cd $(BUILD_WEBAPP_DIR)/channels && npm run i18n-verify-translations -- --warn-missing-keys $(I18N_SOURCE_ONLY)
 	cd .. && node --test 'i18n/scripts/**/*.test.mjs'
 	cd .. && node i18n/scripts/check_glossary.mjs
 	cd ../i18n && $(abspath $(BUILD_WEBAPP_DIR))/node_modules/.bin/eslint .
