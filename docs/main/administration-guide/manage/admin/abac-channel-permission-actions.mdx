@@ -4,7 +4,7 @@ sidebar_label: "Channel permission actions"
 ---
 <PlanAvailability slug="entry-adv" />
 
-From Mattermost v12.2, attribute-based [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) can control three channel actions: **Channel Read Access**, **Channel Write Access**, and **Manage Channel**. A membership policy decides who belongs to a channel; these actions decide what a user can do in a channel, and they're evaluated on every request rather than once per synchronization.
+From Mattermost v12.3, attribute-based [permission policies](/administration-guide/manage/admin/abac-system-wide-policies#permission-policies) can control three channel actions: **Channel Read Access**, **Channel Write Access**, and **Manage Channel**. A membership policy decides who belongs to a channel; these actions decide what a user can do in a channel, and they're evaluated on every request rather than once per synchronization.
 
 Like any permission policy, rules for these actions can reference custom profile attributes (`user.attributes.<name>`), native user fields such as `user.isbot`, or [session attributes](/administration-guide/manage/admin/session-attributes) such as IP address and user agent (`user.session.<name>`). Because a rule can reference session attributes, access can change from one session to the next without any change to the user's profile or channel membership. For example, a channel can be readable only from a managed device on the corporate network, or readable but not writable for users holding a particular clearance attribute.
 
@@ -99,9 +99,12 @@ For every request that touches a channel:
 
 ### Rules for different roles
 
-In the System Console, a policy that uses these actions applies to exactly one system role: **Guest users**, **Members**, or **System administrators**. It can't target **Bot accounts** or a custom role. Bots are evaluated against the **Members** policy, and System administrators fall back to the **Members** policy when there's no System administrators policy for the same action.
+In the System Console, a policy that uses these actions applies to exactly one role: **Guest users**, **Members**, **System administrators**, or **Bot accounts**. It can't target a custom role. Roles fall back for each action on its own:
 
-Once any System Console policy uses an action, that action is governed for every system role. A user whose role has no policy for it, after the fallback above, is denied it in every channel except direct and group messages. For example, a **Channel Read Access** policy for **Guest users** only also denies read access to Members and System administrators everywhere, so add a policy for every role that should keep access.
+- **Bot accounts** policies apply only to bots. A bot is evaluated against the **Bot accounts** policies that cover the action, and falls back to the policies for its system role, normally **Members**, when no **Bot accounts** policy covers it.
+- **System administrators** fall back to the **Members** policy when there's no System administrators policy for the same action.
+
+Once any System Console policy uses an action, that action is governed for every role. A user whose role has no policy for it, after the fallback above, is denied it in every channel except direct and group messages. For example, a **Channel Read Access** policy for **Guest users** or **Bot accounts** only also denies read access to Members and System administrators everywhere, so add a policy for every role that should keep access.
 
 In Channel Settings, rules apply to a channel role: **Channel guest**, **Channel member**, or **Channel admin**. Once a channel has a rule for an action, that action is governed for the whole channel:
 
@@ -110,7 +113,7 @@ In Channel Settings, rules apply to a channel role: **Channel guest**, **Channel
 
 ## Bots and integrations
 
-- **Bots are evaluated like any user** for all three actions. Bots authenticate with access tokens, which [don't report session attributes](/administration-guide/manage/admin/session-attributes#are-session-attributes-collected-for-bots-personal-access-tokens-or-integrations), so a rule that requires a session attribute denies every bot. A bot is also denied when it's missing a user attribute the rule checks. To let bots through a rule built on session attributes, say so in the rule, for example by allowing `user.isbot` as an alternative to the session condition.
+- **Bots are evaluated for all three actions.** In the System Console, a **Bot accounts** policy for an action applies to bots in place of the **Members** policy; without one, bots are evaluated against the **Members** policy like any member. See [Rules for different roles](#rules-for-different-roles). Bots authenticate with access tokens, which [don't report session attributes](/administration-guide/manage/admin/session-attributes#are-session-attributes-collected-for-bots-personal-access-tokens-or-integrations), so a rule that requires a session attribute denies every bot it applies to. A bot is also denied when it's missing a user attribute the rule checks. So that a System Console rule built on session attributes doesn't deny bots, give them a **Bot accounts** policy with conditions that don't use session attributes. In Channel Settings, where rules apply to channel roles, allow bots in the rule itself, for example by allowing `user.isbot` as an alternative to the session condition.
 - **Plugins and incoming and outgoing webhooks** aren't governed by these actions. Creating and managing webhooks needs only the usual role-based permissions.
 - **Direct messages and group messages** are out of scope. These actions never apply to DM or GM channels, regardless of policy.
 
@@ -131,7 +134,7 @@ Use permission policies for rules that should apply across every channel in the 
 
 1.  Go to **System Console \> System Attributes \> Permission Policies** and select **Add policy**.
 2.  Enter a unique policy name.
-3.  Under **Who this policy applies to**, select **Guest users**, **Members**, or **System administrators**. See [Rules for different roles](#rules-for-different-roles) before creating a policy for only some roles.
+3.  Under **Who this policy applies to**, select **Guest users**, **Members**, **System administrators**, or **Bot accounts**. See [Rules for different roles](#rules-for-different-roles) before creating a policy for only some roles.
 4.  Under **User attribute requirements**, define the conditions users must satisfy in Simple Mode or Advanced Mode (CEL), as described in [Define access control policies](/administration-guide/manage/admin/abac-system-wide-policies#define-access-control-policies).
 5.  Under **What permissions are modified**, select **Add permission**, then select **Channel Read Access**, **Channel Write Access**, or **Manage Channel**.
 6.  Select **Save**. Policies that include **Channel Read Access** or **Manage Channel** show a **Save this policy?** confirmation that states the scope and effect of the change and recommends running **Simulate rules** first.
@@ -213,7 +216,7 @@ The channel has its own **Channel read access** rules in its **Permissions Polic
 
 ### Why can't a bot see or post in a channel?
 
-Bots are evaluated for all three actions, and they don't report session attributes. A rule that requires a session attribute therefore denies every bot. Allow bots explicitly in the rule, for example with `user.isbot`, if they should keep access.
+Bots are evaluated for all three actions, and they don't report session attributes. A rule that requires a session attribute therefore denies every bot it applies to. If bots should keep access, define a **Bot accounts** policy in the System Console with conditions that don't require session attributes. Bots then use it instead of the **Members** policy for that action. For a channel's own rules in Channel Settings, allow bots explicitly in the rule, for example with `user.isbot`.
 
 ### Does losing read access remove the user from the channel?
 
