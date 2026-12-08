@@ -97,6 +97,7 @@ test('MM-T4873_2 Unread with bottom start toast jumps to the new messages indica
     // * Verify the toast closes on the new-messages line
     await channelsPage.centerView.toast.notToBeVisible();
     await channelsPage.centerView.toHaveNewMessagesSeparator();
+    await expect(channelsPage.centerView.notificationSeparator).toBeInViewport();
 });
 
 /**
@@ -144,5 +145,6 @@ test(
         // * Verify the marked post and the new-messages line are on screen
         await expect(channelsPage.centerView.postViews.getByText(`${token}-00`)).toBeVisible();
         await channelsPage.centerView.toHaveNewMessagesSeparator();
+        await expect(channelsPage.centerView.notificationSeparator).toBeInViewport();
     },
 );

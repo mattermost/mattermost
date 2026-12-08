@@ -168,3 +168,21 @@ export async function expectSeparatorAbove(page: Page, message: string) {
     }
     expect(separatorBox.y).toBeLessThan(postBox.y);
 }
+
+export async function expectSeparatorBetween(page: Page, earlier: string, later: string) {
+    const separator = page.locator('.NotificationSeparator');
+    const earlierPost = page.getByTestId('postView').filter({hasText: earlier}).last();
+    const laterPost = page.getByTestId('postView').filter({hasText: later}).last();
+    await separator.scrollIntoViewIfNeeded();
+    await expect(separator).toBeVisible();
+    await expect(earlierPost).toBeVisible();
+    await expect(laterPost).toBeVisible();
+    const separatorBox = await separator.boundingBox();
+    const earlierBox = await earlierPost.boundingBox();
+    const laterBox = await laterPost.boundingBox();
+    if (!separatorBox || !earlierBox || !laterBox) {
+        throw new Error('Missing bounds for the new-messages line');
+    }
+    expect(earlierBox.y).toBeLessThan(separatorBox.y);
+    expect(separatorBox.y).toBeLessThan(laterBox.y);
+}

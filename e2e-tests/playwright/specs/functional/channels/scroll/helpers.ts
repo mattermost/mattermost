@@ -82,7 +82,8 @@ export async function scrollUntilTextOffscreen(
                     return false;
                 }
                 const bounds = scroller.getBoundingClientRect();
-                const rect = element.getBoundingClientRect();
+                const post = element.closest('[data-testid="postView"]') ?? element;
+                const rect = post.getBoundingClientRect();
                 return rect.bottom > bounds.top + 2 && rect.top < bounds.bottom - 2;
             });
         });
@@ -108,22 +109,40 @@ export async function visibleMessageEnds(page: Page, channelId: string) {
                 const rect = element.getBoundingClientRect();
                 return rect.height > 0 && rect.bottom > bounds.top + 1 && rect.top < bounds.bottom - 1;
             })
-            .map((element) => (element.textContent || '').replace(/\s+/g, ' ').trim())
-            .filter((text) => text.length > 0);
+            .map((element) => ({
+                text: (element.textContent || '').replace(/\s+/g, ' ').trim(),
+                top: element.getBoundingClientRect().top - bounds.top,
+            }))
+            .filter((item) => item.text.length > 0);
     });
 
-    return {first: texts[0] ?? '', last: texts[texts.length - 1] ?? ''};
+    return {
+        first: texts[0]?.text ?? '',
+        last: texts[texts.length - 1]?.text ?? '',
+        firstTop: texts[0]?.top ?? 0,
+        lastTop: texts[texts.length - 1]?.top ?? 0,
+    };
 }
 
 /** Visible posts should stay put after an off-screen post changes, including once the websocket lands. */
-export async function expectVisibleEndsStay(page: Page, channelId: string, before: {first: string; last: string}) {
+export async function expectVisibleEndsStay(
+    page: Page,
+    channelId: string,
+    before: {first: string; last: string; firstTop?: number; lastTop?: number},
+) {
     const started = Date.now();
     await expect
         .poll(
             async () => {
                 const ends = await visibleMessageEnds(page, channelId);
-                const same = ends.first === before.first && ends.last === before.last;
-                return same && Date.now() - started >= 1000;
+                const sameText = ends.first === before.first && ends.last === before.last;
+                const firstTop = before.firstTop;
+                const lastTop = before.lastTop;
+                const samePlace =
+                    firstTop === undefined ||
+                    lastTop === undefined ||
+                    (Math.abs(ends.firstTop - firstTop) <= 2 && Math.abs(ends.lastTop - lastTop) <= 2);
+                return sameText && samePlace && Date.now() - started >= 1000;
             },
             {timeout: 5000},
         )

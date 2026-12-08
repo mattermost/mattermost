@@ -68,6 +68,9 @@ async function expectAspectRatio(scope: Locator, expectedRatio: number) {
         .poll(async () => image.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0))
         .toBe(true);
 
-    const ratio = await image.evaluate((img: HTMLImageElement) => img.naturalWidth / img.naturalHeight);
+    const ratio = await image.evaluate((img: HTMLImageElement) => {
+        const box = img.getBoundingClientRect();
+        return box.width / box.height;
+    });
     expect(Math.abs(ratio - expectedRatio)).toBeLessThan(0.02);
 }

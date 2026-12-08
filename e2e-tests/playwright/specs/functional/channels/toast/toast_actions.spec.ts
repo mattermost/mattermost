@@ -5,6 +5,7 @@ import {expect, test} from '@mattermost/playwright-lib';
 
 import {
     expectSeparatorAbove,
+    expectSeparatorBetween,
     markPostUnread,
     scrollPostListAwayFromBottom,
     scrollPostListSlightlyUp,
@@ -68,8 +69,9 @@ test('New message toast jumps to the new messages line', {tag: '@toast'}, async 
     // # Jump from the toast
     await channelsPage.centerView.toast.clickJump();
 
-    // * Verify the new-messages line is on screen
+    // * Verify the new-messages line is in the viewport
     await channelsPage.centerView.toHaveNewMessagesSeparator();
+    await expect(channelsPage.centerView.notificationSeparator).toBeInViewport();
 });
 
 /**
@@ -181,8 +183,8 @@ test('New message line moves down when newer messages arrive while scrolled up',
     await scrollPostListSlightlyUp(page);
     await otherClient.createPost({channel_id: channel.id, message: second});
 
-    // * Verify the line moved to the newer post
-    await expectSeparatorAbove(page, second);
+    // * Verify the line moved below the first post and above the newer one
+    await expectSeparatorBetween(page, first, second);
 });
 
 /**

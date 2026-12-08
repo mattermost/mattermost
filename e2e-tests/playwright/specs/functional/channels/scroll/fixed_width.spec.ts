@@ -22,19 +22,19 @@ test('MM-T2368 Fixed width', {tag: '@scroll'}, async ({pw}) => {
     const previous = await adminClient.getConfig();
     const previewHost = new URL(fileServerUrl).hostname;
 
-    // # Allow link previews of the local OpenGraph fixture
-    await adminClient.patchConfig({
-        ServiceSettings: {
-            EnableLinkPreviews: true,
-            AllowedUntrustedInternalConnections: previewHost,
-        },
-    });
-    await userClient.savePreferences(user.id, [
-        {user_id: user.id, category: 'display_settings', name: 'link_previews', value: 'true'},
-        {user_id: user.id, category: 'display_settings', name: 'collapse_previews', value: 'false'},
-    ]);
-
     try {
+        // # Allow link previews of the local OpenGraph fixture
+        await adminClient.patchConfig({
+            ServiceSettings: {
+                EnableLinkPreviews: true,
+                AllowedUntrustedInternalConnections: previewHost,
+            },
+        });
+        await userClient.savePreferences(user.id, [
+            {user_id: user.id, category: 'display_settings', name: 'link_previews', value: 'true'},
+            {user_id: user.id, category: 'display_settings', name: 'collapse_previews', value: 'false'},
+        ]);
+
         const channel = await userClient.createChannel(
             pw.random.channel({
                 teamId: team.id,

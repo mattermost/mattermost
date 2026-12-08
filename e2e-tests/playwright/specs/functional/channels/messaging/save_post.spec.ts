@@ -93,7 +93,11 @@ async function expectUnsaved(channelsPage: ChannelsPage, post: ChannelsPost, mes
     await channelsPage.page.keyboard.press('Escape');
     await expect(post.container).not.toHaveClass(/post--pinned-or-flagged/);
     await expect(post.container.locator('.post-pre-header')).toHaveCount(0);
+    const searched = channelsPage.page.waitForResponse(
+        (response) => response.url().includes('/posts/flagged') && response.ok(),
+    );
     await channelsPage.globalHeader.openSavedMessages();
+    await searched;
     await channelsPage.searchResultsPanel.toBeVisible();
     await expect(channelsPage.searchResultsPanel.container).toContainText('Saved messages');
     await expect(channelsPage.searchResultsPanel.getResultByText(message)).toHaveCount(0);

@@ -15,11 +15,14 @@ test(
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
 
-        // # Post a message and press the up arrow in the empty composer
+        // # Post a message, wait until it has a server id, then press the up arrow
         await channelsPage.postMessage('test post 1');
+        const posted = await channelsPage.centerView.getPostByText('test post 1');
+        await posted.getId();
         await channelsPage.centerView.postCreate.input.press('ArrowUp');
         const edit = channelsPage.centerView.postEdit;
         await edit.toBeVisible();
+        await expect(edit.input).toBeFocused();
 
         // # Type more text as soon as the editor opens
         await edit.input.pressSequentially(' and test post 2');
