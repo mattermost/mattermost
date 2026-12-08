@@ -12,6 +12,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/mattermost/mattermost/server/public/shared/request"
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
@@ -882,7 +883,7 @@ func (s *SqlGroupStore) GetAllGroupSyncablesByGroupId(groupID string, syncableTy
 				ChannelType:        result.ChannelType,
 				TeamDisplayName:    result.TeamDisplayName,
 				TeamType:           result.TeamType,
-				TeamID:             result.TeamID,
+				TeamID:             result.TeamId,
 				SchemeAdmin:        result.SchemeAdmin,
 			}
 			groupSyncables = append(groupSyncables, groupSyncable)
@@ -1124,11 +1125,11 @@ func (s *SqlGroupStore) TeamMembersToRemove(teamID *string) ([]*model.TeamMember
 	return teamMembers, nil
 }
 
-func (s *SqlGroupStore) CountGroupsByChannel(channelId string, opts model.GroupSearchOpts) (int64, error) {
+func (s *SqlGroupStore) CountGroupsByChannel(rctx request.CTX, channelId string, opts model.GroupSearchOpts) (int64, error) {
 	builder := s.groupsBySyncableBaseQuery(model.GroupSyncableTypeChannel, selectCountGroups, channelId, opts)
 
 	var count int64
-	if err := s.GetReplica().GetBuilder(&count, builder); err != nil {
+	if err := s.DBXFromContext(rctx.Context()).GetBuilder(&count, builder); err != nil {
 		return int64(0), errors.Wrapf(err, "failed to count Groups by channel with channelId=%s", channelId)
 	}
 

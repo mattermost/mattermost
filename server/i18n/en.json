@@ -484,6 +484,10 @@
     "translation": "Failed to update the channel."
   },
   {
+    "id": "api.channel.patch_update_channel.group_constrained_no_groups.app_error",
+    "translation": "Link at least one group to the channel before enabling group_constrained."
+  },
+  {
     "id": "api.channel.patch_update_channel.group_constrained_not_allowed.app_error",
     "translation": "You are not allowed to set group_constrained on this channel type."
   },
@@ -12399,6 +12403,10 @@
   {
     "id": "plugin.api.get_users_in_channel",
     "translation": "Unable to get the users, invalid sorting criteria."
+  },
+  {
+    "id": "plugin.api.update_post.nil_post.app_error",
+    "translation": "Unable to update the post because no post was provided."
   },
   {
     "id": "plugin.api.update_user_status.bad_status",

@@ -104,4 +104,48 @@ describe('components/post_view/AddMembersButton', () => {
 
         expect(screen.queryByText(PLUGIN_TEXT)).toBeInTheDocument();
     });
+
+    describe('group constrained channel', () => {
+        const groupConstrainedChannel = {...channel, group_constrained: true} as Channel;
+        const props = {
+            totalUsers: 100,
+            usersLimit: 10,
+            channel: groupConstrainedChannel,
+        };
+
+        test('should render add groups with manage channel roles permission', () => {
+            const channelAdminState = {
+                ...initialState,
+                entities: {
+                    ...initialState.entities,
+                    roles: {
+                        roles: {
+                            system_role: {permissions: [
+                                Permissions.ADD_USER_TO_TEAM,
+                                Permissions.MANAGE_CHANNEL_ROLES,
+                            ]},
+                        },
+                    },
+                },
+            };
+
+            renderWithContext(
+                <AddMembersButton {...props}/>,
+                channelAdminState,
+            );
+
+            expect(screen.queryByText('Add groups')).toBeInTheDocument();
+            expect(screen.queryByText('Add people')).not.toBeInTheDocument();
+        });
+
+        test('should not render add groups without manage channel roles permission', () => {
+            renderWithContext(
+                <AddMembersButton {...props}/>,
+                initialState,
+            );
+
+            expect(screen.queryByText('Add groups')).not.toBeInTheDocument();
+            expect(screen.queryByText('Add people')).not.toBeInTheDocument();
+        });
+    });
 });
