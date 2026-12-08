@@ -4450,7 +4450,7 @@ func TestAccessEvaluation(t *testing.T) {
 
 		rctx := th.Context.WithSession(userSession).WithSubject(userSubject)
 		scoped := model.Subject{}
-		scoped.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelAdminRoleId)
+		scoped.SetScopedRole(model.AccessControlSubjectScopeChannel, model.ChannelGuestRoleId)
 
 		decision, err := th.App.AccessEvaluation(rctx, model.AccessRequest{
 			Subject:  scoped,
@@ -4466,7 +4466,66 @@ func TestAccessEvaluation(t *testing.T) {
 		require.Equal(t, model.AccessControlPolicyTypeChannel, captured.Resource.Type)
 		require.Equal(t, th.BasicUser.Id, captured.Subject.ID)
 		require.Equal(t, model.SystemUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
+		require.Equal(t, model.ChannelGuestRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
+	})
+
+	t.Run("resolves channel-scoped role automatically when omitted by caller", func(t *testing.T) {
+		th.AddUserToChannel(t, th.BasicUser2, th.BasicChannel)
+		nonMemberChannel := th.CreateChannel(t, th.BasicTeam)
+		require.NoError(t, th.App.Srv().Store().Channel().RemoveMember(th.Context, nonMemberChannel.Id, th.SystemAdminUser.Id))
+		th.App.invalidateCacheForChannelMembers(nonMemberChannel.Id)
+
+		mockACS := withMockACS(t)
+		var captured model.AccessRequest
+		mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).Run(func(args mock.Arguments) {
+			captured = args.Get(1).(model.AccessRequest)
+		}).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Times(3)
+
+		userCtx := th.Context.WithSession(userSession).WithSubject(userSubject)
+		decision, err := th.App.AccessEvaluation(userCtx, model.AccessRequest{
+			Resource: model.Resource{ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.True(t, decision.Decision)
+		require.Equal(t, model.SystemUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
 		require.Equal(t, model.ChannelAdminRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
+		require.Empty(t, userCtx.Subject().RoleForScope(model.AccessControlSubjectScopeChannel))
+
+		user2Session := &model.Session{
+			Id:     model.NewId(),
+			UserId: th.BasicUser2.Id,
+			Roles:  model.SystemUserRoleId,
+		}
+		user2Subject := &model.Subject{
+			ID:          th.BasicUser2.Id,
+			Type:        "user",
+			Role:        model.SystemUserRoleId,
+			ScopedRoles: []model.ScopedRole{{Scope: model.AccessControlSubjectScopeSystem, Role: model.SystemUserRoleId}},
+		}
+		user2Ctx := th.Context.WithSession(user2Session).WithSubject(user2Subject)
+		memberDec, err := th.App.AccessEvaluation(user2Ctx, model.AccessRequest{
+			Resource: model.Resource{ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.True(t, memberDec.Decision)
+		require.Equal(t, model.SystemUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
+		require.Equal(t, model.ChannelUserRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
+
+		adminCtx := th.Context.WithSession(adminSession).WithSubject(adminSubject)
+		nonMemberDec, err := th.App.AccessEvaluation(adminCtx, model.AccessRequest{
+			Resource: model.Resource{ID: nonMemberChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.NoError(t, err)
+		require.True(t, nonMemberDec.Decision)
+		isMember, ok := nonMemberDec.IsMember()
+		require.True(t, ok)
+		require.False(t, isMember)
+		require.Equal(t, model.SystemAdminRoleId, captured.Subject.RoleForScope(model.AccessControlSubjectScopeSystem))
+		require.Empty(t, captured.Subject.RoleForScope(model.AccessControlSubjectScopeChannel))
+		mockACS.AssertExpectations(t)
 	})
 
 	t.Run("ABAC unavailable denies when core policy exists and falls back to RBAC when none exists", func(t *testing.T) {
@@ -4596,6 +4655,49 @@ func TestAccessEvaluation(t *testing.T) {
 		require.Error(t, err)
 		require.False(t, decision.Decision)
 		require.True(t, decision.IsError())
+		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel scoped role lookup failure fails closed", func(t *testing.T) {
+		thMock := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.ChannelPermissionActions = true
+			*cfg.AccessControlSettings.EnableAttributeBasedAccessControl = true
+		})
+		require.True(t, thMock.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced)))
+
+		mockStore := thMock.App.Srv().Store().(*mocks.Store)
+		mockChannelStore := mocks.ChannelStore{}
+		mockChannelStore.On("Get", th.BasicChannel.Id, true).Return(th.BasicChannel, nil)
+		mockChannelStore.On("GetAllChannelMembersForUser", mock.Anything, th.BasicUser.Id, true, true).Return(map[string]string{
+			th.BasicChannel.Id: model.ChannelUserRoleId,
+		}, nil)
+		mockChannelStore.On("GetChannelMemberRoles", mock.Anything, th.BasicUser.Id, []string{th.BasicChannel.Id}, true).
+			Return(nil, fmt.Errorf("channel member roles db down"))
+		mockStore.On("Channel").Return(&mockChannelStore)
+
+		channelUserRole, roleErr := th.App.Srv().Store().Role().GetByName(th.Context, model.ChannelUserRoleId)
+		require.NoError(t, roleErr)
+		mockRoleStore := mocks.RoleStore{}
+		mockRoleStore.On("GetByNames", []string{model.ChannelUserRoleId}).Return([]*model.Role{channelUserRole}, nil)
+		mockRoleStore.On("ChannelHigherScopedPermissions", []string{model.ChannelUserRoleId}).Return(map[string]*model.RolePermissions{}, nil)
+		mockStore.On("Role").Return(&mockRoleStore)
+
+		mockACS := &eMocks.AccessControlServiceInterface{}
+		thMock.App.Srv().ch.AccessControl = mockACS
+		require.True(t, thMock.App.AttributeBasedAccessControlActive())
+
+		rctx := thMock.Context.WithSession(userSession).WithSubject(userSubject)
+		decision, err := thMock.App.AccessEvaluation(rctx, model.AccessRequest{
+			Resource: model.Resource{ID: th.BasicChannel.Id},
+			Action:   model.PermissionAddReaction.Id,
+		})
+		require.Error(t, err)
+		require.False(t, decision.Decision)
+		require.True(t, decision.IsError())
+		isMember, ok := decision.IsMember()
+		require.True(t, ok)
+		require.True(t, isMember)
 		mockACS.AssertNotCalled(t, "AccessEvaluation", mock.Anything, mock.Anything)
 	})
 }

@@ -572,7 +572,19 @@ func (a *App) AccessEvaluation(rctx request.CTX, req model.AccessRequest) (model
 		return model.AccessDecision{Decision: false}.WithMembership(rbac), nil
 	}
 
-	req.Subject = ctxSubject.WithResourceScope(req.Subject.ResourceScopedRoles())
+	subject := ctxSubject.WithResourceScope(req.Subject.ResourceScopedRoles())
+	if req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+		req.Resource.ID != "" &&
+		subject.RoleForScope(model.AccessControlSubjectScopeChannel) == "" {
+		channelRole, appErr := a.GetSubjectChannelRole(rctx, ctxSubject.ID, req.Resource.ID)
+		if appErr != nil {
+			return model.NewErrorAccessDecision(appErr).WithMembership(rbac), appErr
+		}
+		if channelRole != "" {
+			subject.SetScopedRole(model.AccessControlSubjectScopeChannel, channelRole)
+		}
+	}
+	req.Subject = subject
 	req.Action = entry.Name
 
 	abac, appErr := a.Srv().Channels().AccessControl.AccessEvaluation(rctx, req)
