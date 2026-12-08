@@ -96,3 +96,67 @@ func TestIdTokenCheckStats(t *testing.T) {
 	assert.Equal(t, "newer", stats.LastUnverifiableReason)
 	assert.Equal(t, "expired", stats.LastFailedReason)
 }
+
+func TestSessionSignInAttributes(t *testing.T) {
+	tests := []struct {
+		name   string
+		record *SignInRecord
+		want   map[string]any
+	}{
+		{
+			name: "no sign-in record",
+			want: map[string]any{
+				SessionSignInAttributeMfaUsed:   "false",
+				SessionSignInAttributeMfaMethod: SignInMfaNone,
+			},
+		},
+		{
+			name:   "password without MFA",
+			record: &SignInRecord{ProviderId: SignInProviderEmail, CredentialType: SignInCredentialPassword, SignedInAt: 7},
+			want: map[string]any{
+				SessionSignInAttributeProvider:       SignInProviderEmail,
+				SessionSignInAttributeCredentialType: SignInCredentialPassword,
+				SessionSignInAttributeMfaUsed:        "false",
+				SessionSignInAttributeMfaMethod:      SignInMfaNone,
+				SessionSignInAttributeSignedInAt:     int64(7),
+			},
+		},
+		{
+			name:   "SAML with MFA at the provider",
+			record: &SignInRecord{ProviderId: SignInProviderSaml, CredentialType: SignInCredentialSSO, MfaMethod: SignInMfaProvider, SignedInAt: 7},
+			want: map[string]any{
+				SessionSignInAttributeProvider:       SignInProviderSaml,
+				SessionSignInAttributeCredentialType: SignInCredentialSSO,
+				SessionSignInAttributeMfaUsed:        "true",
+				SessionSignInAttributeMfaMethod:      SignInMfaProvider,
+				SessionSignInAttributeSignedInAt:     int64(7),
+			},
+		},
+		{
+			name:   "OAuth app token",
+			record: &SignInRecord{ProviderId: SignInProviderOAuthApp, CredentialType: SignInCredentialOAuthToken},
+			want: map[string]any{
+				SessionSignInAttributeProvider:       SignInProviderOAuthApp,
+				SessionSignInAttributeCredentialType: SignInCredentialOAuthToken,
+				SessionSignInAttributeMfaUsed:        "false",
+				SessionSignInAttributeMfaMethod:      SignInMfaNone,
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s := &Session{}
+			if tc.record != nil {
+				s.SetSignInRecord(*tc.record)
+			}
+			assert.Equal(t, tc.want, s.SignInAttributes())
+		})
+	}
+}
+
+func TestIsSessionSignInAttribute(t *testing.T) {
+	for _, name := range []string{SessionSignInAttributeProvider, SessionSignInAttributeCredentialType, SessionSignInAttributeMfaUsed, SessionSignInAttributeMfaMethod, SessionSignInAttributeSignedInAt} {
+		assert.True(t, IsSessionSignInAttribute(name), name)
+	}
+	assert.False(t, IsSessionSignInAttribute(SessionAttributesPropertyFieldOSPlatform))
+}

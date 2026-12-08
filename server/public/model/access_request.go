@@ -259,6 +259,26 @@ const AccessDecisionReasonNoPolicy AccessDecisionReason = "no_policy"
 // than a policy rule denying access.
 const AccessDecisionReasonError AccessDecisionReason = "error"
 
+// AccessDecisionReasonStrongerSignIn marks a channel deny that the same
+// session would not get had it signed in with MFA. Signing in again only helps
+// if the person's authentication policy asks for the method.
+const AccessDecisionReasonStrongerSignIn AccessDecisionReason = "channel_requires_stronger_sign_in"
+
+// NewStrongerSignInAccessDecision returns the deny for a session whose sign-in
+// falls short of a channel rule.
+func NewStrongerSignInAccessDecision() AccessDecision {
+	return AccessDecision{
+		Decision: false,
+		Context:  map[string]any{AccessDecisionContextKeyReason: string(AccessDecisionReasonStrongerSignIn)},
+	}
+}
+
+// NeedsStrongerSignIn reports whether a deny comes from the session's
+// sign-in falling short.
+func (d AccessDecision) NeedsStrongerSignIn() bool {
+	return !d.Decision && d.Reason() == AccessDecisionReasonStrongerSignIn
+}
+
 // AccessDecision is the PDP's answer to an AccessRequest. It follows the
 // OpenID AuthZEN evaluation response: a boolean Decision plus an optional
 // Context carrying additional detail.

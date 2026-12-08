@@ -3,7 +3,10 @@
 
 package model
 
-import "slices"
+import (
+	"slices"
+	"strconv"
+)
 
 // Built-in sign-in provider IDs. They never change, since sessions and, from
 // Release 1B, identities and the account's sign-in service refer to them.
@@ -50,6 +53,60 @@ const (
 	IdTokenCheckUnverifiable = "unverifiable"
 	IdTokenCheckFailed       = "failed"
 )
+
+// Session attributes the server derives from the sign-in record, read in rules
+// as user.session.<name>. They are not session attribute fields: no client can
+// send them, and they are on every session while the MultiAuthPolicy flag is on.
+const (
+	SessionSignInAttributeProvider       = "provider"
+	SessionSignInAttributeCredentialType = "credential_type"
+	SessionSignInAttributeMfaUsed        = "mfa_used"
+	SessionSignInAttributeMfaMethod      = "mfa_method"
+	SessionSignInAttributeSignedInAt     = "signed_in_at"
+)
+
+// SessionSignInRuleAttributes are the sign-in attributes a rule may read.
+// signed_in_at is withheld until step-up lets a session that signed in too
+// long ago prove itself again in place.
+var SessionSignInRuleAttributes = []string{
+	SessionSignInAttributeProvider,
+	SessionSignInAttributeCredentialType,
+	SessionSignInAttributeMfaUsed,
+	SessionSignInAttributeMfaMethod,
+}
+
+// SessionSignInMfaMethods are the MFA methods a session can have proven, from
+// the weakest a rule could ask for.
+var SessionSignInMfaMethods = []string{SignInMfaTOTP, SignInMfaProvider}
+
+func IsSessionSignInAttribute(name string) bool {
+	return name == SessionSignInAttributeSignedInAt || slices.Contains(SessionSignInRuleAttributes, name)
+}
+
+// SignInAttributes returns the session's sign-in attributes. A session without
+// a sign-in record proved no MFA; provider, credential type and sign-in time
+// are left out, so any rule comparing them refuses it.
+func (s *Session) SignInAttributes() map[string]any {
+	mfaMethod := s.MfaMethod
+	if !s.HasSignInRecord() || mfaMethod == "" {
+		mfaMethod = SignInMfaNone
+	}
+	attrs := map[string]any{
+		SessionSignInAttributeMfaUsed:   strconv.FormatBool(mfaMethod != SignInMfaNone),
+		SessionSignInAttributeMfaMethod: mfaMethod,
+	}
+	if !s.HasSignInRecord() {
+		return attrs
+	}
+	attrs[SessionSignInAttributeProvider] = s.ProviderId
+	if s.CredentialType != "" {
+		attrs[SessionSignInAttributeCredentialType] = s.CredentialType
+	}
+	if s.SignedInAt != 0 {
+		attrs[SessionSignInAttributeSignedInAt] = s.SignedInAt
+	}
+	return attrs
+}
 
 // SignInRecord is how a session signed in. Only the server writes it, from
 // what it verified itself; nothing a client sends is copied into it.

@@ -1720,6 +1720,9 @@ func (a *App) AppendABACEtag(rctx request.CTX, base string, channelID string) st
 				sessionEpoch += "-" + fingerprint
 			}
 		}
+		if a.MultiAuthPolicyEnabled() {
+			sessionEpoch += "-" + requestScopedSessionAttributesFingerprint(rctx.Session().SignInAttributes())
+		}
 	}
 
 	return fmt.Sprintf("%s.%s.%s.%s", base, policyEpoch, cpaEpoch, sessionEpoch)

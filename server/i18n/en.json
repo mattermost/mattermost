@@ -495,6 +495,11 @@
     "description": "System message posted in a channel when it is converted from public to private."
   },
   {
+    "id": "api.channel.channel_access.stronger_sign_in_required.app_error",
+    "translation": "This channel needs a stronger sign-in. Sign out, then sign in again with multi-factor authentication.",
+    "description": "Error shown instead of the usual channel access denial when the channel's access policy requires multi-factor authentication and the current session was signed in without it, for example when opening, posting in or managing the channel. Signing out and back in with multi-factor authentication lets the user in."
+  },
+  {
     "id": "api.channel.channel_management_access.abac_denied.app_error",
     "translation": "You do not currently have permission to manage this channel.",
     "description": "Error shown when an attribute-based channel policy currently denies the user permission to manage the channel (change its settings, members or policies). Also returned as the response text of slash commands such as /header, /purpose, /rename, /kick and /share. 'currently' signals the denial may lift when the user's attributes or session change."
