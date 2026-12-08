@@ -383,6 +383,41 @@ func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdated(c *Context, userID, 
 	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdated", true)
 }
 
+func (hooks *hooksTimerLayer) ReactionWillBeAdded(c *Context, reaction *model.Reaction) string {
+	startTime := timePkg.Now()
+	_returnsA := hooks.hooksImpl.ReactionWillBeAdded(c, reaction)
+	hooks.recordTime(startTime, "ReactionWillBeAdded", true)
+	return _returnsA
+}
+
+func (hooks *hooksTimerLayer) ReactionWillBeRemoved(c *Context, reaction *model.Reaction) string {
+	startTime := timePkg.Now()
+	_returnsA := hooks.hooksImpl.ReactionWillBeRemoved(c, reaction)
+	hooks.recordTime(startTime, "ReactionWillBeRemoved", true)
+	return _returnsA
+}
+
+func (hooks *hooksTimerLayer) MessageWillBeDeleted(c *Context, post *model.Post) string {
+	startTime := timePkg.Now()
+	_returnsA := hooks.hooksImpl.MessageWillBeDeleted(c, post)
+	hooks.recordTime(startTime, "MessageWillBeDeleted", true)
+	return _returnsA
+}
+
+func (hooks *hooksTimerLayer) PostPinWillBeChanged(c *Context, post *model.Post, isPinned bool) string {
+	startTime := timePkg.Now()
+	_returnsA := hooks.hooksImpl.PostPinWillBeChanged(c, post, isPinned)
+	hooks.recordTime(startTime, "PostPinWillBeChanged", true)
+	return _returnsA
+}
+
+func (hooks *hooksTimerLayer) PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string {
+	startTime := timePkg.Now()
+	_returnsA := hooks.hooksImpl.PropertyValuesWillBeUpserted(c, channelID, values)
+	hooks.recordTime(startTime, "PropertyValuesWillBeUpserted", true)
+	return _returnsA
+}
+
 func (hooks *hooksTimerLayer) EntityLookup(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.EntityLookup(c, req)
@@ -689,6 +724,41 @@ func (hooks *hooksTimerLayer) PropertyValuesHaveBeenUpdatedWithRPCErr(c *Context
 	_returnsRPCErr := hooks.hooksWithRPCErrImpl.PropertyValuesHaveBeenUpdatedWithRPCErr(c, userID, groupID, targetType, targetID, values, previousValues)
 	hooks.recordTime(startTime, "PropertyValuesHaveBeenUpdatedWithRPCErr", _returnsRPCErr == nil)
 	return _returnsRPCErr
+}
+
+func (hooks *hooksTimerLayer) ReactionWillBeAddedWithRPCErr(c *Context, reaction *model.Reaction) (string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionWillBeAddedWithRPCErr(c, reaction)
+	hooks.recordTime(startTime, "ReactionWillBeAddedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsRPCErr
+}
+
+func (hooks *hooksTimerLayer) ReactionWillBeRemovedWithRPCErr(c *Context, reaction *model.Reaction) (string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ReactionWillBeRemovedWithRPCErr(c, reaction)
+	hooks.recordTime(startTime, "ReactionWillBeRemovedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsRPCErr
+}
+
+func (hooks *hooksTimerLayer) MessageWillBeDeletedWithRPCErr(c *Context, post *model.Post) (string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.MessageWillBeDeletedWithRPCErr(c, post)
+	hooks.recordTime(startTime, "MessageWillBeDeletedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsRPCErr
+}
+
+func (hooks *hooksTimerLayer) PostPinWillBeChangedWithRPCErr(c *Context, post *model.Post, isPinned bool) (string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.PostPinWillBeChangedWithRPCErr(c, post, isPinned)
+	hooks.recordTime(startTime, "PostPinWillBeChangedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsRPCErr
+}
+
+func (hooks *hooksTimerLayer) PropertyValuesWillBeUpsertedWithRPCErr(c *Context, channelID string, values []*model.PropertyValue) (string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.PropertyValuesWillBeUpsertedWithRPCErr(c, channelID, values)
+	hooks.recordTime(startTime, "PropertyValuesWillBeUpsertedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsRPCErr
 }
 
 func (hooks *hooksTimerLayer) EntityLookupWithRPCErr(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error, error) {

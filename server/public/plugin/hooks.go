@@ -77,6 +77,11 @@ const (
 	OnLicenseChangedID                        = 57
 	PropertyValuesHaveBeenUpdatedID           = 58
 	EntityLookupID                            = 59
+	ReactionWillBeAddedID                     = 60
+	ReactionWillBeRemovedID                   = 61
+	MessageWillBeDeletedID                    = 62
+	PostPinWillBeChangedID                    = 63
+	PropertyValuesWillBeUpsertedID            = 64
 	TotalHooksID                              = iota
 )
 
@@ -576,6 +581,49 @@ type Hooks interface {
 	//
 	// Minimum server version: 12.2
 	PropertyValuesHaveBeenUpdated(c *Context, userID, groupID, targetType, targetID string, values, previousValues []*model.PropertyValue)
+
+	// ReactionWillBeAdded is invoked before a reaction is committed to the database.
+	//
+	// To reject the reaction, return a non-empty string describing why.
+	// To allow it, return an empty string.
+	//
+	// Minimum server version: 12.2
+	ReactionWillBeAdded(c *Context, reaction *model.Reaction) string
+
+	// ReactionWillBeRemoved is invoked before a reaction is removed from the database.
+	//
+	// To reject the removal, return a non-empty string describing why.
+	// To allow it, return an empty string.
+	//
+	// Minimum server version: 12.2
+	ReactionWillBeRemoved(c *Context, reaction *model.Reaction) string
+
+	// MessageWillBeDeleted is invoked before a message is deleted from the database.
+	//
+	// To reject the deletion, return a non-empty string describing why.
+	// To allow it, return an empty string.
+	//
+	// Minimum server version: 12.2
+	MessageWillBeDeleted(c *Context, post *model.Post) string
+
+	// PostPinWillBeChanged is invoked before a post's pinned state is changed.
+	//
+	// isPinned is the new pinned state the post will have after the change.
+	// To reject the pin/unpin, return a non-empty string describing why.
+	// To allow it, return an empty string.
+	//
+	// Minimum server version: 12.2
+	PostPinWillBeChanged(c *Context, post *model.Post, isPinned bool) string
+
+	// PropertyValuesWillBeUpserted is invoked before property values of a post target
+	// are created or updated.
+	//
+	// channelID is the channel the post belongs to.
+	// To reject the upsert, return a non-empty string describing why.
+	// To allow it, return an empty string.
+	//
+	// Minimum server version: 12.2
+	PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string
 
 	// EntityLookup asks the plugin for the card of a value it provides.
 	// UserID is always the caller.

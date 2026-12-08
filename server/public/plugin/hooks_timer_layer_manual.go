@@ -8,6 +8,7 @@
 package plugin
 
 import (
+	"io"
 	timePkg "time"
 
 	"github.com/mattermost/mattermost/server/public/model"
@@ -37,5 +38,14 @@ func (hooks *hooksTimerLayer) ChannelMemberWillBeAddedWithRPCErr(c *Context, cha
 	startTime := timePkg.Now()
 	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.ChannelMemberWillBeAddedWithRPCErr(c, channelMember)
 	hooks.recordTime(startTime, "ChannelMemberWillBeAddedWithRPCErr", _returnsRPCErr == nil)
+	return _returnsA, _returnsB, _returnsRPCErr
+}
+
+// FileWillBeUploadedWithRPCErr wraps the underlying implementation's FileWillBeUploadedWithRPCErr
+// and records timing metrics.
+func (hooks *hooksTimerLayer) FileWillBeUploadedWithRPCErr(c *Context, info *model.FileInfo, file io.Reader, output io.Writer) (*model.FileInfo, string, error) {
+	startTime := timePkg.Now()
+	_returnsA, _returnsB, _returnsRPCErr := hooks.hooksWithRPCErrImpl.FileWillBeUploadedWithRPCErr(c, info, file, output)
+	hooks.recordTime(startTime, "FileWillBeUploadedWithRPCErr", _returnsRPCErr == nil)
 	return _returnsA, _returnsB, _returnsRPCErr
 }

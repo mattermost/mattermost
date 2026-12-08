@@ -1545,6 +1545,12 @@ func (a *App) PatchPost(rctx request.CTX, postID string, patch *model.PostPatch,
 		patch.DisableMentionHighlights()
 	}
 
+	if patch.IsPinned != nil && *patch.IsPinned != post.IsPinned {
+		if guardErr := a.runGuardedPostPinWillBeChanged(rctx, post, *patch.IsPinned); guardErr != nil {
+			return nil, false, guardErr
+		}
+	}
+
 	post.Patch(patch)
 
 	patchPostOptions.SafeUpdate = false
@@ -2430,6 +2436,10 @@ func (a *App) DeletePost(rctx request.CTX, postID, deleteByID string) (*model.Po
 	if restrictDM {
 		err := model.NewAppError("DeletePost", "api.post.delete_post.can_not_delete_from_restricted_dm.error", nil, "", http.StatusBadRequest)
 		return nil, err
+	}
+
+	if guardErr := a.runGuardedMessageWillBeDeleted(rctx, post); guardErr != nil {
+		return nil, guardErr
 	}
 
 	err = a.Srv().Store().Post().Delete(rctx, postID, model.GetMillis(), deleteByID)

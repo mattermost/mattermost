@@ -77,6 +77,11 @@ func (a *App) SaveReactionForPost(rctx request.CTX, reaction *model.Reaction) (*
 	}
 	// Pre-populating the channelID to save a DB call in store.
 	reaction.ChannelId = post.ChannelId
+
+	if guardErr := a.runGuardedReactionWillBeAdded(rctx, post.ChannelId, reaction); guardErr != nil {
+		return nil, guardErr
+	}
+
 	reaction, nErr := a.Srv().Store().Reaction().Save(reaction)
 	if nErr != nil {
 		if appErr, ok := errors.AsType[*model.AppError](nErr); ok {
@@ -147,6 +152,10 @@ func (a *App) DeleteReactionForPost(rctx request.CTX, reaction *model.Reaction) 
 
 	if channel.DeleteAt > 0 {
 		return model.NewAppError("DeleteReactionForPost", "api.reaction.delete.archived_channel.app_error", nil, "", http.StatusForbidden)
+	}
+
+	if guardErr := a.runGuardedReactionWillBeRemoved(rctx, post.ChannelId, reaction); guardErr != nil {
+		return guardErr
 	}
 
 	if _, err := a.Srv().Store().Reaction().Delete(reaction); err != nil {

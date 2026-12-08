@@ -17,10 +17,10 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/store"
 )
 
-// guardPluginRejectsAll generates a plugin that implements ScheduledPostWillBeCreated and
-// DraftWillBeUpserted to reject every call with rejectReason. It does NOT call
-// RegisterChannelGuard in OnActivate; the test registers the guard via th.App.RegisterChannelGuard
-// after activation (matching the TestChannelGuardBlocksPostWhenPluginInactive pattern).
+// guardPluginRejectsAll generates a plugin that implements ScheduledPostWillBeCreated,
+// DraftWillBeUpserted, and all B2 write hooks to reject every call with rejectReason.
+// It does NOT call RegisterChannelGuard in OnActivate; the test registers the guard via
+// th.App.RegisterChannelGuard after activation.
 func guardPluginRejectsAll(rejectReason string) string {
 	return `
 	package main
@@ -40,6 +40,26 @@ func guardPluginRejectsAll(rejectReason string) string {
 
 	func (p *MyPlugin) DraftWillBeUpserted(c *plugin.Context, draft *model.Draft) (*model.Draft, string) {
 		return nil, "` + rejectReason + `"
+	}
+
+	func (p *MyPlugin) ReactionWillBeAdded(c *plugin.Context, reaction *model.Reaction) string {
+		return "` + rejectReason + `"
+	}
+
+	func (p *MyPlugin) ReactionWillBeRemoved(c *plugin.Context, reaction *model.Reaction) string {
+		return "` + rejectReason + `"
+	}
+
+	func (p *MyPlugin) MessageWillBeDeleted(c *plugin.Context, post *model.Post) string {
+		return "` + rejectReason + `"
+	}
+
+	func (p *MyPlugin) PostPinWillBeChanged(c *plugin.Context, post *model.Post, isPinned bool) string {
+		return "` + rejectReason + `"
+	}
+
+	func (p *MyPlugin) PropertyValuesWillBeUpserted(c *plugin.Context, channelID string, values []*model.PropertyValue) string {
+		return "` + rejectReason + `"
 	}
 
 	func main() {
@@ -731,4 +751,354 @@ func TestChannelGuardBlocksDraftWhenPluginInactive(t *testing.T) {
 		}
 		assert.True(t, found, "draft must exist in the store for the expected channel")
 	})
+}
+
+// TestChannelGuardBlocksReactionWhenPluginInactive verifies fail-closed enforcement on the
+// SaveReactionForPost and DeleteReactionForPost paths. Three states per operation:
+// (1) plugin active + hook rejects → 400 rejected_by_plugin
+// (2) plugin inactive after guard registration → 503 inactive_guard
+// (3) unguarded channel → passes through normally
+func TestChannelGuardBlocksReactionWhenPluginInactive(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("add rejected by active plugin", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRejectsAll("not permitted")},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		appErr := th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, pluginID)
+		require.Nil(t, appErr)
+
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "smile",
+		}
+		_, appErr = th.App.SaveReactionForPost(th.Context, reaction)
+		require.NotNil(t, appErr)
+		assert.Contains(t, appErr.Id, "rejected_by_plugin")
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("add blocked when guard plugin inactive", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRegistersOnly(th.BasicChannel.Id)},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		require.True(t, th.App.GetPluginsEnvironment().Deactivate(pluginID))
+
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "smile",
+		}
+		_, appErr := th.App.SaveReactionForPost(th.Context, reaction)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.inactive_guard.app_error", appErr.Id)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	})
+
+	t.Run("add passes on unguarded channel", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "thumbsup",
+		}
+		saved, appErr := th.App.SaveReactionForPost(th.Context, reaction)
+		require.Nil(t, appErr)
+		require.NotNil(t, saved)
+		assert.Equal(t, "thumbsup", saved.EmojiName)
+	})
+
+	t.Run("remove rejected by active plugin", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		// First save a reaction without a guard.
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "smile",
+		}
+		saved, appErr := th.App.SaveReactionForPost(th.Context, reaction)
+		require.Nil(t, appErr)
+		require.NotNil(t, saved)
+
+		// Now install the guard plugin.
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRejectsAll("remove not permitted")},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		appErr = th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, pluginID)
+		require.Nil(t, appErr)
+
+		appErr = th.App.DeleteReactionForPost(th.Context, saved)
+		require.NotNil(t, appErr)
+		assert.Contains(t, appErr.Id, "rejected_by_plugin")
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("remove blocked when guard plugin inactive", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "smile",
+		}
+		saved, appErr := th.App.SaveReactionForPost(th.Context, reaction)
+		require.Nil(t, appErr)
+		require.NotNil(t, saved)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRegistersOnly(th.BasicChannel.Id)},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		require.True(t, th.App.GetPluginsEnvironment().Deactivate(pluginID))
+
+		appErr = th.App.DeleteReactionForPost(th.Context, saved)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.inactive_guard.app_error", appErr.Id)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	})
+
+	t.Run("remove passes on unguarded channel", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		reaction := &model.Reaction{
+			UserId:    th.BasicUser.Id,
+			PostId:    th.BasicPost.Id,
+			EmojiName: "thumbsup",
+		}
+		saved, appErr := th.App.SaveReactionForPost(th.Context, reaction)
+		require.Nil(t, appErr)
+		require.NotNil(t, saved)
+
+		appErr = th.App.DeleteReactionForPost(th.Context, saved)
+		require.Nil(t, appErr)
+	})
+}
+
+// TestChannelGuardBlocksDeletePostWhenPluginInactive verifies fail-closed enforcement on the
+// DeletePost path.
+func TestChannelGuardBlocksDeletePostWhenPluginInactive(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("rejected by active plugin", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRejectsAll("not permitted")},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		appErr := th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, pluginID)
+		require.Nil(t, appErr)
+
+		_, appErr = th.App.DeletePost(th.Context, th.BasicPost.Id, th.BasicUser.Id)
+		require.NotNil(t, appErr)
+		assert.Contains(t, appErr.Id, "rejected_by_plugin")
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+
+		// Post must still exist.
+		fetched, fetchErr := th.App.GetSinglePost(th.Context, th.BasicPost.Id, false)
+		require.Nil(t, fetchErr)
+		require.NotNil(t, fetched)
+	})
+
+	t.Run("blocked when guard plugin inactive", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRegistersOnly(th.BasicChannel.Id)},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		require.True(t, th.App.GetPluginsEnvironment().Deactivate(pluginID))
+
+		_, appErr := th.App.DeletePost(th.Context, th.BasicPost.Id, th.BasicUser.Id)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.inactive_guard.app_error", appErr.Id)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+
+		// Post must still exist.
+		fetched, fetchErr := th.App.GetSinglePost(th.Context, th.BasicPost.Id, false)
+		require.Nil(t, fetchErr)
+		require.NotNil(t, fetched)
+	})
+
+	t.Run("passes on unguarded channel", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		post := th.CreatePost(t, th.BasicChannel)
+		deleted, appErr := th.App.DeletePost(th.Context, post.Id, th.BasicUser.Id)
+		require.Nil(t, appErr)
+		require.NotNil(t, deleted)
+	})
+}
+
+// TestChannelGuardBlocksPinChangeWhenPluginInactive verifies fail-closed enforcement on the
+// PatchPost pin change path.
+func TestChannelGuardBlocksPinChangeWhenPluginInactive(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	t.Run("pin rejected by active plugin", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRejectsAll("not permitted")},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		appErr := th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, pluginID)
+		require.Nil(t, appErr)
+
+		isPinned := true
+		_, _, appErr = th.App.PatchPost(th.Context, th.BasicPost.Id, &model.PostPatch{IsPinned: &isPinned}, nil)
+		require.NotNil(t, appErr)
+		assert.Contains(t, appErr.Id, "pin_rejected_by_plugin")
+		assert.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+	})
+
+	t.Run("pin blocked when guard plugin inactive", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRegistersOnly(th.BasicChannel.Id)},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		require.True(t, th.App.GetPluginsEnvironment().Deactivate(pluginID))
+
+		isPinned := true
+		_, _, appErr := th.App.PatchPost(th.Context, th.BasicPost.Id, &model.PostPatch{IsPinned: &isPinned}, nil)
+		require.NotNil(t, appErr)
+		assert.Equal(t, "app.plugin.inactive_guard.app_error", appErr.Id)
+		assert.Equal(t, http.StatusServiceUnavailable, appErr.StatusCode)
+	})
+
+	t.Run("pin passes on unguarded channel", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		isPinned := true
+		patched, _, appErr := th.App.PatchPost(th.Context, th.BasicPost.Id, &model.PostPatch{IsPinned: &isPinned}, nil)
+		require.Nil(t, appErr)
+		require.NotNil(t, patched)
+		assert.True(t, patched.IsPinned)
+	})
+
+	t.Run("non-pin patch passes on guarded channel", func(t *testing.T) {
+		mainHelper.Parallel(t)
+		th := Setup(t).InitBasic(t)
+
+		tearDown, pluginIDs, errs := SetAppEnvironmentWithPlugins(t,
+			[]string{guardPluginRejectsAll("not permitted")},
+			th.App, th.NewPluginAPI,
+		)
+		defer tearDown()
+		require.NoError(t, errs[0])
+		pluginID := pluginIDs[0]
+
+		appErr := th.App.RegisterChannelGuard(th.Context, th.BasicChannel.Id, pluginID)
+		require.Nil(t, appErr)
+
+		// A message-only patch (no IsPinned) should NOT trigger PostPinWillBeChanged.
+		// It goes through MessageWillBeUpdated instead, which the plugin does not reject.
+		newMessage := "updated message"
+		patched, _, appErr := th.App.PatchPost(th.Context, th.BasicPost.Id, &model.PostPatch{Message: &newMessage}, nil)
+		require.Nil(t, appErr)
+		require.NotNil(t, patched)
+		assert.Equal(t, "updated message", patched.Message)
+	})
+}
+
+// TestChannelGuardResolveGuardsUnguardedNoOp verifies that all new guarded dispatch helpers
+// are a no-op (zero extra overhead) on unguarded channels. This is a unit test against the
+// seedGuardCache helper rather than a full plugin integration test.
+func TestChannelGuardResolveGuardsUnguardedNoOp(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	// Empty cache — no guard rows for the channel.
+	seedGuardCache(th, th.BasicChannel.Id, nil)
+
+	rctx := request.EmptyContext(th.App.Srv().Log())
+
+	// ReactionWillBeAdded
+	appErr := th.App.runGuardedReactionWillBeAdded(rctx, th.BasicChannel.Id, &model.Reaction{
+		UserId: th.BasicUser.Id, PostId: th.BasicPost.Id, EmojiName: "smile",
+	})
+	assert.Nil(t, appErr, "ReactionWillBeAdded must be no-op on unguarded channel")
+
+	// ReactionWillBeRemoved
+	appErr = th.App.runGuardedReactionWillBeRemoved(rctx, th.BasicChannel.Id, &model.Reaction{
+		UserId: th.BasicUser.Id, PostId: th.BasicPost.Id, EmojiName: "smile",
+	})
+	assert.Nil(t, appErr, "ReactionWillBeRemoved must be no-op on unguarded channel")
+
+	// MessageWillBeDeleted
+	appErr = th.App.runGuardedMessageWillBeDeleted(rctx, th.BasicPost)
+	assert.Nil(t, appErr, "MessageWillBeDeleted must be no-op on unguarded channel")
+
+	// PostPinWillBeChanged
+	appErr = th.App.runGuardedPostPinWillBeChanged(rctx, th.BasicPost, true)
+	assert.Nil(t, appErr, "PostPinWillBeChanged must be no-op on unguarded channel")
+
+	// PropertyValuesWillBeUpserted
+	appErr = th.App.runGuardedPropertyValuesWillBeUpserted(rctx, th.BasicChannel.Id, []*model.PropertyValue{
+		{GroupID: "test", FieldID: model.NewId(), TargetID: th.BasicPost.Id, TargetType: "post"},
+	})
+	assert.Nil(t, appErr, "PropertyValuesWillBeUpserted must be no-op on unguarded channel")
+
+	// FileWillBeUploaded
+	info := &model.FileInfo{Name: "test.txt", Size: 4}
+	retInfo, retData, appErr := th.App.runGuardedFileWillBeUploaded(rctx, th.BasicChannel.Id, info, []byte("test"))
+	assert.Nil(t, appErr, "FileWillBeUploaded must be no-op on unguarded channel")
+	assert.Equal(t, info, retInfo)
+	assert.Equal(t, []byte("test"), retData)
 }

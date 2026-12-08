@@ -11033,6 +11033,11 @@
     "description": "Internal error during notification processing when the team of a deleted post cannot be loaded."
   },
   {
+    "id": "app.post.delete_post.rejected_by_plugin",
+    "translation": "Post deletion rejected by plugin: {{.Reason}}",
+    "description": "API error returned when a plugin blocks deleting a post; {{.Reason}} is the explanation supplied by the plugin."
+  },
+  {
     "id": "app.post.get.app_error",
     "translation": "Unable to get the post.",
     "description": "Generic API error when the server fails to fetch a post (message) from the database."
@@ -11151,6 +11156,11 @@
     "id": "app.post.overwrite.app_error",
     "translation": "Unable to overwrite the Post.",
     "description": "API error shown when overwriting an existing post ('Post' = chat message) in the database fails."
+  },
+  {
+    "id": "app.post.patch_post.pin_rejected_by_plugin",
+    "translation": "Post pin change rejected by plugin: {{.Reason}}",
+    "description": "API error returned when a plugin blocks pinning or unpinning a post; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
     "id": "app.post.permanent_delete_by_channel.app_error",
@@ -12072,6 +12082,11 @@
     "description": "API error when the target type of a property field (e.g. user vs post) differs from the object type given in the upsert request."
   },
   {
+    "id": "app.property_value.upsert.rejected_by_plugin",
+    "translation": "Property value update rejected by plugin: {{.Reason}}",
+    "description": "API error returned when a plugin blocks writing property values on a post; {{.Reason}} is the explanation supplied by the plugin."
+  },
+  {
     "id": "app.property_value.upsert_many.app_error",
     "translation": "Unable to upsert property values.",
     "description": "API error returned when a bulk upsert (create-or-update) of property values fails."
@@ -12092,6 +12107,11 @@
     "description": "API error (403) when a user tries to change or clear an attribute value whose field allows it to be set only once, and it has already been set."
   },
   {
+    "id": "app.reaction.delete.rejected_by_plugin",
+    "translation": "Reaction removal rejected by plugin: {{.Reason}}",
+    "description": "API error returned when a plugin blocks removing a reaction from a post; {{.Reason}} is the explanation supplied by the plugin."
+  },
+  {
     "id": "app.reaction.delete_all_with_emoji_name.get_reactions.app_error",
     "translation": "Unable to get all reactions with this emoji name.",
     "description": "API error returned when the server cannot list the reactions using a given emoji while deleting a custom emoji and its reactions."
@@ -12105,6 +12125,11 @@
     "id": "app.reaction.get_for_post.app_error",
     "translation": "Unable to get reactions for post.",
     "description": "API error returned when loading the emoji reactions on a post fails."
+  },
+  {
+    "id": "app.reaction.save.rejected_by_plugin",
+    "translation": "Reaction rejected by plugin: {{.Reason}}",
+    "description": "API error returned when a plugin blocks adding a reaction to a post; {{.Reason}} is the explanation supplied by the plugin."
   },
   {
     "id": "app.reaction.save.save.app_error",

@@ -19,6 +19,7 @@
 package app
 
 import (
+	"bytes"
 	"cmp"
 	"net/http"
 	"slices"
@@ -533,6 +534,270 @@ func (a *App) runGuardedDraftWillBeUpserted(rctx request.CTX, draft *model.Draft
 	}
 
 	return draft, nil
+}
+
+// runGuardedReactionWillBeAdded dispatches ReactionWillBeAdded. Reject-only — no replacement.
+func (a *App) runGuardedReactionWillBeAdded(rctx request.CTX, channelID string, reaction *model.Reaction) *model.AppError {
+	guards, rejectErr := a.resolveGuards(rctx, channelID, "SaveReactionForPost")
+
+	if rejectErr != nil {
+		return rejectErr
+	}
+
+	buildRejectionErr := func(reason string) *model.AppError {
+		return model.NewAppError("SaveReactionForPost", "app.reaction.save.rejected_by_plugin",
+			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
+	}
+
+	var rejectionReason string
+	pCtx := pluginContext(rctx)
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		rejectionReason = hooks.ReactionWillBeAdded(pCtx, reaction)
+		return rejectionReason == ""
+	}, plugin.ReactionWillBeAddedID)
+	if rejectionReason != "" {
+		return buildRejectionErr(rejectionReason)
+	}
+
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "SaveReactionForPost")
+		}
+		reason, rpcErr := hooks.ReactionWillBeAddedWithRPCErr(pCtx, reaction)
+		if rpcErr != nil {
+			return appErrHookFailed(g.PluginId, "SaveReactionForPost", rpcErr)
+		}
+		if reason != "" {
+			return buildRejectionErr(reason)
+		}
+	}
+
+	return nil
+}
+
+// runGuardedReactionWillBeRemoved dispatches ReactionWillBeRemoved. Reject-only — no replacement.
+func (a *App) runGuardedReactionWillBeRemoved(rctx request.CTX, channelID string, reaction *model.Reaction) *model.AppError {
+	guards, rejectErr := a.resolveGuards(rctx, channelID, "DeleteReactionForPost")
+
+	if rejectErr != nil {
+		return rejectErr
+	}
+
+	buildRejectionErr := func(reason string) *model.AppError {
+		return model.NewAppError("DeleteReactionForPost", "app.reaction.delete.rejected_by_plugin",
+			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
+	}
+
+	var rejectionReason string
+	pCtx := pluginContext(rctx)
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		rejectionReason = hooks.ReactionWillBeRemoved(pCtx, reaction)
+		return rejectionReason == ""
+	}, plugin.ReactionWillBeRemovedID)
+	if rejectionReason != "" {
+		return buildRejectionErr(rejectionReason)
+	}
+
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "DeleteReactionForPost")
+		}
+		reason, rpcErr := hooks.ReactionWillBeRemovedWithRPCErr(pCtx, reaction)
+		if rpcErr != nil {
+			return appErrHookFailed(g.PluginId, "DeleteReactionForPost", rpcErr)
+		}
+		if reason != "" {
+			return buildRejectionErr(reason)
+		}
+	}
+
+	return nil
+}
+
+// runGuardedMessageWillBeDeleted dispatches MessageWillBeDeleted. Reject-only — no replacement.
+func (a *App) runGuardedMessageWillBeDeleted(rctx request.CTX, post *model.Post) *model.AppError {
+	guards, rejectErr := a.resolveGuards(rctx, post.ChannelId, "DeletePost")
+
+	if rejectErr != nil {
+		return rejectErr
+	}
+
+	buildRejectionErr := func(reason string) *model.AppError {
+		return model.NewAppError("DeletePost", "app.post.delete_post.rejected_by_plugin",
+			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
+	}
+
+	var rejectionReason string
+	pCtx := pluginContext(rctx)
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		rejectionReason = hooks.MessageWillBeDeleted(pCtx, post)
+		return rejectionReason == ""
+	}, plugin.MessageWillBeDeletedID)
+	if rejectionReason != "" {
+		return buildRejectionErr(rejectionReason)
+	}
+
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return logAndErrPluginInactive(rctx, post.ChannelId, []string{g.PluginId}, "DeletePost")
+		}
+		reason, rpcErr := hooks.MessageWillBeDeletedWithRPCErr(pCtx, post)
+		if rpcErr != nil {
+			return appErrHookFailed(g.PluginId, "DeletePost", rpcErr)
+		}
+		if reason != "" {
+			return buildRejectionErr(reason)
+		}
+	}
+
+	return nil
+}
+
+// runGuardedPostPinWillBeChanged dispatches PostPinWillBeChanged. Reject-only — no replacement.
+func (a *App) runGuardedPostPinWillBeChanged(rctx request.CTX, post *model.Post, isPinned bool) *model.AppError {
+	guards, rejectErr := a.resolveGuards(rctx, post.ChannelId, "PatchPost")
+
+	if rejectErr != nil {
+		return rejectErr
+	}
+
+	buildRejectionErr := func(reason string) *model.AppError {
+		return model.NewAppError("PatchPost", "app.post.patch_post.pin_rejected_by_plugin",
+			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
+	}
+
+	var rejectionReason string
+	pCtx := pluginContext(rctx)
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		rejectionReason = hooks.PostPinWillBeChanged(pCtx, post, isPinned)
+		return rejectionReason == ""
+	}, plugin.PostPinWillBeChangedID)
+	if rejectionReason != "" {
+		return buildRejectionErr(rejectionReason)
+	}
+
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return logAndErrPluginInactive(rctx, post.ChannelId, []string{g.PluginId}, "PatchPost")
+		}
+		reason, rpcErr := hooks.PostPinWillBeChangedWithRPCErr(pCtx, post, isPinned)
+		if rpcErr != nil {
+			return appErrHookFailed(g.PluginId, "PatchPost", rpcErr)
+		}
+		if reason != "" {
+			return buildRejectionErr(reason)
+		}
+	}
+
+	return nil
+}
+
+// runGuardedPropertyValuesWillBeUpserted dispatches PropertyValuesWillBeUpserted. Reject-only.
+// channelID is the channel the post target belongs to — resolved by the caller since the property
+// values batch carries only target IDs, not channel context.
+func (a *App) runGuardedPropertyValuesWillBeUpserted(rctx request.CTX, channelID string, values []*model.PropertyValue) *model.AppError {
+	guards, rejectErr := a.resolveGuards(rctx, channelID, "UpsertPropertyValues")
+
+	if rejectErr != nil {
+		return rejectErr
+	}
+
+	buildRejectionErr := func(reason string) *model.AppError {
+		return model.NewAppError("UpsertPropertyValues", "app.property_value.upsert.rejected_by_plugin",
+			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
+	}
+
+	var rejectionReason string
+	pCtx := pluginContext(rctx)
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		rejectionReason = hooks.PropertyValuesWillBeUpserted(pCtx, channelID, values)
+		return rejectionReason == ""
+	}, plugin.PropertyValuesWillBeUpsertedID)
+	if rejectionReason != "" {
+		return buildRejectionErr(rejectionReason)
+	}
+
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "UpsertPropertyValues")
+		}
+		reason, rpcErr := hooks.PropertyValuesWillBeUpsertedWithRPCErr(pCtx, channelID, values)
+		if rpcErr != nil {
+			return appErrHookFailed(g.PluginId, "UpsertPropertyValues", rpcErr)
+		}
+		if reason != "" {
+			return buildRejectionErr(reason)
+		}
+	}
+
+	return nil
+}
+
+// runGuardedFileWillBeUploaded dispatches FileWillBeUploaded for the in-memory DoUploadFile path.
+// Unlike the streaming upload.go path (which runs the hook with io.Reader/io.Writer), this
+// helper works with the byte-slice-based DoUploadFileExpectModification path in file.go.
+// Phase A fans out to non-guard plugins, fail-open. Phase B calls each guard claimant in
+// PluginId-sorted order, fail-closed.
+func (a *App) runGuardedFileWillBeUploaded(rctx request.CTX, channelID string, info *model.FileInfo, data []byte) (*model.FileInfo, []byte, *model.AppError) {
+	guards, rejectErr := a.resolveGuards(rctx, channelID, "DoUploadFile")
+
+	if rejectErr != nil {
+		return nil, data, rejectErr
+	}
+
+	var rejectionError *model.AppError
+	pCtx := pluginContext(rctx)
+
+	// Phase A: fan out to non-guard plugins, fail-open.
+	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
+		var newBytes bytes.Buffer
+		replacementInfo, rejectionReason := hooks.FileWillBeUploaded(pCtx, info, bytes.NewReader(data), &newBytes)
+		if rejectionReason != "" {
+			rejectionError = model.NewAppError("DoUploadFile", "File rejected by plugin. "+rejectionReason, nil, "", http.StatusBadRequest)
+			return false
+		}
+		if replacementInfo != nil {
+			info = replacementInfo
+		}
+		if newBytes.Len() != 0 {
+			data = newBytes.Bytes()
+			info.Size = int64(len(data))
+		}
+		return true
+	}, plugin.FileWillBeUploadedID)
+	if rejectionError != nil {
+		return nil, data, rejectionError
+	}
+
+	// Phase B: call each guard claimant in PluginId-sorted order, fail-closed.
+	for _, g := range guards {
+		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
+		if err != nil {
+			return nil, data, logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "DoUploadFile")
+		}
+		var newBytes bytes.Buffer
+		replacementInfo, rejectionReason, rpcErr := hooks.FileWillBeUploadedWithRPCErr(pCtx, info, bytes.NewReader(data), &newBytes)
+		if rpcErr != nil {
+			return nil, data, appErrHookFailed(g.PluginId, "DoUploadFile", rpcErr)
+		}
+		if rejectionReason != "" {
+			return nil, data, model.NewAppError("DoUploadFile", "File rejected by plugin. "+rejectionReason, nil, "", http.StatusBadRequest)
+		}
+		if replacementInfo != nil {
+			info = replacementInfo
+		}
+		if newBytes.Len() != 0 {
+			data = newBytes.Bytes()
+			info.Size = int64(len(data))
+		}
+	}
+
+	return info, data, nil
 }
 
 // runGuardedChannelWillBeRestored dispatches ChannelWillBeRestored. Reject-only — no replacement.
