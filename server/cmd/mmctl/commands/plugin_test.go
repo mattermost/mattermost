@@ -375,47 +375,35 @@ func (s *MmctlUnitTestSuite) TestPluginListCmd() {
 		mockList := &model.PluginsResponse{
 			Active: []*model.PluginInfo{
 				{
-					Manifest: model.Manifest{
-						Id:      "id1",
-						Name:    "name1",
-						Version: "v1",
-					},
+					Id:      "id1",
+					Name:    "name1",
+					Version: "v1",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id2",
-						Name:    "name2",
-						Version: "v2",
-					},
+					Id:      "id2",
+					Name:    "name2",
+					Version: "v2",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id3",
-						Name:    "name3",
-						Version: "v3",
-					},
+					Id:      "id3",
+					Name:    "name3",
+					Version: "v3",
 				},
 			}, Inactive: []*model.PluginInfo{
 				{
-					Manifest: model.Manifest{
-						Id:      "id4",
-						Name:    "name4",
-						Version: "v4",
-					},
+					Id:      "id4",
+					Name:    "name4",
+					Version: "v4",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id5",
-						Name:    "name5",
-						Version: "v5",
-					},
+					Id:      "id5",
+					Name:    "name5",
+					Version: "v5",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id6",
-						Name:    "name6",
-						Version: "v6",
-					},
+					Id:      "id6",
+					Name:    "name6",
+					Version: "v6",
 				},
 			},
 		}
@@ -451,47 +439,35 @@ func (s *MmctlUnitTestSuite) TestPluginListCmd() {
 		mockList := &model.PluginsResponse{
 			Active: []*model.PluginInfo{
 				{
-					Manifest: model.Manifest{
-						Id:      "id1",
-						Name:    "name1",
-						Version: "v1",
-					},
+					Id:      "id1",
+					Name:    "name1",
+					Version: "v1",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id2",
-						Name:    "name2",
-						Version: "v2",
-					},
+					Id:      "id2",
+					Name:    "name2",
+					Version: "v2",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id3",
-						Name:    "name3",
-						Version: "v3",
-					},
+					Id:      "id3",
+					Name:    "name3",
+					Version: "v3",
 				},
 			}, Inactive: []*model.PluginInfo{
 				{
-					Manifest: model.Manifest{
-						Id:      "id4",
-						Name:    "name4",
-						Version: "v4",
-					},
+					Id:      "id4",
+					Name:    "name4",
+					Version: "v4",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id5",
-						Name:    "name5",
-						Version: "v5",
-					},
+					Id:      "id5",
+					Name:    "name5",
+					Version: "v5",
 				},
 				{
-					Manifest: model.Manifest{
-						Id:      "id6",
-						Name:    "name6",
-						Version: "v6",
-					},
+					Id:      "id6",
+					Name:    "name6",
+					Version: "v6",
 				},
 			},
 		}

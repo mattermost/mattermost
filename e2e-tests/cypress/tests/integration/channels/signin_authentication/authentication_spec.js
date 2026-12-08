@@ -62,9 +62,9 @@ describe('Authentication', () => {
         // * User redirected to a page with message
         // "If the account exists, a password reset email will be sent to: [email address]. Please check your inbox."
         cy.get('#passwordResetEmailSent').should('be.visible').within(() => {
-            cy.get('span').first().should('have.text', 'If the account exists, a password reset email will be sent to:');
+            cy.contains('If the account exists, a password reset email will be sent to:').should('be.visible');
             cy.get('div b').first().should('have.text', 'test@test.com');
-            cy.get('span').last().should('have.text', 'Please check your inbox.');
+            cy.contains('Please check your inbox.').should('be.visible');
         });
 
         // * Verify reset email is not sent.

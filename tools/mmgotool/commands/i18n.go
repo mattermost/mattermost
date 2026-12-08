@@ -111,6 +111,7 @@ func init() {
 	CheckEmptySrcCmd.Flags().String("server-dir", "./", "Path to folder with the Mattermost server source code")
 
 	VerifyCmd.Flags().Bool("warn-missing-ids", false, "Report ids missing from a locale as warnings instead of errors")
+	VerifyCmd.Flags().Bool("source-only", false, "Check only en.json, not the locale catalogs beside it, as outside a translation run")
 	VerifyCmd.Flags().String("server-dir", "./", "Path to folder with the Mattermost server source code")
 
 	CleanEmptyCmd.Flags().Bool("dry-run", false, "Run without applying changes")
@@ -1129,6 +1130,10 @@ func verifyCmdF(command *cobra.Command, args []string) error {
 	if err != nil {
 		return errors.New("invalid warn-missing-ids parameter")
 	}
+	sourceOnly, err := command.Flags().GetBool("source-only")
+	if err != nil {
+		return errors.New("invalid source-only parameter")
+	}
 	mattermostDir, err := command.Flags().GetString("server-dir")
 	if err != nil {
 		return errors.New("invalid server-dir parameter")
@@ -1160,6 +1165,11 @@ func verifyCmdF(command *cobra.Command, args []string) error {
 	en, err := loadItems(enRaw)
 	if err != nil {
 		return fmt.Errorf("failed to parse the source catalog in %q: %w", translationDir, err)
+	}
+
+	if sourceOnly {
+		fmt.Printf("OK: %s checked; locale catalogs skipped outside a translation run\n", path.Join(translationDir, "en.json"))
+		return nil
 	}
 
 	dirEntries, err := fs.ReadDir(root.FS(), ".")

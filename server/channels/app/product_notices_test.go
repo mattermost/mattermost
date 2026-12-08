@@ -398,10 +398,10 @@ func TestNoticeValidation(t *testing.T) {
 		{
 			name: "notice with correct sku",
 			args: args{
-				sku: "e20",
+				sku: model.LicenseShortSkuEnterprise,
 				notice: &model.ProductNotice{
 					Conditions: model.Conditions{
-						Sku: new(model.NoticeSKUE20),
+						Sku: new(model.NoticeSKU(model.LicenseShortSkuEnterprise)),
 					},
 				},
 			},
@@ -411,10 +411,10 @@ func TestNoticeValidation(t *testing.T) {
 		{
 			name: "notice with incorrect sku",
 			args: args{
-				sku: "e20",
+				sku: model.LicenseShortSkuEnterprise,
 				notice: &model.ProductNotice{
 					Conditions: model.Conditions{
-						Sku: new(model.NoticeSKUE10),
+						Sku: new(model.NoticeSKU(model.LicenseShortSkuProfessional)),
 					},
 				},
 			},
@@ -591,6 +591,7 @@ func TestNoticeFetch(t *testing.T) {
 	// fetch fake notices
 	appErr := th.App.UpdateProductNotices()
 	require.Nil(t, appErr)
+	require.Positive(t, th.App.ch.cachedPostCount)
 
 	// get them for specified user
 	messages, appErr := th.App.GetProductNotices(th.Context, th.BasicUser.Id, th.BasicTeam.Id, model.NoticeClientTypeAll, "1.2.3", "en")
@@ -629,4 +630,43 @@ func TestNoticeFetch(t *testing.T) {
 	views, err = th.App.Srv().Store().ProductNotices().GetViews(th.BasicUser.Id)
 	require.NoError(t, err)
 	require.Len(t, views, 0)
+}
+
+func TestUpdateProductNoticesPostCount(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte("[]"))
+	}))
+	defer server.Close()
+	th := SetupConfigWithStoreMock(t, func(cfg *model.Config) {
+		*cfg.AnnouncementSettings.NoticesURL = server.URL
+		*cfg.AnnouncementSettings.NoticesSkipCache = true
+	})
+
+	mockStore := th.App.Srv().Store().(*mocks.Store)
+	mockStore.On("GetDbVersion", false).Return("16.0", nil)
+	mockProductNoticesStore := mocks.ProductNoticesStore{}
+	mockProductNoticesStore.On("ClearOldNotices", model.ProductNotices{}).Return(nil)
+	mockStore.On("ProductNotices").Return(&mockProductNoticesStore)
+
+	mockUserStore := mocks.UserStore{}
+	mockUserStore.On("Count", model.UserCountOptions{IncludeDeleted: true}).Return(int64(1), nil)
+	mockStore.On("User").Return(&mockUserStore)
+	mockPostStore := mocks.PostStore{}
+	mockStore.On("Post").Return(&mockPostStore)
+	mockPostStore.On("AnalyticsPostCountEstimate").Return(int64(1234), true, nil).Once()
+	mockPostStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, nil).Once()
+	mockPostStore.On("AnalyticsPostCountEstimate").Return(int64(0), false, errors.New("query failed")).Once()
+
+	require.Nil(t, th.App.UpdateProductNotices())
+	require.Equal(t, int64(1234), th.App.ch.cachedPostCount)
+
+	// An unknown estimate keeps the previous count.
+	require.Nil(t, th.App.UpdateProductNotices())
+	require.Equal(t, int64(1234), th.App.ch.cachedPostCount)
+
+	// So does a failed one.
+	require.Nil(t, th.App.UpdateProductNotices())
+	require.Equal(t, int64(1234), th.App.ch.cachedPostCount)
 }

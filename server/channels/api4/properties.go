@@ -33,13 +33,19 @@ const (
 	targetAccessBotManager     targetAccessPath = "bot_manager"
 )
 
+// propertyRoutesEnabled reports whether any feature stored through the generic
+// Properties API is on. The session and local routers both gate on it, so the
+// local routes are never served when the session ones are not.
+func propertyRoutesEnabled(flags *model.FeatureFlags) bool {
+	return flags.ManagedChannelCategories ||
+		flags.ClassificationMarkings ||
+		flags.SessionAttributes ||
+		flags.PostAttributes ||
+		flags.ChannelAttributes
+}
+
 func (api *API) InitProperties() {
-	if api.srv.Config().FeatureFlags.IntegratedBoards ||
-		api.srv.Config().FeatureFlags.ManagedChannelCategories ||
-		api.srv.Config().FeatureFlags.ClassificationMarkings ||
-		api.srv.Config().FeatureFlags.SessionAttributes ||
-		api.srv.Config().FeatureFlags.PostAttributes ||
-		api.srv.Config().FeatureFlags.ChannelAttributes {
+	if propertyRoutesEnabled(api.srv.Config().FeatureFlags) {
 		api.BaseRoutes.PropertyFields.Handle("", api.APISessionRequired(getPropertyFields)).Methods(http.MethodGet)
 		api.BaseRoutes.PropertyFieldsSearch.Handle("", api.APISessionRequired(searchPropertyFields)).Methods(http.MethodPost)
 		api.BaseRoutes.GlobalAttributesSearch.Handle("", api.APISessionRequired(searchGlobalAttributeListing)).Methods(http.MethodPost)
@@ -51,6 +57,7 @@ func (api *API) InitProperties() {
 		api.BaseRoutes.PropertyField.Handle("", api.APISessionRequired(deletePropertyField)).Methods(http.MethodDelete)
 
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(getPropertyFieldOptions)).Methods(http.MethodGet)
+		api.BaseRoutes.PropertyFieldOptions.Handle("/in_use", api.APISessionRequired(getPropertyFieldOptionsInUse)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(createPropertyFieldOptions)).Methods(http.MethodPost)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(patchPropertyFieldOptions)).Methods(http.MethodPatch)
 		api.BaseRoutes.PropertyFieldOptions.Handle("", api.APISessionRequired(deletePropertyFieldOptions)).Methods(http.MethodDelete)
@@ -94,39 +101,41 @@ func getPropertyAPIGroup(c *Context, callerName string) *model.PropertyGroup {
 	return group
 }
 
-// requireChannelAttributeLicense gates channel-scoped objects in the
-// access_control group. They are the storage behind channel attributes and
-// classification's channel banner, which are Enterprise Advanced. The same
-// group also holds user attributes, which are not, so the tier is checked per
-// object type rather than on the group as a whole.
-func requireChannelAttributeLicense(c *Context, group *model.PropertyGroup, callerName string, objectTypes ...string) bool {
-	if group.Name != model.AccessControlPropertyGroupName {
+// requireResourceAttributeLicense gates channel- and post-scoped objects in the
+// access_control group. Channel objects are the storage behind channel
+// attributes and classification's channel banner, and post objects behind post
+// attributes; all of them are Enterprise Advanced. The same group also holds
+// user attributes, which are not, so the tier is checked per object type rather
+// than on the group as a whole.
+func requireResourceAttributeLicense(c *Context, group *model.PropertyGroup, callerName string, objectTypes ...string) bool {
+	if group.Name != model.AccessControlPropertyGroupName || model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		return true
 	}
 
-	if !slices.Contains(objectTypes, model.PropertyFieldObjectTypeChannel) {
-		return true
-	}
-
-	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
+	if slices.Contains(objectTypes, model.PropertyFieldObjectTypeChannel) {
 		c.Err = model.NewAppError(callerName, "api.property.channel_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		return false
+	}
+
+	if slices.Contains(objectTypes, model.PropertyFieldObjectTypePost) {
+		c.Err = model.NewAppError(callerName, "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 		return false
 	}
 
 	return true
 }
 
-// requireChannelAttributeLicenseForTemplate refuses a request against an
-// access_control template that a channel field links to, unless the license is
-// Enterprise Advanced. requireChannelAttributeLicense cannot catch this case:
-// it runs before any field is read and keys on the object type in the URL,
-// which is "template" here. Sets c.Err and returns false on refusal.
+// requireResourceAttributeLicenseForTemplate refuses a request against an
+// access_control template that a channel or post field links to, unless the
+// license is Enterprise Advanced. requireResourceAttributeLicense cannot catch
+// this case: it runs before any field is read and keys on the object type in
+// the URL, which is "template" here. Sets c.Err and returns false on refusal.
 //
-// Best-effort: this catches a template a channel field links to directly.
-// A linked field may not itself be a link target, so a chain cannot hide
-// the template; dependents still come and go, so the answer is only as
+// Best-effort: this catches a template a channel or post field links to
+// directly. A linked field may not itself be a link target, so a chain cannot
+// hide the template; dependents still come and go, so the answer is only as
 // good as this moment.
-func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, group *model.PropertyGroup, field *model.PropertyField, callerName string) bool {
+func requireResourceAttributeLicenseForTemplate(c *Context, rctx request.CTX, group *model.PropertyGroup, field *model.PropertyField, callerName string) bool {
 	if group.Name != model.AccessControlPropertyGroupName ||
 		field.ObjectType != model.PropertyFieldObjectTypeTemplate ||
 		model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
@@ -134,7 +143,7 @@ func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, gro
 	}
 
 	dependents, searchErr := c.App.SearchPropertyFields(rctx, group.ID, model.PropertyFieldSearchOpts{
-		ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel},
+		ObjectTypes:   []string{model.PropertyFieldObjectTypeChannel, model.PropertyFieldObjectTypePost},
 		LinkedFieldID: field.ID,
 		PerPage:       1,
 	})
@@ -143,7 +152,11 @@ func requireChannelAttributeLicenseForTemplate(c *Context, rctx request.CTX, gro
 		return false
 	}
 	if len(dependents) > 0 {
-		c.Err = model.NewAppError(callerName, "api.property.channel_attributes.license.app_error", nil, "", http.StatusNotImplemented)
+		errorID := "api.property.channel_attributes.license.app_error"
+		if dependents[0].ObjectType == model.PropertyFieldObjectTypePost {
+			errorID = "api.property.post_attributes.license.app_error"
+		}
+		c.Err = model.NewAppError(callerName, errorID, nil, "", http.StatusNotImplemented)
 		return false
 	}
 
@@ -166,10 +179,9 @@ func resolvePropertyGroupParam(c *Context, r *http.Request) string {
 		return ""
 	}
 
-	// The licence hook refuses every access_control read without an Enterprise
-	// licence, so hydrating would mark every post property_values_unavailable.
-	// Refuse the request once, with a clear status, instead.
-	if group.Name == model.AccessControlPropertyGroupName && !model.MinimumEnterpriseLicense(c.App.License()) {
+	// Post attributes are Enterprise Advanced. Refuse the request once, with a
+	// clear status, rather than serving posts without their values.
+	if group.Name == model.AccessControlPropertyGroupName && !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
 		c.Err = model.NewAppError("resolvePropertyGroupParam", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 		return ""
 	}
@@ -195,7 +207,7 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "createPropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "createPropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -234,6 +246,11 @@ func createPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	// permission levels it replaces.
 	if field.Permissions != nil && !servesV3(c, group) {
 		c.Err = model.NewAppError("createPropertyField", "api.property_field.patch.permissions_not_supported.app_error", nil, "", http.StatusBadRequest)
+		return
+	}
+
+	if (len(field.Bounds) > 0 || field.Mutability != "") && !servesV3(c, group) {
+		c.Err = model.NewAppError("createPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
 		return
 	}
 
@@ -524,7 +541,7 @@ func searchPropertyFieldsCore(c *Context, w http.ResponseWriter, group *model.Pr
 		opts.TargetType = string(model.PropertyFieldTargetLevelSystem)
 	}
 
-	if !requireChannelAttributeLicense(c, group, callerName, opts.ObjectTypes...) {
+	if !requireResourceAttributeLicense(c, group, callerName, opts.ObjectTypes...) {
 		return
 	}
 
@@ -634,7 +651,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "patchPropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "patchPropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -685,7 +702,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, existingField, "patchPropertyField") {
+	if !requireResourceAttributeLicenseForTemplate(c, rctx, group, existingField, "patchPropertyField") {
 		return
 	}
 
@@ -694,7 +711,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	// PermissionValues is only patchable on a linked field (any object type),
-	// and only to Member or Sysadmin. Requiring LinkedFieldID keeps this off
+	// and only to Member or Sysadmin, or Admin on a channel field, where it is
+	// the default tier. Requiring LinkedFieldID keeps this off
 	// standalone fields, which can have a weaker (Member-level) PermissionField
 	// than a linked field's always-sysadmin one -- without this, a caller who
 	// can already edit a weaker-gated field's definition could use this
@@ -705,7 +723,14 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 			c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_not_linked.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
-		if *patch.PermissionValues != model.PermissionLevelMember && *patch.PermissionValues != model.PermissionLevelSysadmin {
+		switch *patch.PermissionValues {
+		case model.PermissionLevelMember, model.PermissionLevelSysadmin:
+		case model.PermissionLevelAdmin:
+			if existingField.ObjectType != model.PropertyFieldObjectTypeChannel {
+				c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_invalid.app_error", nil, "", http.StatusBadRequest)
+				return
+			}
+		default:
 			c.Err = model.NewAppError("patchPropertyField", "api.property_field.patch.permission_values_invalid.app_error", nil, "", http.StatusBadRequest)
 			return
 		}
@@ -746,6 +771,32 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		permissionsChanged = !model.PermissionsEqual(existingField.Permissions, applied)
 	}
 
+	// Bounds and mutability are the field's definition, so a change to either
+	// takes field.write, never option.write. Keyed on effect like
+	// permissionsChanged, so a v3 client sending back what it was served
+	// alongside an option change is still options-only. Absent or null keeps
+	// the stored value; [] removes every rule. Held back and assigned only once
+	// the caller has been gated.
+	patchedBounds := existingField.Bounds
+	patchedMutability := existingField.Mutability
+	boundsChanged := false
+	if patch.Bounds != nil || patch.Mutability != nil {
+		if !servesV3(c, group) {
+			c.Err = model.NewAppError("patchPropertyField", "api.property_field.bounds_not_supported.app_error", nil, "", http.StatusBadRequest)
+			return
+		}
+		if patch.Bounds != nil {
+			patchedBounds = *patch.Bounds
+			boundsChanged = !model.PropertyBoundsEqual(existingField.Bounds, patchedBounds)
+		}
+		if patch.Mutability != nil {
+			// An empty mutability means mutable, as on a stored field; keeping ""
+			// would read as "not stated" downstream and leave the stored lock.
+			patchedMutability = patch.Mutability.OrMutable()
+			boundsChanged = boundsChanged || patchedMutability != existingField.Mutability.OrMutable()
+		}
+	}
+
 	// Mirrors permissionsChanged above: an options-only patch is gated on
 	// option.write only when the submitted option list actually differs from
 	// what is stored, not merely because it is the only attr present.
@@ -758,7 +809,7 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// Permission branching (session-bound): options-only patches use a
 	// narrower permission than full edits.
-	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged, optionsChanged)
+	isOptionsOnly := isOptionsOnlyPatch(patch, permissionsChanged || boundsChanged, optionsChanged)
 	if isOptionsOnly && !existingField.Type.SupportsOptions() {
 		isOptionsOnly = false
 	}
@@ -817,6 +868,8 @@ func patchPropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 	}
 
 	existingField.Permissions = patchedPermissions
+	existingField.Bounds = patchedBounds
+	existingField.Mutability = patchedMutability
 	existingField.Patch(patch, true)
 
 	// Anti-lockout, as on create: field.write was checked against the stored
@@ -859,7 +912,7 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "deletePropertyField", c.Params.ObjectType) {
+	if !requireResourceAttributeLicense(c, group, "deletePropertyField", c.Params.ObjectType) {
 		return
 	}
 
@@ -880,7 +933,7 @@ func deletePropertyField(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !requireChannelAttributeLicenseForTemplate(c, rctx, group, existingField, "deletePropertyField") {
+	if !requireResourceAttributeLicenseForTemplate(c, rctx, group, existingField, "deletePropertyField") {
 		return
 	}
 
@@ -952,7 +1005,7 @@ func getPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request, o
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "getPropertyValues", objectType) {
+	if !requireResourceAttributeLicense(c, group, "getPropertyValues", objectType) {
 		return
 	}
 
@@ -1067,7 +1120,7 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 		return
 	}
 
-	if !requireChannelAttributeLicense(c, group, "patchPropertyValues", objectType) {
+	if !requireResourceAttributeLicense(c, group, "patchPropertyValues", objectType) {
 		return
 	}
 
@@ -1146,6 +1199,8 @@ func patchPropertyValuesCore(c *Context, w http.ResponseWriter, r *http.Request,
 		}
 	}
 
+	// A local session has no user, so CreatedBy and UpdatedBy stay empty there;
+	// hooks identify the caller through rctx instead.
 	userID := c.AppContext.Session().UserId
 	values := make([]*model.PropertyValue, len(items))
 	for i, item := range items {
@@ -1269,6 +1324,7 @@ func userTargetAccess(c *Context, groupName, targetID string, write bool) (targe
 	if targetID == session.UserId {
 		return targetAccessSelf, true
 	}
+	// A local session has no user to check against and acts as a system admin.
 	if session.IsUnrestricted() {
 		return targetAccessLocal, true
 	}
@@ -1360,8 +1416,9 @@ func sessionCallerID(c *Context) string {
 // service may redefine is set up through the plugin API, which does not come
 // through here; a field that does end up at none is recovered through the
 // plugin API too. The local-mode exemption is defensive only, matching the
-// field.write decision itself: these routes are registered for session
-// callers alone, so local mode never reaches this check.
+// field.write decision itself: the field create and patch routes, its only
+// callers, are registered for session callers alone, so local mode never
+// reaches this check.
 func permissionsLockOutSystemAdmins(session model.Session, permissions *model.Permissions) bool {
 	if session.IsUnrestricted() || permissions == nil {
 		return false
