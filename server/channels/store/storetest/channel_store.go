@@ -10793,6 +10793,102 @@ func testChannelStoreHiddenFromChannelList(t *testing.T, rctx request.CTX, ss st
 		require.Equal(t, hidden.Id, ch.Id)
 		require.True(t, ch.HiddenFromChannelList)
 	})
+
+	t.Run("GetMembersForUserWithPagination excludes hidden", func(t *testing.T) {
+		members, gErr := ss.Channel().GetMembersForUserWithPagination(userID, 0, 100)
+		require.NoError(t, gErr)
+		memberChannelIDs := make([]string, 0, len(members))
+		for _, m := range members {
+			memberChannelIDs = append(memberChannelIDs, m.ChannelId)
+		}
+		require.Contains(t, memberChannelIDs, visible.Id)
+		require.NotContains(t, memberChannelIDs, hidden.Id)
+	})
+
+	t.Run("GetChannelsWithUnreadsAndWithMentions excludes hidden", func(t *testing.T) {
+		unreads, _, _, gErr := ss.Channel().GetChannelsWithUnreadsAndWithMentions(rctx, []string{visible.Id, hidden.Id}, userID, model.StringMap{})
+		require.NoError(t, gErr)
+		require.NotContains(t, unreads, hidden.Id)
+	})
+
+	t.Run("GetTeamChannelsWithUnreadAndMentions excludes hidden", func(t *testing.T) {
+		unreads, _, _, gErr := ss.Channel().GetTeamChannelsWithUnreadAndMentions(rctx, teamID, userID, model.StringMap{})
+		require.NoError(t, gErr)
+		require.NotContains(t, unreads, hidden.Id)
+	})
+
+	t.Run("Autocomplete excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().Autocomplete(rctx, userID, "Hidden", false, false)
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in Autocomplete")
+		}
+	})
+
+	t.Run("AutocompleteInTeam excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().AutocompleteInTeam(rctx, teamID, userID, "Hidden", false, false)
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in AutocompleteInTeam")
+		}
+	})
+
+	t.Run("AutocompleteInTeamForSearch excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().AutocompleteInTeamForSearch(teamID, userID, "Hidden", false)
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in AutocompleteInTeamForSearch")
+		}
+	})
+
+	t.Run("SearchInTeam excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().SearchInTeam(teamID, "Hidden", false)
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in SearchInTeam")
+		}
+	})
+
+	t.Run("SearchForUserInTeam excludes hidden", func(t *testing.T) {
+		channels, gErr := ss.Channel().SearchForUserInTeam(userID, teamID, "Hidden", false)
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in SearchForUserInTeam")
+		}
+	})
+
+	t.Run("SearchMore excludes hidden", func(t *testing.T) {
+		otherUserID := model.NewId()
+		u2 := &model.User{Email: MakeEmail(), Nickname: model.NewId()}
+		_, err2 := ss.User().Save(rctx, u2)
+		require.NoError(t, err2)
+		otherUserID = u2.Id
+		_, nErr2 := ss.Team().SaveMember(rctx, &model.TeamMember{TeamId: teamID, UserId: otherUserID}, -1)
+		require.NoError(t, nErr2)
+
+		channels, gErr := ss.Channel().SearchMore(otherUserID, teamID, "Hidden")
+		require.NoError(t, gErr)
+		for _, ch := range channels {
+			require.NotEqual(t, hidden.Id, ch.Id, "hidden channel must not appear in SearchMore")
+		}
+	})
+
+	t.Run("GetDeleted excludes hidden", func(t *testing.T) {
+		deletedHidden, nErr2 := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:                teamID,
+			DisplayName:           "Deleted Hidden",
+			Name:                  NewTestID(),
+			Type:                  model.ChannelTypeOpen,
+			HiddenFromChannelList: true,
+		}, -1)
+		require.NoError(t, nErr2)
+		require.NoError(t, ss.Channel().Delete(deletedHidden.Id, model.GetMillis()))
+
+		channels, gErr := ss.Channel().GetDeleted(teamID, 0, 100, userID, true)
+		require.NoError(t, gErr)
+		ids := channelIDs(channels)
+		require.NotContains(t, ids, deletedHidden.Id, "hidden channel must not appear in GetDeleted")
+	})
 }
 
 func channelIDs(channels model.ChannelList) []string {

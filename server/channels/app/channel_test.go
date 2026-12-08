@@ -4482,3 +4482,35 @@ func TestPatchChannelDefaultCategoryReapplyIsIdempotent(t *testing.T) {
 		}
 	}
 }
+
+func TestHiddenChannelSkipsJoinLeaveMessages(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+
+	hidden := &model.Channel{
+		DisplayName:           "Hidden Page Channel",
+		Name:                  "hidden-page-" + model.NewId(),
+		Type:                  model.ChannelTypeOpen,
+		TeamId:                th.BasicTeam.Id,
+		HiddenFromChannelList: true,
+	}
+	hidden, appErr := th.App.CreateChannel(th.Context, hidden, false)
+	require.Nil(t, appErr)
+
+	_, appErr = th.App.AddUserToChannel(th.Context, th.BasicUser, hidden, false)
+	require.Nil(t, appErr)
+
+	posts, appErr := th.App.GetPostsPage(th.Context, model.GetPostsOptions{
+		ChannelId: hidden.Id,
+		Page:      0,
+		PerPage:   60,
+	})
+	require.Nil(t, appErr)
+
+	for _, post := range posts.Posts {
+		require.NotEqual(t, model.PostTypeJoinChannel, post.Type,
+			"hidden channel must not get join system posts")
+		require.NotEqual(t, model.PostTypeLeaveChannel, post.Type,
+			"hidden channel must not get leave system posts")
+	}
+}
