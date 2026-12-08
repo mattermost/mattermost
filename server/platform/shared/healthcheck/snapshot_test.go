@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mattermost/mattermost/server/public/model"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -236,4 +237,93 @@ func licensedDiagnostics(cluster bool) *model.NodeDiagnostics {
 	return &model.NodeDiagnostics{Diagnostics: &model.SupportPacketDiagnostics{
 		License: model.SupportPacketLicense{SkuShortName: model.LicenseShortSkuProfessional, Features: &model.Features{Cluster: model.NewPointer(cluster)}},
 	}}
+}
+
+func TestNewCollectedSnapshot(t *testing.T) {
+	t.Parallel()
+
+	reporting := func(hostname string, isLeader bool) *model.NodeDiagnostics {
+		var diag model.SupportPacketDiagnostics
+		diag.Server.Hostname = model.NewPointer(hostname)
+		diag.Cluster.IsLeader = isLeader
+		return &model.NodeDiagnostics{Diagnostics: &diag, Errors: model.SectionErrors{}}
+	}
+	leaders := func(s *Snapshot) []string {
+		var hostnames []string
+		for _, node := range s.Nodes() {
+			if node.IsLeader {
+				hostnames = append(hostnames, node.Hostname)
+			}
+		}
+		return hostnames
+	}
+
+	t.Run("the node that reports is_leader leads, whichever node collected", func(t *testing.T) {
+		collector := &NodeSnapshot{Hostname: "node-1", Diagnostics: reporting("node-1", false)}
+		s := NewCollectedSnapshot([]*NodeSnapshot{
+			collector,
+			{Hostname: "node-2", Diagnostics: reporting("node-2", true)},
+			{Hostname: "node-3", Diagnostics: reporting("node-3", false)},
+		}, collector)
+
+		assert.Equal(t, []string{"node-2"}, leaders(s))
+	})
+
+	t.Run("the collector leads when no node reports is_leader", func(t *testing.T) {
+		collector := &NodeSnapshot{Hostname: "node-2", Diagnostics: reporting("node-2", false)}
+		s := NewCollectedSnapshot([]*NodeSnapshot{
+			{Hostname: "node-1", Diagnostics: reporting("node-1", false)},
+			collector,
+			{Hostname: "node-3", CollectErr: ErrNodeNoReply},
+		}, collector)
+
+		assert.Equal(t, []string{"node-2"}, leaders(s))
+	})
+
+	t.Run("without a collector, the first node by hostname with diagnostics leads", func(t *testing.T) {
+		s := NewCollectedSnapshot([]*NodeSnapshot{
+			{Hostname: "node-3", Diagnostics: reporting("node-3", false)},
+			{Hostname: "node-1", CollectErr: ErrNodeNoReply},
+			{Hostname: "node-2", Diagnostics: reporting("node-2", false)},
+		}, nil)
+
+		assert.Equal(t, []string{"node-2"}, leaders(s))
+	})
+
+	t.Run("a collector without diagnostics does not lead", func(t *testing.T) {
+		collector := &NodeSnapshot{Hostname: "node-1"}
+		s := NewCollectedSnapshot([]*NodeSnapshot{
+			collector,
+			{Hostname: "node-2", Diagnostics: reporting("node-2", false)},
+		}, collector)
+
+		assert.Equal(t, []string{"node-2"}, leaders(s))
+	})
+
+	t.Run("no node leads when none has diagnostics", func(t *testing.T) {
+		s := NewCollectedSnapshot([]*NodeSnapshot{
+			{Hostname: "node-2"},
+			{Hostname: "node-1", CollectErr: ErrNodeNoReply},
+		}, nil)
+
+		_, ok := s.Leader()
+		assert.False(t, ok)
+	})
+
+	t.Run("a node without a hostname takes it from its diagnostics", func(t *testing.T) {
+		s := NewCollectedSnapshot([]*NodeSnapshot{{Diagnostics: reporting("host-a", false)}}, nil)
+
+		nodes := s.Nodes()
+		require.Len(t, nodes, 1)
+		assert.Equal(t, "host-a", nodes[0].Hostname)
+		assert.True(t, nodes[0].IsLeader)
+	})
+
+	t.Run("a node's own hostname wins over its diagnostics", func(t *testing.T) {
+		s := NewCollectedSnapshot([]*NodeSnapshot{{Hostname: "10.0.0.1", Diagnostics: reporting("node-1", false)}}, nil)
+
+		nodes := s.Nodes()
+		require.Len(t, nodes, 1)
+		assert.Equal(t, "10.0.0.1", nodes[0].Hostname)
+	})
 }

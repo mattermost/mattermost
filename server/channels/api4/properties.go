@@ -37,8 +37,7 @@ const (
 // Properties API is on. The session and local routers both gate on it, so the
 // local routes are never served when the session ones are not.
 func propertyRoutesEnabled(flags *model.FeatureFlags) bool {
-	return flags.IntegratedBoards ||
-		flags.ManagedChannelCategories ||
+	return flags.ManagedChannelCategories ||
 		flags.ClassificationMarkings ||
 		flags.SessionAttributes ||
 		flags.PostAttributes ||
