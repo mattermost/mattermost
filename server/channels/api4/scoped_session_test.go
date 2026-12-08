@@ -1439,12 +1439,9 @@ func TestScopedSessionWrites(t *testing.T) {
 
 		_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, elsewhere.Id, patch)
 		requireScopeError(t, resp, err)
-		missingStatus := func() int {
-			_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, model.NewId(), patch)
-			requireScopeError(t, resp, err)
-			return resp.StatusCode
-		}()
-		assert.Equal(t, missingStatus, resp.StatusCode)
+		_, missingResp, missingErr := f.client.UpdateChannelBookmark(ctx, f.project.Id, model.NewId(), patch)
+		requireScopeError(t, missingResp, missingErr)
+		assert.Equal(t, missingResp.StatusCode, resp.StatusCode)
 	})
 
 	t.Run("an archived write channel gets the scope error", func(t *testing.T) {
