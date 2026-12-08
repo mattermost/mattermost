@@ -563,6 +563,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		model.ClusterEventBusyStateChanged,
 		model.ClusterEventReloadSaml,
 		model.ClusterEventSharedChannelSyncTask,
+		model.ClusterEventAuthSettingsChanged,
 	} {
 		m.ClusterEventMap[event] = m.ClusterEventTypeCounters.With(prometheus.Labels{"name": string(event)})
 	}

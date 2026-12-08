@@ -105,6 +105,7 @@ type SqlStoreStores struct {
 	postPersistentNotification store.PostPersistentNotificationStore
 	desktopTokens              store.DesktopTokensStore
 	signInEvent                store.SignInEventStore
+	authenticationPolicy       store.AuthenticationPolicyStore
 	channelBookmarks           store.ChannelBookmarkStore
 	channelGuard               store.ChannelGuardStore
 	scheduledPost              store.ScheduledPostStore
@@ -301,6 +302,7 @@ func New(settings model.SqlSettings, logger mlog.LoggerIFace, metrics einterface
 	store.stores.postPersistentNotification = newSqlPostPersistentNotificationStore(store)
 	store.stores.desktopTokens = newSqlDesktopTokensStore(store, metrics)
 	store.stores.signInEvent = newSqlSignInEventStore(store)
+	store.stores.authenticationPolicy = newSqlAuthenticationPolicyStore(store)
 	store.stores.channelBookmarks = newSqlChannelBookmarkStore(store)
 	store.stores.channelGuard = newSqlChannelGuardStore(store)
 	store.stores.scheduledPost = newScheduledPostStore(store)
@@ -920,6 +922,10 @@ func (ss *SqlStore) PostPersistentNotification() store.PostPersistentNotificatio
 
 func (ss *SqlStore) SignInEvent() store.SignInEventStore {
 	return ss.stores.signInEvent
+}
+
+func (ss *SqlStore) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	return ss.stores.authenticationPolicy
 }
 
 func (ss *SqlStore) DesktopTokens() store.DesktopTokensStore {

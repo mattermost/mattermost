@@ -39,6 +39,7 @@ type Store struct {
 	config               *model.Config
 	configNoEnv          *model.Config
 	configCustomDefaults *model.Config
+	overlay              Overlay
 
 	readOnly   bool
 	readOnlyFF bool
@@ -168,11 +169,16 @@ func (s *Store) GetEnvironmentOverridesWithFilter(filter func(reflect.StructFiel
 }
 
 // RemoveEnvironmentOverrides returns a new config without the environment
-// overrides.
+// overrides or the overlay, as it would be stored.
 func (s *Store) RemoveEnvironmentOverrides(cfg *model.Config) *model.Config {
 	s.configLock.RLock()
 	defer s.configLock.RUnlock()
-	return removeEnvOverrides(cfg, s.configNoEnv, s.GetEnvironmentOverrides())
+	noEnv := removeEnvOverrides(cfg, s.configNoEnv, s.GetEnvironmentOverrides())
+	stored, err := removeOverlay(noEnv, s.configNoEnv, s.overlay)
+	if err != nil {
+		return noEnv
+	}
+	return stored
 }
 
 // SetReadOnlyFF sets whether feature flags should be written out to
@@ -204,8 +210,12 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	// data from the existing config as necessary.
 	Desanitize(oldCfg, newCfg)
 
-	// We apply back environment overrides since the input config may or
-	// may not have them applied.
+	// The overlay and then environment overrides are applied back since the
+	// input config may or may not have them applied.
+	newCfg, err := applyOverlay(newCfg, s.overlay)
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "failed to apply the config overlay")
+	}
 	newCfg = applyEnvironmentMap(newCfg, GetEnvironment())
 	fixConfig(newCfg)
 
@@ -215,6 +225,11 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 
 	// We attempt to remove any environment override that may be present in the input config.
 	newCfgNoEnv := removeEnvOverrides(newCfg, oldCfgNoEnv, s.GetEnvironmentOverrides())
+	// The stored config keeps its own values for the overlaid settings.
+	newCfgNoEnv, err = removeOverlay(newCfgNoEnv, oldCfgNoEnv, s.overlay)
+	if err != nil {
+		return nil, nil, errors.Wrap(err, "failed to remove the config overlay")
+	}
 
 	// Don't store feature flags unless we are on MM cloud
 	// MM cloud uses config in the DB as a cache of the feature flag
@@ -230,7 +245,7 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 		newCfgNoEnv.FeatureFlags = nil
 	}
 
-	if err := s.backingStore.Set(newCfgNoEnv); err != nil {
+	if err = s.backingStore.Set(newCfgNoEnv); err != nil {
 		return nil, nil, errors.Wrap(err, "failed to persist")
 	}
 
@@ -258,6 +273,46 @@ func (s *Store) Set(newCfg *model.Config) (*model.Config, *model.Config, error) 
 	}
 
 	return oldCfg, newCfgCopy, nil
+}
+
+// SetOverlay lays overlay over the stored config, under environment
+// variables, in place of any earlier overlay. A nil overlay leaves the stored
+// config in effect. Nothing is written to the backing store. Listeners are
+// called when the effective config changes.
+func (s *Store) SetOverlay(overlay Overlay) error {
+	s.configLock.Lock()
+	defer s.configLock.Unlock()
+
+	oldCfg := s.config.Clone()
+	newCfg, err := applyOverlay(s.configNoEnv, overlay)
+	if err != nil {
+		return errors.Wrap(err, "failed to apply the config overlay")
+	}
+	newCfg = applyEnvironmentMap(newCfg, GetEnvironment())
+	fixConfig(newCfg)
+	// The overlay never holds feature flags, and the effective flags may come
+	// from outside the stored config.
+	newCfg.FeatureFlags = oldCfg.FeatureFlags
+	if appErr := newCfg.IsValid(); appErr != nil {
+		appErr.Translate(i18n.GetUserTranslations("en"))
+		return errors.Wrap(appErr, "the config overlay makes the config invalid")
+	}
+
+	hasChanged, err := equal(oldCfg, newCfg)
+	if err != nil {
+		return errors.Wrap(err, "failed to compare configs")
+	}
+
+	s.overlay = overlay
+	s.config = newCfg
+
+	if hasChanged {
+		newCfgCopy := newCfg.Clone()
+		s.configLock.Unlock()
+		s.invokeConfigListeners(oldCfg, newCfgCopy)
+		s.configLock.Lock()
+	}
+	return nil
 }
 
 // Load updates the current configuration from the backing store, possibly initializing.
@@ -309,6 +364,10 @@ func (s *Store) Load() error {
 	loadedCfgNoEnv := loadedCfg
 	fixConfig(loadedCfgNoEnv)
 
+	loadedCfg, err = applyOverlay(loadedCfg, s.overlay)
+	if err != nil {
+		return errors.Wrap(err, "failed to apply the config overlay")
+	}
 	loadedCfg = applyEnvironmentMap(loadedCfg, GetEnvironment())
 	fixConfig(loadedCfg)
 	if appErr := loadedCfg.IsValid(); appErr != nil {

@@ -64,6 +64,7 @@ const (
 	ClusterEventBusyStateChanged                            ClusterEvent = "busy_state_change"
 	ClusterEventReloadSaml                                  ClusterEvent = "reload_saml"
 	ClusterEventSharedChannelSyncTask                       ClusterEvent = "shared_channel_sync_task"
+	ClusterEventAuthSettingsChanged                         ClusterEvent = "auth_settings_changed"
 	// Note: if you are adding a new event, please also add it in the slice of
 	// m.ClusterEventMap in metrics/metrics.go file.
 

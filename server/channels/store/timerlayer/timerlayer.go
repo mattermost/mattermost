@@ -22,6 +22,7 @@ type TimerLayer struct {
 	AccessControlPolicyStore        store.AccessControlPolicyStore
 	AttributesStore                 store.AttributesStore
 	AuditStore                      store.AuditStore
+	AuthenticationPolicyStore       store.AuthenticationPolicyStore
 	AutoTranslationStore            store.AutoTranslationStore
 	BotStore                        store.BotStore
 	ChannelStore                    store.ChannelStore
@@ -94,6 +95,10 @@ func (s *TimerLayer) Attributes() store.AttributesStore {
 
 func (s *TimerLayer) Audit() store.AuditStore {
 	return s.AuditStore
+}
+
+func (s *TimerLayer) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	return s.AuthenticationPolicyStore
 }
 
 func (s *TimerLayer) AutoTranslation() store.AutoTranslationStore {
@@ -348,6 +353,11 @@ type TimerLayerAttributesStore struct {
 
 type TimerLayerAuditStore struct {
 	store.AuditStore
+	Root *TimerLayer
+}
+
+type TimerLayerAuthenticationPolicyStore struct {
+	store.AuthenticationPolicyStore
 	Root *TimerLayer
 }
 
@@ -1041,6 +1051,86 @@ func (s *TimerLayerAuditStore) Save(audit *model.Audit) error {
 			success = "true"
 		}
 		s.Root.Metrics.ObserveStoreMethodDuration("AuditStore.Save", success, elapsed)
+	}
+	return err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.ApplySettingsCopy(settingsCopy)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.ApplySettingsCopy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetBuiltIn(builtIn)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetBuiltIn", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetBuiltInSessionPolicy(builtIn)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetBuiltInSessionPolicy", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error) {
+	start := time.Now()
+
+	result, err := s.AuthenticationPolicyStore.GetSettingsCopyRecord(id)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.GetSettingsCopyRecord", success, elapsed)
+	}
+	return result, err
+}
+
+func (s *TimerLayerAuthenticationPolicyStore) SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error {
+	start := time.Now()
+
+	err := s.AuthenticationPolicyStore.SeedBuiltIns(authPolicies, sessionPolicies)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("AuthenticationPolicyStore.SeedBuiltIns", success, elapsed)
 	}
 	return err
 }
@@ -16943,6 +17033,7 @@ func New(childStore store.Store, metrics einterfaces.MetricsInterface) *TimerLay
 	newStore.AccessControlPolicyStore = &TimerLayerAccessControlPolicyStore{AccessControlPolicyStore: childStore.AccessControlPolicy(), Root: &newStore}
 	newStore.AttributesStore = &TimerLayerAttributesStore{AttributesStore: childStore.Attributes(), Root: &newStore}
 	newStore.AuditStore = &TimerLayerAuditStore{AuditStore: childStore.Audit(), Root: &newStore}
+	newStore.AuthenticationPolicyStore = &TimerLayerAuthenticationPolicyStore{AuthenticationPolicyStore: childStore.AuthenticationPolicy(), Root: &newStore}
 	newStore.AutoTranslationStore = &TimerLayerAutoTranslationStore{AutoTranslationStore: childStore.AutoTranslation(), Root: &newStore}
 	newStore.BotStore = &TimerLayerBotStore{BotStore: childStore.Bot(), Root: &newStore}
 	newStore.ChannelStore = &TimerLayerChannelStore{ChannelStore: childStore.Channel(), Root: &newStore}

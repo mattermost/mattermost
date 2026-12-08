@@ -91,6 +91,7 @@ type Store interface {
 	PostPersistentNotification() PostPersistentNotificationStore
 	DesktopTokens() DesktopTokensStore
 	SignInEvent() SignInEventStore
+	AuthenticationPolicy() AuthenticationPolicyStore
 	ChannelBookmark() ChannelBookmarkStore
 	ScheduledPost() ScheduledPostStore
 	PropertyGroup() PropertyGroupStore
@@ -850,6 +851,21 @@ type SignInEventStore interface {
 	PermanentDeleteByUser(userID string) (int64, error)
 	// DeleteOlderThan removes at most limit rows that started before createAt.
 	DeleteOlderThan(createAt int64, limit int) (int64, error)
+}
+
+// AuthenticationPolicyStore keeps authentication policies, session policies
+// and the record of each settings copy into them.
+type AuthenticationPolicyStore interface {
+	// SeedBuiltIns adds each built-in policy that has no row yet and leaves
+	// existing ones as they are.
+	SeedBuiltIns(authPolicies []*model.AuthenticationPolicy, sessionPolicies []*model.SessionPolicy) error
+	GetBuiltIn(builtIn string) (*model.AuthenticationPolicy, error)
+	GetBuiltInSessionPolicy(builtIn string) (*model.SessionPolicy, error)
+	GetSettingsCopyRecord(id string) (*model.SettingsCopyRecord, error)
+	// ApplySettingsCopy writes the copied values into the built-in policies
+	// together with the copy record, unless a record with the same ID exists.
+	// It reports whether this call made the copy.
+	ApplySettingsCopy(settingsCopy *model.SettingsCopy) (bool, error)
 }
 
 type EmojiStore interface {

@@ -64,6 +64,7 @@ type Store struct {
 	PostPersistentNotificationStore mocks.PostPersistentNotificationStore
 	DesktopTokensStore              mocks.DesktopTokensStore
 	SignInEventStore                mocks.SignInEventStore
+	AuthenticationPolicyStore       mocks.AuthenticationPolicyStore
 	ChannelBookmarkStore            mocks.ChannelBookmarkStore
 	ChannelGuardStore               mocks.ChannelGuardStore
 	ScheduledPostStore              mocks.ScheduledPostStore
@@ -143,6 +144,9 @@ func (s *Store) PostAcknowledgement() store.PostAcknowledgementStore {
 }
 func (s *Store) PostPersistentNotification() store.PostPersistentNotificationStore {
 	return &s.PostPersistentNotificationStore
+}
+func (s *Store) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	return &s.AuthenticationPolicyStore
 }
 func (s *Store) MarkSystemRanUnitTests()             { /* do nothing */ }
 func (s *Store) Close()                              { /* do nothing */ }
@@ -255,6 +259,7 @@ func (s *Store) AssertExpectations(t mock.TestingT) bool {
 		&s.PostPersistentNotificationStore,
 		&s.DesktopTokensStore,
 		&s.SignInEventStore,
+		&s.AuthenticationPolicyStore,
 		&s.ChannelBookmarkStore,
 		&s.ChannelGuardStore,
 		&s.ScheduledPostStore,

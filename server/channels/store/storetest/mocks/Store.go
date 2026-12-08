@@ -84,6 +84,26 @@ func (_m *Store) Audit() store.AuditStore {
 	return r0
 }
 
+// AuthenticationPolicy provides a mock function with no fields
+func (_m *Store) AuthenticationPolicy() store.AuthenticationPolicyStore {
+	ret := _m.Called()
+
+	if len(ret) == 0 {
+		panic("no return value specified for AuthenticationPolicy")
+	}
+
+	var r0 store.AuthenticationPolicyStore
+	if rf, ok := ret.Get(0).(func() store.AuthenticationPolicyStore); ok {
+		r0 = rf()
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(store.AuthenticationPolicyStore)
+		}
+	}
+
+	return r0
+}
+
 // AutoTranslation provides a mock function with no fields
 func (_m *Store) AutoTranslation() store.AutoTranslationStore {
 	ret := _m.Called()
