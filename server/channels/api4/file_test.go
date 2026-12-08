@@ -2835,7 +2835,7 @@ func TestHeadRequestsFileEndpoints(t *testing.T) {
 	})
 }
 
-const uploadFileAttachmentDeniedErrorID = "api.file.upload_file.abac_denied.app_error"
+const uploadFileAttachmentDeniedErrorID = "api.context.permissions.app_error"
 
 // setupUploadFileAttachmentABAC returns a test helper with permission policies
 // enabled, for tests that install mockUploadFileAttachmentPolicy.
@@ -2846,6 +2846,7 @@ func setupUploadFileAttachmentABAC(t *testing.T) *TestHelper {
 		cfg.FeatureFlags.PermissionPolicies = true
 		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = model.NewPointer(true)
 	}).InitBasic(t)
+	th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
 
 	if *th.App.Config().FileSettings.DriverName == "" {
 		t.Skip("skipping because no file driver is enabled")

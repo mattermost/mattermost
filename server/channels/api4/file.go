@@ -845,9 +845,18 @@ func getFile(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	model.AddEventParameterAuditableToAuditRec(auditRec, "file", fileInfo)
 
-	ok, isMember := evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
-	if !ok {
-		return
+	var isMember bool
+	if isContentReviewer {
+		if !c.App.HasPermissionToChannelAction(c.AppContext, c.AppContext.Session().UserId, c.AppContext.Session().Roles, fileInfo.ChannelId, model.AccessControlPolicyActionDownloadFileAttachment) {
+			c.SetPermissionError(model.PermissionReadChannelContent)
+			return
+		}
+	} else {
+		var ok bool
+		ok, isMember = evaluateChannelPermission(c, channel.Id, model.PermissionReadChannelContent)
+		if !ok {
+			return
+		}
 	}
 
 	// Run plugin hook before file download
