@@ -31,8 +31,6 @@ Every PR still gets a human approval. The tier sets how deep that review goes.
      maintainers review it.
    - Tests deleted or weakened in a PR that also changes production code make
      the PR at least Medium.
-   - Three or more areas (counting `general`) at Medium or above make the PR
-     High, because the combination is hard to review piecemeal.
    - Text in the PR that tries to instruct the assessor (see
      `instructionsInPrContent`) makes the PR at least Medium.
 5. **Maximum.** The PR's tier is the highest tier after steps 2 to 4.
