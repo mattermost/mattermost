@@ -1405,6 +1405,48 @@ func TestScopedSessionWrites(t *testing.T) {
 		})
 	})
 
+	t.Run("direct and group channels get the scope error", func(t *testing.T) {
+		dm, _, err := th.Client.CreateDirectChannel(ctx, th.BasicUser.Id, f.bot.Id)
+		require.NoError(t, err)
+		gm, _, err := th.Client.CreateGroupChannel(ctx, []string{th.BasicUser.Id, th.BasicUser2.Id, f.bot.Id})
+		require.NoError(t, err)
+
+		for name, channel := range map[string]*model.Channel{"direct": dm, "group": gm} {
+			t.Run(name, func(t *testing.T) {
+				_, resp, err := f.client.SaveReaction(ctx, &model.Reaction{UserId: f.bot.Id, PostId: postIn(t, channel).Id, EmojiName: "smile"})
+				requireScopeError(t, resp, err)
+
+				_, resp, err = f.client.CreateChannelBookmark(ctx, linkBookmark(channel.Id))
+				requireScopeError(t, resp, err)
+
+				existing := userBookmarkIn(t, channel)
+				_, resp, err = f.client.UpdateChannelBookmark(ctx, channel.Id, existing.Id, &model.ChannelBookmarkPatch{DisplayName: model.NewPointer("hijacked")})
+				requireScopeError(t, resp, err)
+				_, resp, err = f.client.UpdateChannelBookmarkSortOrder(ctx, channel.Id, existing.Id, 0)
+				requireScopeError(t, resp, err)
+
+				bookmarks, _, err := th.Client.ListChannelBookmarksForChannel(ctx, channel.Id, 0)
+				require.NoError(t, err)
+				require.Len(t, bookmarks, 1, "nothing was written")
+				assert.Equal(t, "link", bookmarks[0].DisplayName)
+			})
+		}
+	})
+
+	t.Run("a bookmark of another channel looks the same as a missing one", func(t *testing.T) {
+		elsewhere := userBookmarkIn(t, f.outside)
+		patch := &model.ChannelBookmarkPatch{DisplayName: model.NewPointer("probe")}
+
+		_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, elsewhere.Id, patch)
+		requireScopeError(t, resp, err)
+		missingStatus := func() int {
+			_, resp, err := f.client.UpdateChannelBookmark(ctx, f.project.Id, model.NewId(), patch)
+			requireScopeError(t, resp, err)
+			return resp.StatusCode
+		}()
+		assert.Equal(t, missingStatus, resp.StatusCode)
+	})
+
 	t.Run("an archived write channel gets the scope error", func(t *testing.T) {
 		archived := th.CreateChannelWithClientAndTeam(t, th.Client, model.ChannelTypePrivate, f.team.Id)
 		th.AddUserToChannel(t, f.bot, archived)

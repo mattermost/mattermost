@@ -10,6 +10,7 @@ import (
 
 	"github.com/mattermost/mattermost/server/public/model"
 	"github.com/mattermost/mattermost/server/public/shared/mlog"
+	"github.com/mattermost/mattermost/server/v8/channels/web"
 )
 
 // stripBookmarkFileInfoIfDenied redacts FileInfo (and the mini_preview it carries) from every
@@ -52,6 +53,16 @@ func clearRemovedBookmarkStoredFields(bookmarks []*model.ChannelBookmarkWithFile
 		bookmark.FileId = ""
 		bookmark.FileInfo = nil
 	}
+}
+
+// rejectScopedSessionDirectChannelWrite denies a scoped session a write in a DM
+// or GM: a scope never grants one, and those branches check only membership.
+func rejectScopedSessionDirectChannelWrite(c *Context, where string) bool {
+	if !c.AppContext.Session().IsScoped() {
+		return false
+	}
+	c.Err = web.NewScopedSessionOutOfScopeError(where)
+	return true
 }
 
 func (api *API) InitChannelBookmarks() {
@@ -113,6 +124,10 @@ func createChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	case model.ChannelTypeGroup, model.ChannelTypeDirect:
 		// Any member of DM/GMs but guests can manage channel bookmarks
+		if rejectScopedSessionDirectChannelWrite(c, "createChannelBookmark") {
+			return
+		}
+
 		if _, errGet := c.App.GetChannelMember(c.AppContext, channel.Id, c.AppContext.Session().UserId); errGet != nil {
 			c.Err = model.NewAppError("createChannelBookmark", "api.channel.bookmark.create_channel_bookmark.direct_or_group_channels.forbidden.app_error", nil, errGet.Message, http.StatusForbidden)
 			return
@@ -207,6 +222,10 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	case model.ChannelTypeGroup, model.ChannelTypeDirect:
 		// Any member of DM/GMs but guests can manage channel bookmarks
+		if rejectScopedSessionDirectChannelWrite(c, "updateChannelBookmark") {
+			return
+		}
+
 		if _, errGet := c.App.GetChannelMember(c.AppContext, channel.Id, c.AppContext.Session().UserId); errGet != nil {
 			c.Err = model.NewAppError("updateChannelBookmark", "api.channel.bookmark.update_channel_bookmark.direct_or_group_channels.forbidden.app_error", nil, errGet.Message, http.StatusForbidden)
 			return
@@ -237,6 +256,10 @@ func updateChannelBookmark(c *Context, w http.ResponseWriter, r *http.Request) {
 
 	// The channel bookmark should belong to the same channel specified in the URL
 	if originalChannelBookmark.ChannelId != c.Params.ChannelId {
+		if c.AppContext.Session().IsScoped() {
+			c.Err = web.NewScopedSessionOutOfScopeError("updateChannelBookmark")
+			return
+		}
 		c.SetInvalidParam("channel_id")
 		return
 	}
@@ -328,6 +351,10 @@ func updateChannelBookmarkSortOrder(c *Context, w http.ResponseWriter, r *http.R
 		isMember = member
 	case model.ChannelTypeGroup, model.ChannelTypeDirect:
 		// Any member of DM/GMs but guests can manage channel bookmarks
+		if rejectScopedSessionDirectChannelWrite(c, "updateChannelBookmarkSortOrder") {
+			return
+		}
+
 		if _, errGet := c.App.GetChannelMember(c.AppContext, channel.Id, c.AppContext.Session().UserId); errGet != nil {
 			c.Err = model.NewAppError("updateChannelBookmarkSortOrder", "api.channel.bookmark.update_channel_bookmark_sort_order.direct_or_group_channels.forbidden.app_error", nil, errGet.Message, http.StatusForbidden)
 			return
