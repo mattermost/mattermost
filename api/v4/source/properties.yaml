@@ -479,14 +479,14 @@
         any user attribute whose name it collides with).
 
 
-        Rows are sorted by `field.attrs.sort_order` ascending when that value
-        is numeric. Rows without a numeric `sort_order` follow, sorted by
-        display name (falling back to the field name), ignoring case, then by
-        id. Resource types this server does not offer (channels
-        below Enterprise Advanced or with channel attributes disabled, posts
-        below Enterprise Advanced or with post attributes disabled) are left
-        out of rows and of `applies_to`, and the Classification Markings
-        template is left out unless Classification Markings is available.
+        Rows are sorted by `field.attrs.sort_order` ascending, then by display
+        name (falling back to the field name), ignoring case, then by id. Rows
+        without a numeric `sort_order` follow the numbered ones. Resource types
+        this server does not offer (channels below Enterprise Advanced or with
+        channel attributes disabled, posts below Enterprise Advanced or with
+        post attributes disabled) are left out of rows and of `applies_to`, and
+        the Classification Markings template is left out unless Classification
+        Markings is available.
 
         ##### Permissions
 
@@ -560,10 +560,6 @@
         `attrs.sort_order` is set to its index in that list. The write touches
         only `sort_order`, including on plugin-owned rows whose definition a
         system admin cannot otherwise patch.
-
-
-        Until the first successful call, rows have no `sort_order` and the
-        listing stays in display-name order.
 
 
         ##### Permissions

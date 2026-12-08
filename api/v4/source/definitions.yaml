@@ -707,7 +707,8 @@ components:
             Additional attributes. In the `access_control` group,
             `display_name` is the label shown in the UI, up to 255 characters
             (400 otherwise). `sort_order` is a number: the Attribute Management
-            listing sorts by it ascending. It is written by
+            listing sorts by it ascending, then by display name. Create sets it
+            to one past the current maximum; reorder rewrites it through
             `PUT /api/v4/properties/groups/access_control/attributes/order`.
 
 

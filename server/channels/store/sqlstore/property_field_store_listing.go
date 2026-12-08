@@ -162,9 +162,8 @@ func (s *SqlPropertyFieldStore) SearchGlobalAttributeListing(rctx request.CTX, o
 	db := s.DBXFromContext(rctx.Context())
 	builder := s.tableSelectQuery.
 		Where(listingWhere(opts)).
-		// Numeric attrs.sort_order leads. Rows without one (nothing has been
-		// reordered yet, or a field created before custom order existed) keep
-		// today's display-name order among themselves, after every numbered row.
+		// Listing order: numeric attrs.sort_order, then display name (or Name),
+		// then ID. Rows without a numeric sort_order follow the numbered ones.
 		// Squirrel treats every '?' as a placeholder, including one inside a
 		// string, so the number pattern is written without one.
 		OrderByClause(
