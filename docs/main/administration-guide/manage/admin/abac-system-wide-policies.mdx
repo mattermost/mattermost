@@ -151,7 +151,7 @@ To create a permission policy:
 2.  Enter a unique policy name.
 3.  Under **Who this policy applies to**, select the role the policy applies to: **Guest users**, **Members**, **System administrators**, or **Bot accounts**. System admins and bots also fall back to a **Members** policy when no policy for their role covers the same permissions.
 4.  Under **User attribute requirements**, define the rules users must meet, in [Simple Mode or Advanced Mode](#define-access-control-policies).
-5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**. From Mattermost v12.3, you can also choose **Channel Read Access**, **Channel Write Access**, or **Manage Channel**.
+5.  Under **What permissions are modified**, select **Add permission** and choose **Upload Files**, **Download Files**, or **Create burn-on-read message**. From Mattermost v12.3, you can also choose **Channel Read Access**, **Channel Write Access**, or **Manage Channel**, except in a **Bot accounts** policy.
 6.  Optionally, select **Simulate rules** to [preview the outcome](#simulate-access) for specific users.
 7.  Select **Save**.
 
