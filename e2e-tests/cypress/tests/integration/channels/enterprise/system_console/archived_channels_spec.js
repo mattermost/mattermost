@@ -64,8 +64,8 @@ describe('Archived channels', () => {
         // * Verify the Unarchive Channel button is visible
         cy.findByRole('button', {name: 'Unarchive Channel', timeout: TIMEOUTS.TWO_SEC}).should('be.visible').should('be.enabled');
 
-        // * Verify that only one widget is visible
-        cy.get('.AdminPanel').should('be.visible').and('have.length', 1);
+        // * Verify that only the channel profile and the channel management widgets are visible
+        cy.get('.AdminPanel').should('be.visible').and('have.length', 2);
     });
 
     it('can be unarchived', () => {
