@@ -7,7 +7,7 @@ import type {CustomEmoji} from '@mattermost/types/emojis';
 
 import {CATEGORIES_CONTAINER_HEIGHT, CUSTOM_EMOJIS_PER_PAGE, EMOJI_CONTAINER_HEIGHT} from 'components/emoji_picker/constants';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {act, renderWithContext} from 'tests/react_testing_utils';
 import {WindowSizes} from 'utils/constants';
 
 import EmojiPickerCurrentResults from './emoji_picker_current_results';
@@ -107,6 +107,38 @@ describe('EmojiPickerCurrentResults', () => {
             expect(getCustomEmojis).toHaveBeenCalledTimes(1);
             expect(getCustomEmojis).toHaveBeenCalledWith(0, CUSTOM_EMOJIS_PER_PAGE);
             expect(incrementEmojiPickerPage).toHaveBeenCalledTimes(1);
+        });
+
+        test('should pick up a skipped call once the page moves on', async () => {
+            const resolvers: Array<(result: {data: CustomEmoji[]}) => void> = [];
+            const getCustomEmojis = jest.fn(() => new Promise<{data: CustomEmoji[]}>((resolve) => {
+                resolvers.push(resolve);
+            }));
+
+            const renderAtPage = (customEmojiPage: number) => (
+                <EmojiPickerCurrentResults
+                    {...baseProps}
+                    customEmojisEnabled={true}
+                    customEmojiPage={customEmojiPage}
+                    getCustomEmojis={getCustomEmojis}
+                />
+            );
+
+            const {rerender} = renderWithContext(renderAtPage(0));
+
+            const first = mockLoadMoreItems();
+            const skipped = mockLoadMoreItems();
+
+            resolvers.forEach((resolve) => resolve({data: fullPage()}));
+            await Promise.all([first, skipped]);
+
+            // InfiniteLoader will not ask for the skipped range again, so the next page has to come from the retry
+            await act(async () => {
+                rerender(renderAtPage(1));
+            });
+
+            expect(getCustomEmojis).toHaveBeenCalledTimes(2);
+            expect(getCustomEmojis).toHaveBeenNthCalledWith(2, 1, CUSTOM_EMOJIS_PER_PAGE);
         });
 
         test('should request the next page once the page in flight resolves', async () => {
