@@ -200,7 +200,9 @@ Here are your instructions:
 
 15.  **Verbs:** Start a bullet with "Added" only when the note is about something new being added. A note that is already a sentence with its own verb (such as "``GET /api/v4/posts/{post_id}/thread`` with ``updatesOnly=true`` now includes deleted replies") is kept as that sentence, or rewritten with a fitting verb ("Updated ... so that ..."); never put "Added" in front of it.
 
-16.  **Dependency changes that change behaviour:** A note that replaces or upgrades a library and also says what now behaves differently for administrators or users (what is now rejected, required or checked) goes under `#### Important Upgrade Notes` in `### Upgrade Impact`, not under `### Open Source Components` or `### Improvements`. When another note under `#### Important Upgrade Notes` describes the same change, write one bullet that combines them and carries both IDs. Notes that name the same ticket (their `Ticket:` lines match), or the same library, describe one change: never write two Important Upgrade Notes bullets for them."""
+16.  **Dependency changes that change behaviour:** A note that replaces or upgrades a library and also says what now behaves differently for administrators or users (what is now rejected, required or checked) goes under `#### Important Upgrade Notes` in `### Upgrade Impact`, not under `### Open Source Components` or `### Improvements`. When another note under `#### Important Upgrade Notes` describes the same change, write one bullet that combines them and carries both IDs. Notes that name the same ticket (their `Ticket:` lines match), or the same library, describe one change: never write two Important Upgrade Notes bullets for them.
+
+17.  **Terse notes and server-only changes:** A note that only says something was updated, with no detail (such as "Updated request URL length handling."), is worded that way on purpose: keep its wording. It is never an `### Upgrade Impact` item. Put it under the `### Improvements` subsection for the area it names when one clearly fits (`#### Administration` for the System Console, logging, imports or group sync), otherwise under `### Bug Fixes`. A note marked "This PR changes no web app code." never goes under `#### User Interface`."""
 
 
 def get_milestone_number(repo: str, title: str) -> int | None:
@@ -308,8 +310,8 @@ DETAIL_WORKERS = 8
 
 
 def get_pr_details(repo: str, number: int) -> dict:
-    """A PR's branch name and, for DOCS_REPO, the docs files it changed with their patches and
-    the schema migrations it added."""
+    """A PR's branch name and, for DOCS_REPO, the docs files it changed with their patches, the
+    schema migrations it added and whether it changed the web app."""
     resp = SESSION.get(f"https://api.github.com/repos/{repo}/pulls/{number}", timeout=API_TIMEOUT)
     resp.raise_for_status()
     details = {"head_ref": resp.json().get("head", {}).get("ref", ""), "files": []}
@@ -330,6 +332,7 @@ def get_pr_details(repo: str, number: int) -> dict:
             if f["filename"].startswith(changelog_release.MIGRATIONS_DIR + "/") and f["filename"].endswith(".up.sql")
             and f.get("status") == "added"
         ]
+        details["webapp"] = details.get("webapp", False) or any(f["filename"].startswith("webapp/") for f in batch)
         if len(batch) < 100:
             break
         page += 1
@@ -663,6 +666,9 @@ def polish_with_ai(notes: list[dict]) -> tuple[str, bool]:
     print("✨ Sending notes to Claude for categorization and proofreading...")
     user_message = f"Here are the raw release notes to process:\n\n{_notes_text(notes)}"
     return _ask_claude(anthropic, api_key, user_message), True
+
+
+NO_WEBAPP_CONTEXT = "This PR changes no web app code."
 
 
 def _notes_text(notes: list[dict]) -> str:
@@ -3363,6 +3369,9 @@ def main():
         if added:
             note["context"] = (f"This PR added the migration{'s' if len(added) > 1 else ''} "
                                f"{', '.join(f'``{name}``' for name in added)}, listed under Database Schema Changes.")
+    for note in all_notes:
+        if pr_details.get(note["source"], {}).get("webapp") is False and not is_plugin_change(note["text"]):
+            note["context"] = "\n".join(filter(None, [note.get("context"), NO_WEBAPP_CONTEXT]))
     for note in restated:
         if "plugin" in note:
             print(f"ℹ️  {note['source']} only restates {note['plugin']}, which the release diff lists; no bullet written")
