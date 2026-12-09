@@ -13,7 +13,7 @@ import LocalStorageStore from 'stores/local_storage_store';
 
 import InitialLoadingScreen from 'components/initial_loading_screen';
 
-import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
+import {act, renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
 import {isPasskeyEnrollmentHandled, setPasskeyEnrollmentHandled} from 'utils/passkeys';
 
 import PasskeyEnrollmentPage from './passkey_enrollment_page';
@@ -607,6 +607,48 @@ describe('PasskeyEnrollmentPage', () => {
 
             expect(await screen.findByRole('button', {name: 'Add passkey'})).toBeInTheDocument();
             expect(history.location.pathname).toBe('/login/passkey/enroll');
+        });
+
+        describe('a session lookup that has not answered after 5 seconds', () => {
+            let answer: (v: unknown) => void;
+
+            beforeEach(() => {
+                jest.useFakeTimers();
+                sessions.mockReturnValue(new Promise((resolve) => {
+                    answer = resolve;
+                }));
+            });
+
+            afterEach(() => {
+                jest.useRealTimers();
+            });
+
+            test('shows the page', async () => {
+                renderAfterLogin();
+                expect(screen.queryByRole('button', {name: 'Add passkey'})).not.toBeInTheDocument();
+
+                act(() => {
+                    jest.advanceTimersByTime(5000);
+                });
+
+                expect(screen.getByRole('button', {name: 'Add passkey'})).toBeEnabled();
+                expect(skipButton()).toBeEnabled();
+            });
+
+            test('ignores a "too old" answer that arrives later', async () => {
+                const {history} = renderAfterLogin();
+                act(() => {
+                    jest.advanceTimersByTime(5000);
+                });
+
+                await act(async () => {
+                    answer(session({login_method: 'standard'}, 11 * 60 * 1000));
+                });
+
+                expect(history.location.pathname).toBe('/login/passkey/enroll');
+                expect(LocalStorageStore.isPasskeyPromptDue('me1', 'tok1')).toBe(true);
+                expect(screen.getByRole('button', {name: 'Add passkey'})).toBeEnabled();
+            });
         });
 
         test('adding a passkey records it for this user and continues to the destination, query included', async () => {

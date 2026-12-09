@@ -125,6 +125,8 @@ const terminalErrors: Record<string, typeof messages.expired> = {
     'app.passkey.ticket_invalid.app_error': messages.expired,
 };
 
+const SESSION_LOOKUP_DEADLINE_MS = 5000;
+
 const isRecentLoginRequired = (e: unknown) => (e as {server_error_id?: string}).server_error_id === 'app.passkey.recent_login_required.app_error';
 
 const retryableErrors: Record<string, typeof messages.expired> = {
@@ -258,8 +260,18 @@ export default function PasskeyEnrollmentPage() {
 
         // After login, a session too old to add a passkey is not offered the page: it continues at once, and the
         // skip keeps LoggedIn from sending it back. A failed lookup shows the page; Add's begin still checks.
+        // So does one that hangs, since a reload would come straight back here; its late answer is ignored so it
+        // can't move the user off a page they are using.
         if (afterLogin) {
+            let timedOut = false;
+            const deadline = setTimeout(() => {
+                timedOut = true;
+                setLoaded(true);
+            }, SESSION_LOOKUP_DEADLINE_MS);
             currentSessionCanAddPasskey(loginKey).then((canAdd) => {
+                if (timedOut) {
+                    return;
+                }
                 if (canAdd) {
                     setLoaded(true);
                 } else {
@@ -267,7 +279,7 @@ export default function PasskeyEnrollmentPage() {
                     leave();
                 }
             }, () => setLoaded(true));
-            return undefined;
+            return () => clearTimeout(deadline);
         }
 
         // Begin does not spend the ticket. It runs here to learn the username and to find out early that the session is too old to add.
@@ -353,7 +365,7 @@ export default function PasskeyEnrollmentPage() {
     // value is percent-encoded, so it carries no character that escaping would change.
     const logInAgain = () => emitUserLoggedOutEvent('/login?redirect_to=' + encodeURIComponent(`${location.pathname}?redirect_to=${encodeURIComponent(destination)}`));
 
-    // Until the session check settles, nothing shows: a session too old to add never sees the page.
+    // Until the session check settles or times out, nothing shows: a session too old to add never sees the page when the check answers in time.
     if (afterLogin && canStart && !loaded) {
         return <LoadingScreen/>;
     }
