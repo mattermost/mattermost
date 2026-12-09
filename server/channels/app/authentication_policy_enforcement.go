@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/avct/uasurfer"
 
@@ -32,6 +33,7 @@ var SignInPolicyRefusals = []string{
 var signInDecisionErrors = append([]string{
 	"app.authentication_policy.evaluate.app_error",
 	"app.authentication_policy.second_step_owed.app_error",
+	"api.user.login.emergency.not_allowed.app_error",
 }, SignInPolicyRefusals...)
 
 // SignInRefusalRecorded reports whether err refused a sign-in whose Sign-in
@@ -222,6 +224,7 @@ func (a *App) passwordSignInPolicyAsksForCode(rctx request.CTX, user *model.User
 type signInAdmission struct {
 	verdict   *model.AuthenticationPolicyVerdict
 	setUpOwed bool
+	emergency bool
 }
 
 // admitSignIn decides a sign-in about to get a session. A second step still
@@ -232,6 +235,12 @@ func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, o
 	verdict, err := a.decideSignIn(rctx, user, opts.SignIn, signInClientType(r, opts.IsMobile))
 	if err != nil {
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, nil, err)
+		return nil, err
+	}
+	emergency := verdict != nil && a.isEmergencyAccessPolicy(verdict.PolicyId)
+	if opts.EmergencyAccess && !emergency {
+		err = model.NewAppError("admitSignIn", "api.user.login.emergency.not_allowed.app_error", nil, "", http.StatusForbidden)
+		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, verdict, err)
 		return nil, err
 	}
 	if verdict == nil {
@@ -245,7 +254,7 @@ func (a *App) admitSignIn(rctx request.CTX, r *http.Request, user *model.User, o
 		a.recordSignInDecisionRefusal(rctx, r, user, opts.SignIn, opts.IsMobile, verdict, err)
 		return nil, err
 	}
-	return &signInAdmission{verdict: verdict, setUpOwed: owed == model.PendingSignInPurposeSetup}, nil
+	return &signInAdmission{verdict: verdict, setUpOwed: owed == model.PendingSignInPurposeSetup, emergency: emergency}, nil
 }
 
 // stamp writes the deciding policies on a session about to be created.
@@ -257,6 +266,12 @@ func (s *signInAdmission) stamp(session *model.Session) {
 	session.SessionPolicyId = s.verdict.SessionPolicyId
 	if s.setUpOwed {
 		session.AddProp(model.SessionPropMfaSetUpOwed, "true")
+	}
+	if s.emergency {
+		// Session policies and their limits never apply to emergency access.
+		session.SessionPolicyId = ""
+		session.AddProp(model.SessionPropEmergencyAccess, "true")
+		session.ExpiresAt = model.GetMillis() + model.EmergencyAccessSessionHours*time.Hour.Milliseconds()
 	}
 }
 

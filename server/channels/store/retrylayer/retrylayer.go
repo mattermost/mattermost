@@ -39,6 +39,7 @@ type RetryLayer struct {
 	DeliveryTrackingStore           store.DeliveryTrackingStore
 	DesktopTokensStore              store.DesktopTokensStore
 	DraftStore                      store.DraftStore
+	EmergencySetupLinkStore         store.EmergencySetupLinkStore
 	EmojiStore                      store.EmojiStore
 	FileInfoStore                   store.FileInfoStore
 	GroupStore                      store.GroupStore
@@ -162,6 +163,10 @@ func (s *RetryLayer) DesktopTokens() store.DesktopTokensStore {
 
 func (s *RetryLayer) Draft() store.DraftStore {
 	return s.DraftStore
+}
+
+func (s *RetryLayer) EmergencySetupLink() store.EmergencySetupLinkStore {
+	return s.EmergencySetupLinkStore
 }
 
 func (s *RetryLayer) Emoji() store.EmojiStore {
@@ -444,6 +449,11 @@ type RetryLayerDesktopTokensStore struct {
 
 type RetryLayerDraftStore struct {
 	store.DraftStore
+	Root *RetryLayer
+}
+
+type RetryLayerEmergencySetupLinkStore struct {
+	store.EmergencySetupLinkStore
 	Root *RetryLayer
 }
 
@@ -1385,6 +1395,27 @@ func (s *RetryLayerAuthenticationPolicyStore) Update(policy *model.Authenticatio
 	tries := 0
 	for {
 		result, err := s.AuthenticationPolicyStore.Update(policy)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerAuthenticationPolicyStore) UpdateEmergencyAccess(policy *model.AuthenticationPolicy) (*model.AuthenticationPolicy, error) {
+
+	tries := 0
+	for {
+		result, err := s.AuthenticationPolicyStore.UpdateEmergencyAccess(policy)
 		if err == nil {
 			return result, nil
 		}
@@ -6159,6 +6190,111 @@ func (s *RetryLayerDraftStore) Upsert(d *model.Draft) (*model.Draft, error) {
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerEmergencySetupLinkStore) Complete(id string, confirmDigest string) error {
+
+	tries := 0
+	for {
+		err := s.EmergencySetupLinkStore.Complete(id, confirmDigest)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerEmergencySetupLinkStore) DeleteExpired(now int64, limit int) (int64, error) {
+
+	tries := 0
+	for {
+		result, err := s.EmergencySetupLinkStore.DeleteExpired(now, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerEmergencySetupLinkStore) GetByConfirmDigest(confirmDigest string, now int64) (*model.EmergencySetupLink, error) {
+
+	tries := 0
+	for {
+		result, err := s.EmergencySetupLinkStore.GetByConfirmDigest(confirmDigest, now)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerEmergencySetupLinkStore) Redeem(id string, now int64, confirmDigest string, confirmExpiresAt int64) (*model.EmergencySetupLink, error) {
+
+	tries := 0
+	for {
+		result, err := s.EmergencySetupLinkStore.Redeem(id, now, confirmDigest, confirmExpiresAt)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerEmergencySetupLinkStore) Save(link *model.EmergencySetupLink) error {
+
+	tries := 0
+	for {
+		err := s.EmergencySetupLinkStore.Save(link)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}
@@ -22223,6 +22359,7 @@ func New(childStore store.Store) *RetryLayer {
 	newStore.DeliveryTrackingStore = &RetryLayerDeliveryTrackingStore{DeliveryTrackingStore: childStore.DeliveryTracking(), Root: &newStore}
 	newStore.DesktopTokensStore = &RetryLayerDesktopTokensStore{DesktopTokensStore: childStore.DesktopTokens(), Root: &newStore}
 	newStore.DraftStore = &RetryLayerDraftStore{DraftStore: childStore.Draft(), Root: &newStore}
+	newStore.EmergencySetupLinkStore = &RetryLayerEmergencySetupLinkStore{EmergencySetupLinkStore: childStore.EmergencySetupLink(), Root: &newStore}
 	newStore.EmojiStore = &RetryLayerEmojiStore{EmojiStore: childStore.Emoji(), Root: &newStore}
 	newStore.FileInfoStore = &RetryLayerFileInfoStore{FileInfoStore: childStore.FileInfo(), Root: &newStore}
 	newStore.GroupStore = &RetryLayerGroupStore{GroupStore: childStore.Group(), Root: &newStore}
