@@ -316,7 +316,9 @@ export default function FileAttachment(props: Props) {
     }
 
     let filenameOverlay;
-    if (props.canDownloadFiles) {
+
+    // The compact overlay is the card's only filename, and it opens the preview rather than downloading.
+    if (compactDisplay || props.canDownloadFiles) {
         filenameOverlay = (
             <FilenameOverlay
                 fileInfo={fileInfo}
