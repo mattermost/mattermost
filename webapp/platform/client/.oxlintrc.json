@@ -1,0 +1,30 @@
+{
+    "$schema": "../../node_modules/oxlint/configuration_schema.json",
+    "extends": [
+        "../../.oxlintrc.json"
+    ],
+    "overrides": [
+        {
+            "files": [
+                "**/*.js",
+                "**/*.mjs",
+                "**/*.ts"
+            ],
+            "rules": {
+                "no-restricted-globals": [
+                    "error",
+                    "window"
+                ]
+            }
+        },
+        {
+            "files": [
+                "**/*.test.js",
+                "**/*.test.ts"
+            ],
+            "rules": {
+                "no-restricted-globals": "off"
+            }
+        }
+    ]
+}

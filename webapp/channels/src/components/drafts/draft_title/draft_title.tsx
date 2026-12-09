@@ -27,14 +27,7 @@ type Props = {
     type: 'channel' | 'thread';
 };
 
-function DraftTitle({
-    channel,
-    membersCount,
-    selfDraft,
-    teammate,
-    teammateId,
-    type,
-}: Props) {
+function DraftTitle({channel, membersCount, selfDraft, teammate, teammateId, type}: Props) {
     const dispatch = useDispatch();
 
     useEffect(() => {
@@ -62,7 +55,7 @@ function DraftTitle({
     if (selfDraft) {
         you = (
             <>
-                &nbsp;
+                {'\u00A0'}
                 <FormattedMessage
                     id='drafts.draft_title.you'
                     defaultMessage={'(you)'}
@@ -71,7 +64,7 @@ function DraftTitle({
         );
     }
 
-    let icon: React.ReactNode = <ChannelTypeIcon channel={channel}/>;
+    let icon: React.ReactNode = <ChannelTypeIcon channel={channel} />;
 
     if (channel.type === Constants.DM_CHANNEL && teammate) {
         icon = (
@@ -85,18 +78,11 @@ function DraftTitle({
     }
 
     if (channel.type === Constants.GM_CHANNEL) {
-        icon = (
-            <div className='DraftTitle__group-icon'>
-                {membersCount}
-            </div>
-        );
+        icon = <div className='DraftTitle__group-icon'>{membersCount}</div>;
     }
 
     if (type === 'thread') {
-        if (
-            channel.type !== Constants.GM_CHANNEL &&
-            channel.type !== Constants.DM_CHANNEL
-        ) {
+        if (channel.type !== Constants.GM_CHANNEL && channel.type !== Constants.DM_CHANNEL) {
             title = (
                 <FormattedMessage
                     id='drafts.draft_title.channel_thread'
@@ -104,7 +90,7 @@ function DraftTitle({
                     values={{
                         icon,
                         channelName: channel.display_name,
-                        span: (chunks: React.ReactNode) => (<span>{chunks}</span>),
+                        span: (chunks: React.ReactNode) => <span>{chunks}</span>,
                     }}
                 />
             );
@@ -116,15 +102,12 @@ function DraftTitle({
                     values={{
                         icon,
                         channelName: channel.display_name,
-                        span: (chunks: React.ReactNode) => (<span>{chunks}</span>),
+                        span: (chunks: React.ReactNode) => <span>{chunks}</span>,
                     }}
                 />
             );
         }
-    } else if (
-        channel.type !== Constants.GM_CHANNEL &&
-        channel.type !== Constants.DM_CHANNEL
-    ) {
+    } else if (channel.type !== Constants.GM_CHANNEL && channel.type !== Constants.DM_CHANNEL) {
         title = (
             <FormattedMessage
                 id='drafts.draft_title.channel'
@@ -132,7 +115,7 @@ function DraftTitle({
                 values={{
                     icon,
                     channelName: channel.display_name,
-                    span: (chunks: React.ReactNode) => (<span>{chunks}</span>),
+                    span: (chunks: React.ReactNode) => <span>{chunks}</span>,
                 }}
             />
         );
@@ -144,7 +127,7 @@ function DraftTitle({
                 values={{
                     icon,
                     channelName: channel.display_name,
-                    span: (chunks: React.ReactNode) => (<span>{chunks}</span>),
+                    span: (chunks: React.ReactNode) => <span>{chunks}</span>,
                 }}
             />
         );

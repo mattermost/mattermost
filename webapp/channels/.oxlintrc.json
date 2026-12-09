@@ -1,0 +1,133 @@
+{
+    "$schema": "../node_modules/oxlint/configuration_schema.json",
+    "extends": [
+        "../platform/shared/.oxlintrc.json"
+    ],
+    "settings": {
+        "formatjs": {
+            "additionalFunctionNames": [
+                "localizeMessage",
+                "defineMessage"
+            ]
+        }
+    },
+    "overrides": [
+        {
+            "files": [
+                "**/*.js",
+                "**/*.jsx",
+                "**/*.mjs",
+                "**/*.ts",
+                "**/*.tsx"
+            ],
+            "rules": {
+                "formatjs/enforce-default-message": "error",
+                "formatjs/enforce-id": "error",
+                "formatjs/enforce-placeholders": "error",
+                "formatjs/no-invalid-icu": "error",
+                "formatjs/no-multiple-plurals": "warn",
+                "formatjs/no-multiple-whitespaces": "error",
+                "formatjs/no-literal-string-in-jsx": "warn",
+                "formatjs/prefer-formatted-message": "warn",
+                "formatjs/no-useless-message": "warn",
+                "react/jsx-fragments": [
+                    "error",
+                    "syntax"
+                ],
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "redux",
+                                "importNames": [
+                                    "DeepPartial"
+                                ],
+                                "message": "Use DeepPartial from @mattermost/types/utilities instead."
+                            },
+                            {
+                                "name": "lodash",
+                                "message": "Import individual functions from lodash/<function> instead."
+                            },
+                            {
+                                "name": "mattermost-redux/types/actions",
+                                "importNames": [
+                                    "DispatchFunc",
+                                    "GetStateFunc",
+                                    "ActionFunc",
+                                    "ActionFuncAsync",
+                                    "ThunkActionFunc"
+                                ],
+                                "message": "Use the web app version of it from types/store"
+                            },
+                            {
+                                "name": "i18n/en.json",
+                                "message": "en.json is not shipped. English renders from the defaultMessage at each call site, so importing it only duplicates every English string in the bundle."
+                            }
+                        ],
+                        "patterns": [
+                            {
+                                "group": [
+                                    "@mattermost/client/src/*",
+                                    "@mattermost/components/src/*",
+                                    "@mattermost/types/src/*"
+                                ],
+                                "message": "Don't include the src folder when importing from packages in webapp/platform"
+                            }
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "**/*.jsx",
+                "**/*.tsx"
+            ],
+            "rules": {
+                "react/no-unknown-property": [
+                    "error",
+                    {
+                        "ignore": [
+                            "mask-type"
+                        ]
+                    }
+                ],
+                "react/style-prop-object": [
+                    "error",
+                    {
+                        "allow": [
+                            "Timestamp",
+                            "IconButton"
+                        ]
+                    }
+                ]
+            }
+        },
+        {
+            "files": [
+                "src/packages/mattermost-redux/**"
+            ],
+            "rules": {
+                "no-restricted-imports": [
+                    "error",
+                    {
+                        "paths": [
+                            {
+                                "name": "redux",
+                                "importNames": [
+                                    "DeepPartial"
+                                ],
+                                "message": "Use DeepPartial from @mattermost/types/utilities instead."
+                            },
+                            {
+                                "name": "lodash",
+                                "message": "Import individual functions from lodash/<function> instead."
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+    ]
+}

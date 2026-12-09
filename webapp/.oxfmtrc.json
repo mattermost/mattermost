@@ -1,0 +1,109 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "printWidth": 160,
+  "tabWidth": 4,
+  "singleQuote": true,
+  "jsxSingleQuote": true,
+  "bracketSpacing": false,
+  "trailingComma": "all",
+  "arrowParens": "always",
+  "semi": true,
+  "quoteProps": "as-needed",
+  "singleAttributePerLine": true,
+  "objectWrap": "preserve",
+  "sortImports": {
+    "ignoreCase": true,
+    "newlinesBetween": true,
+    "internalPattern": [
+      "actions/",
+      "client/",
+      "components/",
+      "fonts/",
+      "hooks/",
+      "i18n/",
+      "images/",
+      "packages/",
+      "plugins/",
+      "reducers/",
+      "sass/",
+      "selectors/",
+      "sounds/",
+      "store/",
+      "stores/",
+      "tests/",
+      "types/",
+      "utils/",
+      "mattermost-redux/",
+      "@mattermost/"
+    ],
+    "customGroups": [
+      {
+        "groupName": "mattermost-pkg",
+        "elementNamePattern": [
+          "@mattermost/**"
+        ]
+      },
+      {
+        "groupName": "mattermost-redux",
+        "elementNamePattern": [
+          "mattermost-redux/**"
+        ]
+      },
+      {
+        "groupName": "app-state",
+        "elementNamePattern": [
+          "actions",
+          "actions/**",
+          "selectors",
+          "selectors/**",
+          "stores",
+          "stores/**",
+          "store",
+          "store/**",
+          "reducers",
+          "reducers/**"
+        ]
+      },
+      {
+        "groupName": "components",
+        "elementNamePattern": [
+          "components/**"
+        ]
+      },
+      {
+        "groupName": "types",
+        "elementNamePattern": [
+          "types",
+          "types/**"
+        ]
+      }
+    ],
+    "groups": [
+      "builtin",
+      "external",
+      "mattermost-pkg",
+      "mattermost-redux",
+      "app-state",
+      "components",
+      "internal",
+      "types",
+      "sibling",
+      "parent",
+      "index",
+      "side_effect_style",
+      "unknown"
+    ]
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/*.json",
+    "**/*.md",
+    "**/*.scss",
+    "**/*.css",
+    "**/*.yml",
+    "**/*.yaml",
+    "**/*.html",
+    "**/utils/emoji.ts"
+  ]
+}

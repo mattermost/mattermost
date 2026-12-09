@@ -355,7 +355,7 @@ describe('extractPluginUserSettings', () => {
         }
         const res = extractPluginUserSettings(config, 'PluginId');
         expect(res).toBeTruthy();
-        expect((res?.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
+        expect((res!.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
     });
 
     it('filter out radio settings without valid options', () => {
@@ -366,7 +366,7 @@ describe('extractPluginUserSettings', () => {
         }
         const res = extractPluginUserSettings(config, 'PluginId');
         expect(res).toBeTruthy();
-        expect((res?.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
+        expect((res!.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
     });
 
     it('filter out ill defined action', () => {
@@ -435,7 +435,7 @@ describe('extractPluginUserSettings', () => {
         config.sections[0].settings[0].type = 'newType';
         const res = extractPluginUserSettings(config, 'PluginId');
         expect(res).toBeTruthy();
-        expect((res?.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
+        expect((res!.sections[0] as PluginConfigurationSection).settings).toHaveLength(1);
     });
 
     describe('custom components', () => {

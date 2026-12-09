@@ -1,0 +1,34 @@
+{
+    "$schema": "../../node_modules/oxlint/configuration_schema.json",
+    "extends": [
+        "../../.oxlintrc.json"
+    ],
+    "overrides": [
+        {
+            "files": [
+                "**/*.{test,spec}.{js,jsx,ts,tsx}"
+            ],
+            "rules": {
+                "no-restricted-properties": [
+                    "error",
+                    {
+                        "property": "toMatchSnapshot",
+                        "message": "Don't use snapshot tests. Assert explicitly on what should be rendered instead."
+                    },
+                    {
+                        "property": "toMatchInlineSnapshot",
+                        "message": "Don't use snapshot tests. Assert explicitly on what should be rendered instead."
+                    },
+                    {
+                        "property": "toThrowErrorMatchingSnapshot",
+                        "message": "Don't use snapshot tests. Assert explicitly on what should be rendered instead."
+                    },
+                    {
+                        "property": "toThrowErrorMatchingInlineSnapshot",
+                        "message": "Don't use snapshot tests. Assert explicitly on what should be rendered instead."
+                    }
+                ]
+            }
+        }
+    ]
+}

@@ -51,8 +51,8 @@ class JSDOMWithFetchEnvironment extends TestEnvironment {
     constructor(...args) {
         super(...args);
 
-        for (const name of nodeGlobals) {
-            this.global[name] = globalThis[name];
+        for (const globalName of nodeGlobals) {
+            this.global[globalName] = globalThis[globalName];
         }
 
         this.global.Request = JSDOMRequest;
