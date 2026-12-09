@@ -8067,6 +8067,21 @@ func TestCheckPostRemindersFutureSendsNothing(t *testing.T) {
 	assert.Empty(t, reminderDMs(t, th, th.BasicUser.Id))
 }
 
+// metadataFailingPostStore fails the reminder-metadata lookup for one post only,
+// so a test can check that the rest of the batch is still delivered whatever order
+// the reminders come back in.
+type metadataFailingPostStore struct {
+	store.PostStore
+	failPostID string
+}
+
+func (s metadataFailingPostStore) GetPostReminderMetadata(postID string) (*store.PostReminderMetadata, error) {
+	if postID == s.failPostID {
+		return nil, errors.New("metadata unavailable")
+	}
+	return s.PostStore.GetPostReminderMetadata(postID)
+}
+
 func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
@@ -8074,15 +8089,18 @@ func TestCheckPostRemindersSkipsMissingMetadata(t *testing.T) {
 	now := model.GetMillis() / 1000
 
 	post := th.CreatePost(t, th.BasicChannel)
-	gone := th.CreatePost(t, th.BasicChannel)
-	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: gone.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
+	broken := th.CreatePost(t, th.BasicChannel)
+	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: broken.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
 	require.NoError(t, ss.Post().SetPostReminder(&model.PostReminder{PostId: post.Id, UserId: th.BasicUser.Id, TargetTime: now - 5}))
-	require.NoError(t, ss.Post().PermanentDelete(th.Context, gone.Id))
+
+	th.App.Srv().SetStore(reminderStore{Store: ss, post: metadataFailingPostStore{PostStore: ss.Post(), failPostID: broken.Id}})
+	t.Cleanup(func() { th.App.Srv().SetStore(ss) })
 
 	th.App.CheckPostReminders(th.Context)
+	th.App.Srv().SetStore(ss)
 
 	dms := reminderDMs(t, th, th.BasicUser.Id)
-	require.Len(t, dms, 1, "reminder for a nonexistent post is skipped, others still delivered")
+	require.Len(t, dms, 1, "a failed metadata lookup skips only that reminder; the rest of the batch is still delivered")
 	assert.Equal(t, post.Id, dms[0].GetProp("post_id"))
 }
 
