@@ -157,6 +157,14 @@ func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
+	return a.checkPasswordAndAllCriteria(rctx, userID, password, mfaToken, false)
+}
+
+// checkPasswordAndAllCriteria validates the user's password and login criteria.
+// With keepAttemptSlot set, the failed-attempt slot claimed for this check is
+// left in place on success, so the caller can count a follow-up credential
+// check against the same user and must reset or refund the slot itself.
+func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string, keepAttemptSlot bool) *model.AppError {
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
 		if err.Id != MissingAccountError {
@@ -207,15 +215,26 @@ func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.AsAppError(err)
 	}
 
-	if passErr := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); passErr != nil {
-		return model.NewAppError("CheckPasswordAndAllCriteria", "app.user.update_failed_pwd_attempts.app_error", nil, "", http.StatusInternalServerError).Wrap(passErr)
+	if !keepAttemptSlot {
+		if passErr := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); passErr != nil {
+			return model.NewAppError("CheckPasswordAndAllCriteria", "app.user.update_failed_pwd_attempts.app_error", nil, "", http.StatusInternalServerError).Wrap(passErr)
+		}
 	}
 
 	if err := a.CheckUserPostflightAuthenticationCriteria(rctx, user); err != nil {
+		if keepAttemptSlot {
+			a.refundFailedPasswordAttempt(rctx, user.Id)
+		}
 		return model.AsAppError(err)
 	}
 
 	return nil
+}
+
+func (a *App) refundFailedPasswordAttempt(rctx request.CTX, userID string) {
+	if err := a.Srv().Store().User().DecrementFailedPasswordAttempts(userID); err != nil {
+		rctx.Logger().Warn("failed to refund login attempt slot", mlog.String("user_id", userID), mlog.Err(err))
+	}
 }
 
 // This to be used for places we check the users password when they are already logged in

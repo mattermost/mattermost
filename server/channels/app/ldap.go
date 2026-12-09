@@ -155,22 +155,33 @@ func (a *App) SwitchEmailToLdap(rctx request.CTX, email, password, code, ldapLog
 		return "", err
 	}
 
-	if err := a.CheckPasswordAndAllCriteria(rctx, user.Id, password, code); err != nil {
-		return "", err
-	}
-
-	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
-		return "", err
-	}
-
 	ldapInterface := a.Ldap()
 	if ldapInterface == nil {
 		return "", model.NewAppError("SwitchEmailToLdap", "api.user.email_to_ldap.not_available.app_error", nil, "", http.StatusNotImplemented)
 	}
 
-	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
+	// The attempt slot claimed for the email password also covers the
+	// directory password, so it is only reset once the switch succeeds.
+	if err := a.checkPasswordAndAllCriteria(rctx, user.Id, password, code, true); err != nil {
 		return "", err
 	}
+
+	if err := a.RevokeAllSessions(rctx, user.Id); err != nil {
+		a.refundFailedPasswordAttempt(rctx, user.Id)
+		return "", err
+	}
+
+	if err := ldapInterface.SwitchToLdap(rctx, user.Id, ldapLoginId, ldapPassword); err != nil {
+		if err.Id != "ent.ldap.do_login.invalid_password.app_error" {
+			a.refundFailedPasswordAttempt(rctx, user.Id)
+		}
+		return "", err
+	}
+
+	if err := a.Srv().Store().User().UpdateFailedPasswordAttempts(user.Id, 0); err != nil {
+		rctx.Logger().Warn("failed to reset login attempts after switching to AD/LDAP", mlog.String("user_id", user.Id), mlog.Err(err))
+	}
+	a.InvalidateCacheForUser(user.Id)
 
 	a.Srv().Go(func() {
 		if err := a.Srv().EmailService.SendSignInChangeEmail(user.Email, "AD/LDAP", user.Locale, a.GetSiteURL()); err != nil {
