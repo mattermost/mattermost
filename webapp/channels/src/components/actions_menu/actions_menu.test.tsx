@@ -195,7 +195,7 @@ describe('components/actions_menu/ActionsMenu', () => {
             action: rootAction,
             filter: jest.fn(() => true),
             subMenu: [
-                {id: 'submenu_first', parentMenuId: 'submenu_root', text: 'First Item', action: childAction, subMenu: []},
+                {id: 'submenu_first', parentMenuId: 'submenu_root', pluginId: 'demo', text: 'First Item', action: childAction, filter: jest.fn(() => true), subMenu: []},
             ],
         }];
 
