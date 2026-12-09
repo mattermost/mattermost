@@ -96,7 +96,7 @@ describe('getChannelMembersModalOverride selector', () => {
         };
         const state = {plugins: {components: {ChannelMembersModalOverride: [throwingRegistration]}}} as unknown as GlobalState;
         expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
-        consoleSpy.mockRestore();
+        consoleSpy.mockClear();
     });
 });
 

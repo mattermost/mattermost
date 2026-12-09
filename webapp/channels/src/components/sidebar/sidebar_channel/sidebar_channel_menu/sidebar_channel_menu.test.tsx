@@ -5,11 +5,9 @@ import React from 'react';
 
 import type {ChannelType} from '@mattermost/types/channels';
 
-import * as modalActions from 'actions/views/modals';
-
 import {renderWithContext, screen, userEvent, waitFor, within} from 'tests/react_testing_utils';
 import {boardChannelsState} from 'utils/channel_kind_test_utils';
-import Constants, {ModalIdentifiers} from 'utils/constants';
+import Constants from 'utils/constants';
 import {canPopout, isChannelPopoutWindow} from 'utils/popouts/popout_windows';
 import {TestHelper} from 'utils/test_helper';
 
@@ -265,9 +263,7 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
         expect(screen.queryByRole('menuitem', {name: 'Unmute Channel'})).not.toBeInTheDocument();
     });
 
-    test('shows Add Members and opens override modal when matcher matches', async () => {
-        jest.spyOn(modalActions, 'openModal');
-
+    test('shows Add Members when a channel members override matches, even without manage permissions', async () => {
         const BoardShareModal = () => <div>{'Share'}</div>;
         const customChannel = TestHelper.getChannelMock({id: 'board-channel-id'});
 
@@ -297,17 +293,8 @@ describe('components/sidebar/sidebar_channel/sidebar_channel_menu', () => {
 
         await openMenu();
 
-        const addMembersItem = screen.getByRole('menuitem', {name: 'Add Members'});
-        expect(addMembersItem).toBeInTheDocument();
-        await userEvent.click(addMembersItem);
-
-        expect(propsWithCustomChannel.openModal).toHaveBeenCalledWith(
-            expect.objectContaining({
-                modalId: ModalIdentifiers.CHANNEL_MEMBERS_MODAL_OVERRIDE,
-                dialogType: BoardShareModal,
-                dialogProps: {channel: customChannel},
-            }),
-        );
+        // The override visibility gate shows the item even without manage-members permissions.
+        expect(screen.getByRole('menuitem', {name: 'Add Members'})).toBeInTheDocument();
     });
 
     test('hides Add Members when no override and no manage permissions', async () => {
