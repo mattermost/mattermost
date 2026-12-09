@@ -1,6 +1,8 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import type {FileInfo} from '@mattermost/types/files';
+
 import {Client4} from 'mattermost-redux/client';
 import * as FileUtils from 'mattermost-redux/utils/file_utils';
 
@@ -34,6 +36,20 @@ describe('FileUtils', () => {
     it('getFilePreviewUrl', () => {
         expect(FileUtils.getFilePreviewUrl('id1')).toEqual('localhost/api/v4/files/id1/preview');
         expect(FileUtils.getFilePreviewUrl('id2')).toEqual('localhost/api/v4/files/id2/preview');
+    });
+
+    describe('isUndecodableImage', () => {
+        test.each<[string, Partial<FileInfo>, boolean]>([
+            ['an empty PNG', {extension: 'png', has_preview_image: false, width: 0, height: 0, size: 0}, true],
+            ['a corrupt WebP', {extension: 'webp', has_preview_image: false, width: 0, height: 0}, true],
+            ['an image whose dimensions the API omitted', {extension: 'JPG', has_preview_image: undefined, width: undefined, height: undefined}, true],
+            ['an animated GIF with no generated preview', {extension: 'gif', has_preview_image: false, width: 200, height: 150}, false],
+            ['an image with a generated preview', {extension: 'png', has_preview_image: true, width: 300, height: 200}, false],
+            ['an SVG without dimensions', {extension: 'svg', has_preview_image: false, width: 0, height: 0}, false],
+            ['a non-image file', {extension: 'pdf', has_preview_image: false, width: 0, height: 0}, false],
+        ])('%s', (_, fileInfo, expected) => {
+            expect(FileUtils.isUndecodableImage(TestHelper.getFileInfoMock(fileInfo))).toBe(expected);
+        });
     });
 
     it('getFileMiniPreviewUrl', () => {

@@ -6,7 +6,7 @@ import React, {useEffect, useRef} from 'react';
 
 import type {FileInfo} from '@mattermost/types/files';
 
-import {getFilePreviewUrl, getFileDownloadUrl} from 'mattermost-redux/utils/file_utils';
+import {getFilePreviewUrl, getFileUrl} from 'mattermost-redux/utils/file_utils';
 
 import {FileTypes} from 'utils/constants';
 import {getFileType} from 'utils/utils';
@@ -62,7 +62,7 @@ export default function ImagePreview({fileInfo, canDownloadFiles, scale, transla
         fileUrl = fileInfo.link;
         previewUrl = fileInfo.link;
     } else {
-        fileUrl = getFileDownloadUrl(fileInfo.id);
+        fileUrl = getFileUrl(fileInfo.id);
         previewUrl = fileInfo.has_preview_image ? getFilePreviewUrl(fileInfo.id) : fileUrl;
     }
 

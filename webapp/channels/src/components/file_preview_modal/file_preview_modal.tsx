@@ -9,7 +9,7 @@ import {FormattedMessage} from 'react-intl';
 import type {FileInfo} from '@mattermost/types/files';
 import type {Post} from '@mattermost/types/posts';
 
-import {getFileDownloadUrl, getFilePreviewUrl, getFileUrl} from 'mattermost-redux/utils/file_utils';
+import {getFileDownloadUrl, getFilePreviewUrl, getFileUrl, isUndecodableImage} from 'mattermost-redux/utils/file_utils';
 
 import AudioVideoPreview from 'components/audio_video_preview';
 import CodePreview, {canToggleMarkdownPreview, hasSupportedLanguage} from 'components/code_preview';
@@ -242,7 +242,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
             const fileType = Utils.getFileType(extension || '');
             updatedState.showZoomControls = (
                 extension === FileTypes.PDF ||
-                fileType === FileTypes.IMAGE ||
+                (fileType === FileTypes.IMAGE && !(isFileInfo(currentFile) && isUndecodableImage(currentFile))) ||
                 fileType === FileTypes.SVG
             );
         } else {
@@ -295,7 +295,7 @@ export default class FilePreviewModal extends React.PureComponent<Props, State> 
 
     private getFileTypeFromFileInfo = (fileInfo: FileInfo | LinkInfo): typeof FileTypes[keyof typeof FileTypes] => {
         if (isFileInfo(fileInfo)) {
-            return Utils.getFileType(fileInfo.extension);
+            return isUndecodableImage(fileInfo) ? FileTypes.OTHER : Utils.getFileType(fileInfo.extension);
         }
 
         if (isLinkInfo(fileInfo)) {

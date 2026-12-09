@@ -10,8 +10,9 @@ import type {WrappedComponentProps} from 'react-intl';
 import type {FileInfo} from '@mattermost/types/files';
 
 import {Client4} from 'mattermost-redux/client';
-import {getFilePreviewUrl, getFileUrl, getFileThumbnailUrl} from 'mattermost-redux/utils/file_utils';
+import {getFilePreviewUrl, getFileUrl, getFileThumbnailUrl, isUndecodableImage} from 'mattermost-redux/utils/file_utils';
 
+import FileAttachment from 'components/file_attachment';
 import FilePreviewModal from 'components/file_preview_modal';
 import SizeAwareImage from 'components/size_aware_image';
 
@@ -131,7 +132,10 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
 
     handleImageClick = (e: (KeyboardEvent<HTMLImageElement> | MouseEvent<HTMLDivElement | HTMLImageElement>)) => {
         e.preventDefault();
+        this.openFilePreview();
+    };
 
+    openFilePreview = () => {
         this.props.actions.openModal({
             modalId: ModalIdentifiers.FILE_PREVIEW_MODAL,
             dialogType: FilePreviewModal,
@@ -185,6 +189,21 @@ class SingleImageView extends React.PureComponent<Props & WrappedComponentProps,
                             </div>
                         </div>
                     </div>
+                </div>
+            );
+        }
+
+        if (isUndecodableImage(fileInfo)) {
+            return (
+                <div className='post-image__columns clearfix'>
+                    <FileAttachment
+                        fileInfo={fileInfo}
+                        index={0}
+                        handleImageClick={this.openFilePreview}
+                        compactDisplay={compactDisplay}
+                        disableThumbnail={true}
+                        disableActions={this.props.disableActions}
+                    />
                 </div>
             );
         }

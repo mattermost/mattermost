@@ -52,6 +52,12 @@ export function getFileType(file: FileInfo): string {
     }) || 'other';
 }
 
+// The server records dimensions for every raster image it can decode, so an image with neither
+// a preview nor dimensions (such as an empty or corrupt file) has nothing a browser could display.
+export function isUndecodableImage(fileInfo: FileInfo): boolean {
+    return getFileType(fileInfo) === 'image' && !fileInfo.has_preview_image && !fileInfo.width && !fileInfo.height;
+}
+
 export function getFileUrl(fileId: string): string {
     return Client4.getFileRoute(fileId);
 }
