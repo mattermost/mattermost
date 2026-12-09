@@ -253,6 +253,7 @@ func TestTraceLogging(t *testing.T) {
 	t.Run("nothing is traced without the level", func(t *testing.T) {
 		tb, buffer := newBus(t, mlog.LvlPluginEventBusWarn)
 		run(t, tb)
+		require.NoError(t, tb.logger.Flush())
 		assert.NotContains(t, buffer.String(), "Emitted plugin event")
 	})
 

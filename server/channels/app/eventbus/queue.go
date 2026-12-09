@@ -60,6 +60,9 @@ type queue struct {
 	calls sync.WaitGroup
 
 	metrics Metrics
+	// gaugeMu orders gauge writes with each other and with close, so the last write carries the
+	// latest value and none lands after close.
+	gaugeMu sync.Mutex
 }
 
 // newQueue starts the workers. If prevDone is set, they wait for it to close first, so a plugin
@@ -76,6 +79,7 @@ func newQueue(pluginID string, opts queueOptions, limits Limits, metrics Metrics
 		maxStuck:    int64(limits.MaxStuckCalls) * int64(opts.workers),
 		metrics:     metrics,
 	}
+	q.reportDepth()
 	go q.run(prevDone, handle)
 	return q
 }
@@ -168,24 +172,26 @@ func (q *queue) tryEnqueue(qd *queuedDelivery) string {
 	}
 }
 
-// reportDepth sets the queue depth gauge. A closed queue stops reporting, so it can't overwrite
-// the gauge of the queue that replaced it.
-func (q *queue) reportDepth() {
+// reportGauge runs set unless the queue is closed. A closed queue stops reporting, so it can't
+// overwrite the gauge of the queue that replaced it, or recreate one that was reset.
+func (q *queue) reportGauge(set func()) {
+	q.gaugeMu.Lock()
+	defer q.gaugeMu.Unlock()
 	select {
 	case <-q.stop:
 	default:
-		q.metrics.SetPluginEventQueueDepth(q.pluginID, len(q.ch))
+		set()
 	}
+}
+
+func (q *queue) reportDepth() {
+	q.reportGauge(func() { q.metrics.SetPluginEventQueueDepth(q.pluginID, len(q.ch)) })
 }
 
 // addStuck changes the number of stuck calls and reports it.
 func (q *queue) addStuck(delta int64) {
-	n := q.stuck.Add(delta)
-	select {
-	case <-q.stop:
-	default:
-		q.metrics.SetPluginEventStuckCalls(q.pluginID, int(n))
-	}
+	q.stuck.Add(delta)
+	q.reportGauge(func() { q.metrics.SetPluginEventStuckCalls(q.pluginID, int(q.stuck.Load())) })
 }
 
 // enqueue reports whether the delivery was queued.
@@ -197,7 +203,11 @@ func (q *queue) enqueue(qd *queuedDelivery) bool {
 // progress, which may be the subscriber's own call back into the bus; a queue created after it
 // waits instead.
 func (q *queue) close() {
-	q.stopOnce.Do(func() { close(q.stop) })
+	q.stopOnce.Do(func() {
+		q.gaugeMu.Lock()
+		defer q.gaugeMu.Unlock()
+		close(q.stop)
+	})
 }
 
 // waitUntilStarted holds the worker while the plugin's OnActivate is still running, since its

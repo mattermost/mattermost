@@ -218,7 +218,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) / clamp_min(sum(rate(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) + sum(rate(mattermost_plugin_event_deliveries_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])), 1e-9)",
+          "expr": "(sum(rate(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) or vector(0)) / clamp_min((sum(rate(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) or vector(0)) + (sum(rate(mattermost_plugin_event_deliveries_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) or vector(0)), 1e-9)",
           "legendFormat": "__auto",
           "refId": "A",
           "range": true
@@ -747,7 +747,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(mattermost_plugin_event_action_calls_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",result!=\"ok\"}[$__rate_interval])) / clamp_min(sum(rate(mattermost_plugin_event_action_calls_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])), 1e-9)",
+          "expr": "(sum(rate(mattermost_plugin_event_action_calls_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",result!=\"ok\"}[$__rate_interval])) or vector(0)) / clamp_min(sum(rate(mattermost_plugin_event_action_calls_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__rate_interval])), 1e-9)",
           "legendFormat": "__auto",
           "refId": "A",
           "range": true
@@ -962,7 +962,7 @@
     {
       "type": "timeseries",
       "title": "Fan-out",
-      "description": "Deliveries per emit. Grows with the number of matching subscribers.",
+      "description": "Deliveries per emit for the selected publishers' events. Grows with the number of matching subscribers.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1018,7 +1018,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum(rate(mattermost_plugin_event_deliveries_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])) / clamp_min(sum(rate(mattermost_plugin_event_emits_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])), 1e-9)",
+          "expr": "sum(rate(mattermost_plugin_event_deliveries_total{instance=~\"$instance\",event=~\"$event\",event=~\"(${plugin_id:regex})/.+\"}[$__rate_interval])) / clamp_min(sum(rate(mattermost_plugin_event_emits_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__rate_interval])), 1e-9)",
           "legendFormat": "deliveries per emit",
           "refId": "A",
           "range": true
@@ -2262,7 +2262,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "histogram_quantile(0.95, sum by (le, plugin_id, hook_name) (rate(mattermost_plugin_hook_time_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",hook_name=~\"OnEvent|OnActionCall\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le, plugin_id, hook_name) (rate(mattermost_plugin_hook_time_bucket{instance=~\"$instance\",plugin_id=~\"$plugin_id\",hook_name=~\"OnEventWithRPCErr|OnActionCallWithRPCErr\"}[$__rate_interval])))",
           "legendFormat": "{{plugin_id}} {{hook_name}}",
           "refId": "A",
           "range": true
@@ -2404,7 +2404,7 @@
     {
       "type": "timeseries",
       "title": "Failed event bus hook calls / s",
-      "description": "OnActionCall calls that returned an error, by plugin.",
+      "description": "OnEvent and OnActionCall calls that failed or returned an error, by plugin.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -2460,7 +2460,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "sum by (plugin_id, hook_name) (rate(mattermost_plugin_hook_time_count{instance=~\"$instance\",plugin_id=~\"$plugin_id\",hook_name=~\"OnEvent|OnActionCall\",success=\"false\"}[$__rate_interval]))",
+          "expr": "sum by (plugin_id, hook_name) (rate(mattermost_plugin_hook_time_count{instance=~\"$instance\",plugin_id=~\"$plugin_id\",hook_name=~\"OnEventWithRPCErr|OnActionCallWithRPCErr\",success=\"false\"}[$__rate_interval]))",
           "legendFormat": "{{plugin_id}} {{hook_name}}",
           "refId": "A",
           "range": true
@@ -2585,7 +2585,6 @@
             },
             "renameByName": {
               "plugin_id": "Subscriber",
-              "reason": "Reason",
               "Value": "Drops"
             }
           }
@@ -2598,7 +2597,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(15, sum by (plugin_id, reason) (increase(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__range])))",
+          "expr": "topk(15, sum by (plugin_id) (increase(mattermost_plugin_event_drops_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\",event=~\"$event\"}[$__range])))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
@@ -2649,7 +2648,6 @@
             },
             "renameByName": {
               "plugin_id": "Plugin",
-              "limit": "Limit",
               "Value": "Refusals"
             }
           }
@@ -2662,7 +2660,7 @@
             "uid": "${datasource}"
           },
           "editorMode": "code",
-          "expr": "topk(15, sum by (plugin_id, limit) (increase(mattermost_plugin_event_refusals_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__range])))",
+          "expr": "topk(15, sum by (plugin_id) (increase(mattermost_plugin_event_refusals_total{instance=~\"$instance\",plugin_id=~\"$plugin_id\"}[$__range])))",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
