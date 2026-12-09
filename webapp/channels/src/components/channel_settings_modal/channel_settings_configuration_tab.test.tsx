@@ -1703,9 +1703,16 @@ describe('ChannelSettingsConfigurationTab', () => {
             attrs: {actions: ['display_banner_top']},
         };
 
-        const withBannerField = (required = false) => ({
+        const withBannerField = (required: boolean | string = false, requiredEnforced = true) => ({
             entities: {
                 ...attributesEnabledState.entities,
+                general: {
+                    ...attributesEnabledState.entities.general,
+                    config: {
+                        ...attributesEnabledState.entities.general.config,
+                        FeatureFlagChannelAttributesRequired: String(requiredEnforced),
+                    },
+                },
                 properties: {
                     groups: {byId: {access_control_id: {id: 'access_control_id', name: 'access_control'}}, byName: {access_control: {id: 'access_control_id', name: 'access_control'}}},
                     fields: {
@@ -1796,6 +1803,28 @@ describe('ChannelSettingsConfigurationTab', () => {
 
             expect(screen.getByText('Banner text is required')).toBeInTheDocument();
             expect(patchChannel).not.toHaveBeenCalled();
+        });
+
+        it.each([
+            ['locks the toggle on for a required banner attribute', true, true, true],
+            ['leaves the toggle switchable while required enforcement is off', true, false, false],
+            ['leaves the toggle switchable for a legacy string required value', 'true', true, false],
+        ])('%s', (_case, required, requiredEnforced, locked) => {
+            renderWithContext(
+                <ChannelSettingsConfigurationTab
+                    {...baseProps}
+                    channel={{...mockChannelWithBanner, banner_info: {...mockChannelWithBanner.banner_info, enabled: false, attribute_banner_disabled: true}}}
+                />,
+                withBannerField(required, requiredEnforced),
+            );
+
+            const toggle = screen.getByTestId('channelBannerToggle-button');
+            if (locked) {
+                expect(toggle).toBeDisabled();
+                expect(toggle).toBeChecked();
+            } else {
+                expect(toggle).not.toBeDisabled();
+            }
         });
 
         it('says nothing until the author tries to save', async () => {

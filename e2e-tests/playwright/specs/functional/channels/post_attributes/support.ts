@@ -586,27 +586,16 @@ export function modalInput(page: Page, field: PropertyField) {
 }
 
 /**
- * Opens the post's `…` menu with the pointer and picks `Attributes`. The message text is
- * hovered rather than the post, so the pointer never rests on the chip row and the hover
- * card is not what opened the modal.
+ * Opens the post's `…` menu and picks `Attributes`. The message text is hovered rather than
+ * the post, so the pointer never rests on the chip row and the hover card is not what opened
+ * the modal. The menu is opened with Enter, not a click: on a post near the bottom of the
+ * window it opens over its own button, and the pointer left there can land on `Remind`,
+ * whose submenu then replaces the menu.
  */
-export async function openModalFromPostMenu(
-    channelsPage: ChannelsPage,
-    post: ChannelsPost,
-    {keyboard = false}: {keyboard?: boolean} = {},
-) {
+export async function openModalFromPostMenu(channelsPage: ChannelsPage, post: ChannelsPost) {
     await post.messageText.hover();
     await post.postMenu.toBeVisible();
-
-    if (keyboard) {
-        // Opened with Enter so the pointer is not left over a menu item: on a post whose
-        // menu opens under it, the pointer lands on `Remind` and its submenu replaces the menu.
-        await post.postMenu.dotMenuButton.focus();
-        await post.postMenu.dotMenuButton.press('Enter');
-    } else {
-        await post.postMenu.dotMenuButton.click();
-    }
-
+    await post.postMenu.dotMenuButton.press('Enter');
     await channelsPage.postDotMenu.toBeVisible();
     await channelsPage.postDotMenu.container.getByRole('menuitem', {name: 'Attributes'}).click();
 }
