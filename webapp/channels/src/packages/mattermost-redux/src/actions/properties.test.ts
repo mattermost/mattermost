@@ -6,7 +6,7 @@ import nock from 'nock';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 import type {GlobalState} from '@mattermost/types/store';
 
-import {fetchPropertyFields, fetchPropertyValues, patchPropertyField, patchPropertyValues} from 'mattermost-redux/actions/properties';
+import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues, patchPropertyField, patchPropertyValues} from 'mattermost-redux/actions/properties';
 import {Client4} from 'mattermost-redux/client';
 
 import TestHelper from 'packages/mattermost-redux/test/test_helper';
@@ -352,5 +352,40 @@ describe('Actions.fetchPropertyValues', () => {
 
         const state = store.getState() as GlobalState;
         expect(state.entities.properties.loadedValueTargets[TARGET]).toBeUndefined();
+    });
+});
+
+describe('Actions.fetchSystemPropertyValues', () => {
+    const ROUTE = `/properties/groups/${GROUP}/system/values`;
+
+    beforeAll(() => {
+        TestHelper.initBasic(Client4);
+    });
+
+    afterAll(() => {
+        TestHelper.tearDown();
+    });
+
+    it('marks the system target loaded for an empty list', async () => {
+        const store = configureStore();
+
+        nock(Client4.getBaseRoute()).get(ROUTE).query({per_page: 200}).reply(200, []);
+
+        await store.dispatch(fetchSystemPropertyValues(GROUP));
+
+        const state = store.getState() as GlobalState;
+        expect(state.entities.properties.values.byTargetId.system).toBeUndefined();
+        expect(state.entities.properties.loadedValueTargets.system).toBe(true);
+    });
+
+    it('does not mark the system target loaded when the fetch fails', async () => {
+        const store = configureStore();
+
+        nock(Client4.getBaseRoute()).get(ROUTE).query({per_page: 200}).reply(500, {message: 'boom'});
+
+        await expect(store.dispatch(fetchSystemPropertyValues(GROUP))).rejects.toBeDefined();
+
+        const state = store.getState() as GlobalState;
+        expect(state.entities.properties.loadedValueTargets.system).toBeUndefined();
     });
 });
