@@ -23,22 +23,6 @@ type NodeSnapshot struct {
 	CollectErr error
 }
 
-// SelectLeader marks the node whose own diagnostics report it as leader, the same rule for
-// live and offline snapshots. If no node does, it marks fallback and reported is false.
-func SelectLeader(nodes []*NodeSnapshot, fallback *NodeSnapshot) (leader *NodeSnapshot, reported bool) {
-	leader = fallback
-	for _, node := range nodes {
-		if diag, ok := node.Diag(); ok && diag.Cluster.IsLeader {
-			leader = node
-			reported = true
-			break
-		}
-	}
-
-	leader.IsLeader = true
-	return leader, reported
-}
-
 func (n *NodeSnapshot) Diag() (*model.SupportPacketDiagnostics, bool) {
 	if n == nil || n.Diagnostics == nil || n.Diagnostics.Diagnostics == nil {
 		return nil, false
@@ -72,17 +56,6 @@ func releaseVersion(gossip string) string {
 	return strings.Join(parts[:3], ".")
 }
 
-func (n *NodeSnapshot) SchemaVersion() (string, bool) {
-	if n != nil && n.ClusterInfo != nil && n.ClusterInfo.SchemaVersion != "" {
-		return n.ClusterInfo.SchemaVersion, true
-	}
-	if diag, ok := n.Diag(); ok && model.SafeDereference(diag.Database.SchemaVersion) != "" && n.sectionOK(model.SectionDatabaseIdentity) {
-		return *diag.Database.SchemaVersion, true
-	}
-
-	return "", false
-}
-
 // SectionDiag returns the node's diagnostics, or ok=false when they were not collected or section recorded an error.
 func (n *NodeSnapshot) SectionDiag(section model.NodeSection) (*model.SupportPacketDiagnostics, bool) {
 	if !n.sectionOK(section) {
@@ -101,6 +74,16 @@ func (n *NodeSnapshot) sectionOK(section model.NodeSection) bool {
 func (n *NodeSnapshot) Has(section model.NodeSection) bool {
 	ok, err := n.SectionErr(section)
 	return ok && err == nil
+}
+
+// Unavailable is the unknown result of a rule that cannot use section's data. When the section
+// recorded an error, the result says collection failed and carries the error as its error
+// detail; otherwise, as for a missing field, it says the data was not reported.
+func (n *NodeSnapshot) Unavailable(section model.NodeSection) Result {
+	if _, err := n.SectionErr(section); err != nil {
+		return Unknown(ReasonDiagnosticsFailed).WithDetail("error", err.Error())
+	}
+	return Unknown(ReasonDiagnosticsUnavailable)
 }
 
 func (n *NodeSnapshot) SectionErr(section model.NodeSection) (bool, error) {

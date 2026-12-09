@@ -18,24 +18,22 @@ const (
 )
 
 var dbPostsDeadTuples = healthcheck.Rule{
-	Code:     "DB_POSTS_DEAD_TUPLES",
-	Area:     model.AreaDatabase,
-	Severity: healthcheck.SeverityWarning,
-	RuleText: model.RuleText{
-		TitleID:       healthcheck.TranslationId("health.rule.db_posts_dead_tuples.title"),
-		RemediationID: healthcheck.TranslationId("health.rule.db_posts_dead_tuples.remediation"),
-		DocsURL:       "https://www.postgresql.org/docs/current/routine-vacuuming.html",
-	},
-	Surface:    healthcheck.SurfaceProduct,
-	Volatility: healthcheck.VolatilityThreshold,
-	Subject:    "Database.PostsDeadTuples",
-	Eval:       healthcheck.Single(evalDBPostsDeadTuples),
+	Code:          "DB_POSTS_DEAD_TUPLES",
+	Area:          model.AreaDatabase,
+	Severity:      healthcheck.SeverityWarning,
+	TitleID:       healthcheck.TranslationId("health.rule.db_posts_dead_tuples.title"),
+	RemediationID: healthcheck.TranslationId("health.rule.db_posts_dead_tuples.remediation"),
+	DocsURL:       "https://www.postgresql.org/docs/current/routine-vacuuming.html",
+	Surface:       healthcheck.SurfaceProduct,
+	Volatility:    healthcheck.VolatilityThreshold,
+	Subject:       "Database.PostsDeadTuples",
+	Eval:          healthcheck.Single(evalDBPostsDeadTuples),
 }
 
 func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 	identity, ok := s.LeaderDiag(model.SectionDatabaseIdentity)
 	if !ok || identity.Database.Type == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionDatabaseIdentity)
 	}
 	if *identity.Database.Type != model.DatabaseDriverPostgres {
 		return healthcheck.Resolved()
@@ -43,7 +41,7 @@ func evalDBPostsDeadTuples(s *healthcheck.Snapshot) healthcheck.Result {
 
 	diag, ok := s.LeaderDiag(model.SectionDatabaseStats)
 	if !ok || diag.Database.PostsDeadTuples == nil {
-		return unknownDiagnostics()
+		return s.LeaderUnavailable(model.SectionDatabaseStats)
 	}
 	dead := *diag.Database.PostsDeadTuples
 	if dead < 0 {

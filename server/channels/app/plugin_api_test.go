@@ -233,13 +233,13 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -255,6 +255,11 @@ func TestPluginAPIGetUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.UserId)
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
+
+	editor, ok := prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+	assert.Equal(t, model.PreferenceNameWysiwygEditor, editor.Name)
+	assert.Equal(t, "true", editor.Value)
 }
 
 func TestPluginAPIDeleteUserPreferences(t *testing.T) {
@@ -276,7 +281,7 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	assert.Equal(t, 4, len(preferences))
 
 	err = api.DeletePreferencesForUser(user1.Id, preferences)
 	require.Nil(t, err)
@@ -306,16 +311,19 @@ func TestPluginAPIDeleteUserPreferences(t *testing.T) {
 
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 4, len(preferences))
+	assert.Equal(t, 5, len(preferences))
 
 	err = api.DeletePreferencesForUser(user2.Id, []model.Preference{preference})
 	require.Nil(t, err)
 	preferences, err = api.GetPreferencesForUser(user2.Id)
 	require.Nil(t, err)
-	assert.Equal(t, 3, len(preferences))
+	categories := make([]string, 0, len(preferences))
+	for _, p := range preferences {
+		categories = append(categories, p.Category)
+	}
 	assert.ElementsMatch(t,
-		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice},
-		[]string{preferences[0].Category, preferences[1].Category, preferences[2].Category},
+		[]string{model.PreferenceRecommendedNextSteps, model.PreferenceCategoryTutorialSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings},
+		categories,
 	)
 }
 
@@ -338,13 +346,13 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 
 	preferences, err := api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
-	require.Len(t, preferences, 3)
+	require.Len(t, preferences, 4)
 
 	prefByCategory := make(map[string]model.Preference, len(preferences))
 	for _, p := range preferences {
 		prefByCategory[p.Category] = p
 	}
-	require.Len(t, prefByCategory, 3, "default user preferences should use distinct categories")
+	require.Len(t, prefByCategory, 4, "default user preferences should use distinct categories")
 
 	nextSteps, ok := prefByCategory[model.PreferenceRecommendedNextSteps]
 	require.True(t, ok, "expected default preference for category %q", model.PreferenceRecommendedNextSteps)
@@ -361,6 +369,9 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	assert.Equal(t, user1.Id, tutorial.Name)
 	assert.Equal(t, "0", tutorial.Value)
 
+	_, ok = prefByCategory[model.PreferenceCategoryDisplaySettings]
+	require.True(t, ok, "expected default preference for category %q", model.PreferenceCategoryDisplaySettings)
+
 	preference := model.Preference{
 		Name:     user1.Id,
 		UserId:   user1.Id,
@@ -374,8 +385,8 @@ func TestPluginAPIUpdateUserPreferences(t *testing.T) {
 	preferences, err = api.GetPreferencesForUser(user1.Id)
 	require.Nil(t, err)
 
-	assert.Equal(t, 4, len(preferences))
-	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice}
+	assert.Equal(t, 5, len(preferences))
+	expectedCategories := []string{model.PreferenceCategoryTutorialSteps, model.PreferenceCategoryTheme, model.PreferenceRecommendedNextSteps, model.PreferenceCategorySystemNotice, model.PreferenceCategoryDisplaySettings}
 	for _, pref := range preferences {
 		assert.Contains(t, expectedCategories, pref.Category)
 		assert.Equal(t, user1.Id, pref.UserId)
@@ -797,10 +808,6 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	})
 	require.Nil(t, appErr)
 
-	require.NoError(t, th.App.Srv().Store().SessionAttribute().Refresh(activeSession.Id, map[string]any{
-		model.SessionAttributesPropertyFieldIPAddress: "192.0.2.10",
-	}, model.GetMillis()))
-
 	fileInfo := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
 	t.Cleanup(func() {
 		require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, fileInfo.Id))
@@ -815,7 +822,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
 		return req.Resource.ID == th.BasicChannel.Id &&
 			req.Action == model.AccessControlPolicyActionUploadFileAttachment &&
-			req.Subject.Session[model.SessionAttributesPropertyFieldIPAddress] == "192.0.2.10"
+			req.Subject.Session == nil
 	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
 
 	tests := []struct {
@@ -867,7 +874,7 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 			expected:  false,
 		},
 		{
-			name:      "policy allow with session attributes",
+			name:      "policy allow without request-scoped session attributes",
 			sessionID: activeSession.Id,
 			fileID:    fileInfo.Id,
 			action:    model.AccessControlPolicyActionUploadFileAttachment,
@@ -881,6 +888,525 @@ func TestPluginAPIHasPermissionToFileAction(t *testing.T) {
 		})
 	}
 	mockAccessControl.AssertExpectations(t)
+}
+
+func TestPluginAPIHasPermissionToChannelAction(t *testing.T) {
+	th := Setup(t).InitBasic(t)
+	api := th.SetupPluginAPI()
+
+	channelActionAPI, ok := any(api).(interface {
+		HasPermissionToChannelAction(sessionID, channelID, action string) bool
+	})
+	if !t.Run("method exposure", func(t *testing.T) {
+		require.True(t, ok, "PluginAPI must expose HasPermissionToChannelAction(sessionID, channelID, action string) bool")
+		var iface plugin.API = api
+		require.NotNil(t, iface)
+	}) {
+		return
+	}
+
+	enableSessionAttributesCollection(t, th)
+	enableSessionAttributeFields(t, th,
+		model.SessionAttributesPropertyFieldNetworkInterfaceType,
+		model.SessionAttributesPropertyFieldTLSDDeviceID,
+	)
+	th.ConfigStore.SetReadOnlyFF(false)
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		cfg.FeatureFlags.PermissionPolicies = true
+		cfg.FeatureFlags.ChannelPermissionActions = false
+	})
+	th.ConfigStore.SetReadOnlyFF(true)
+
+	activeSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		Roles:     th.BasicUser.Roles,
+		ExpiresAt: model.GetMillis() + 100000,
+		Props:     model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	expiredSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		Roles:     th.BasicUser.Roles,
+		ExpiresAt: model.GetMillis() - 100000,
+		Props:     model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	revokedSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    th.BasicUser.Id,
+		Roles:     th.BasicUser.Roles,
+		ExpiresAt: model.GetMillis() + 100000,
+		Props:     model.StringMap{},
+	})
+	require.Nil(t, appErr)
+	require.Nil(t, th.App.RevokeSessionById(th.Context, revokedSession.Id))
+
+	dmChannel := th.CreateDmChannel(t, th.BasicUser2)
+	gmUser3 := th.CreateUser(t)
+	gmChannel := th.CreateGroupChannel(t, th.BasicUser2, gmUser3)
+	archivedChannel := th.CreateChannel(t, th.BasicTeam)
+	require.Nil(t, th.App.DeleteChannel(th.Context, archivedChannel, th.BasicUser.Id))
+
+	guestUser := th.CreateGuest(t)
+	guestSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    guestUser.Id,
+		Roles:     guestUser.Roles,
+		ExpiresAt: model.GetMillis() + 100000,
+		Props:     model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	deactivatedUser := th.CreateUser(t)
+	_, appErr = th.App.UpdateActive(th.Context, deactivatedUser, false)
+	require.Nil(t, appErr)
+	// Create a surviving unexpired session row after deactivation to verify resolveValidSession
+	// rejects deactivated users even if session revocation raced or lagged.
+	deactivatedSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+		UserId:    deactivatedUser.Id,
+		Roles:     deactivatedUser.Roles,
+		ExpiresAt: model.GetMillis() + 100000,
+		Props:     model.StringMap{},
+	})
+	require.Nil(t, appErr)
+
+	basicFile := th.CreateFileInfo(t, th.BasicUser.Id, "", th.BasicChannel.Id)
+	t.Cleanup(func() {
+		require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, basicFile.Id))
+	})
+
+	softDeletedPost := th.CreatePost(t, th.BasicChannel)
+	softDeletedFile := th.CreateFileInfo(t, th.BasicUser.Id, softDeletedPost.Id, th.BasicChannel.Id)
+	t.Cleanup(func() {
+		require.NoError(t, th.App.Srv().Store().FileInfo().PermanentDelete(th.Context, softDeletedFile.Id))
+	})
+	_, storeErr := th.App.Srv().Store().FileInfo().DeleteForPost(th.Context, softDeletedPost.Id)
+	require.NoError(t, storeErr)
+
+	// Populate both a client-provided session attribute (which should propagate)
+	// and a cached tls_device_id (which must NOT propagate because it is request-scoped).
+	require.NoError(t, th.App.Srv().Store().SessionAttribute().Refresh(activeSession.Id, map[string]any{
+		model.SessionAttributesPropertyFieldNetworkInterfaceType: "wifi",
+		model.SessionAttributesPropertyFieldTLSDDeviceID:         "cached-device-id",
+	}, model.GetMillis()))
+
+	mockAccessControl := &mocks.AccessControlServiceInterface{}
+	th.App.Srv().ch.AccessControl = mockAccessControl
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == th.BasicChannel.Id &&
+			req.Subject.ID == th.BasicUser.Id &&
+			req.Action == model.AccessControlPolicyActionUploadFileAttachment &&
+			req.Subject.Session[model.SessionAttributesPropertyFieldNetworkInterfaceType] == "wifi" &&
+			req.Subject.Session[model.SessionAttributesPropertyFieldTLSDDeviceID] == nil &&
+			req.Subject.Session[model.SessionAttributesPropertyFieldIPAddress] == nil
+	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == th.BasicChannel.Id &&
+			req.Action == model.AccessControlPolicyActionDownloadFileAttachment
+	})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == th.BasicChannel.Id &&
+			req.Action == model.AccessControlPolicyActionCreateBurnOnReadPost
+	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == dmChannel.Id &&
+			req.Action == model.AccessControlPolicyActionUploadFileAttachment
+	})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == gmChannel.Id &&
+			req.Action == model.AccessControlPolicyActionUploadFileAttachment
+	})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == archivedChannel.Id &&
+			req.Action == model.AccessControlPolicyActionDownloadFileAttachment
+	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+
+	mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+			req.Resource.ID == th.BasicChannel.Id &&
+			req.Subject.ID == guestUser.Id &&
+			req.Action == model.AccessControlPolicyActionUploadFileAttachment
+	})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+
+	tests := []struct {
+		name      string
+		sessionID string
+		channelID string
+		action    string
+		expected  bool
+	}{
+		{
+			name:      "empty session",
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "malformed session",
+			sessionID: "not-a-valid-id",
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "unknown session",
+			sessionID: model.NewId(),
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "session token passed instead of session ID",
+			sessionID: activeSession.Token,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "expired session",
+			sessionID: expiredSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "revoked session",
+			sessionID: revokedSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "deactivated user surviving session",
+			sessionID: deactivatedSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "empty channel",
+			sessionID: activeSession.Id,
+			channelID: "",
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "malformed channel",
+			sessionID: activeSession.Id,
+			channelID: "not-a-valid-id",
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "unknown channel",
+			sessionID: activeSession.Id,
+			channelID: model.NewId(),
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "empty action",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    "",
+			expected:  false,
+		},
+		{
+			name:      "invalid action",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    "invalid-action",
+			expected:  false,
+		},
+		{
+			name:      "membership action disallowed",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionMembership,
+			expected:  false,
+		},
+		{
+			name:      "wildcard action disallowed",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    "*",
+			expected:  false,
+		},
+		{
+			name:      "upload policy allow with cached client session attribute only",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  true,
+		},
+		{
+			name:      "download policy deny",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionDownloadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "burn-on-read policy allow",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionCreateBurnOnReadPost,
+			expected:  true,
+		},
+		{
+			name:      "DM channel upload policy deny (not exempt)",
+			sessionID: activeSession.Id,
+			channelID: dmChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "GM channel upload policy deny (not exempt)",
+			sessionID: activeSession.Id,
+			channelID: gmChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "archived channel download policy allow",
+			sessionID: activeSession.Id,
+			channelID: archivedChannel.Id,
+			action:    model.AccessControlPolicyActionDownloadFileAttachment,
+			expected:  true,
+		},
+		{
+			name:      "guest session evaluated against upload policy",
+			sessionID: guestSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionUploadFileAttachment,
+			expected:  false,
+		},
+		{
+			name:      "channel_read_access allowed when ChannelPermissionActions flag is off",
+			sessionID: activeSession.Id,
+			channelID: th.BasicChannel.Id,
+			action:    model.AccessControlPolicyActionChannelReadAccess,
+			expected:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, channelActionAPI.HasPermissionToChannelAction(tt.sessionID, tt.channelID, tt.action))
+		})
+	}
+	mockAccessControl.AssertExpectations(t)
+
+	t.Run("HasPermissionToFileAction rejects deactivated user and soft-deleted file and respects flag-off channel actions", func(t *testing.T) {
+		assert.False(t, api.HasPermissionToFileAction(deactivatedSession.Id, basicFile.Id, model.AccessControlPolicyActionDownloadFileAttachment))
+		assert.False(t, api.HasPermissionToFileAction(activeSession.Id, softDeletedFile.Id, model.AccessControlPolicyActionDownloadFileAttachment))
+		assert.True(t, api.HasPermissionToFileAction(activeSession.Id, basicFile.Id, model.AccessControlPolicyActionChannelReadAccess))
+	})
+
+	t.Run("fails closed on ABAC evaluation error", func(t *testing.T) {
+		mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.Type == model.AccessControlPolicyTypeChannel &&
+				req.Resource.ID == th.BasicChannel.Id &&
+				req.Action == model.AccessControlPolicyActionUploadFileAttachment
+		})).Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "", http.StatusInternalServerError)).Once()
+
+		assert.False(t, channelActionAPI.HasPermissionToChannelAction(activeSession.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		mockAccessControl.AssertExpectations(t)
+	})
+
+	t.Run("idle timed out session fails closed while PAT and OAuth sessions remain exempt", func(t *testing.T) {
+		staleLastActivity := model.GetMillis() - 10*60*1000
+
+		idleSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    th.BasicUser.Id,
+			Roles:     th.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(idleSession.Id, staleLastActivity))
+
+		patSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    th.BasicUser.Id,
+			Roles:     th.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			Props: model.StringMap{
+				model.SessionPropType: model.SessionTypeUserAccessToken,
+			},
+		})
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(patSession.Id, staleLastActivity))
+
+		oauthSession, appErr := th.App.CreateSession(th.Context, &model.Session{
+			UserId:    th.BasicUser.Id,
+			Roles:     th.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			IsOAuth:   true,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+		require.NoError(t, th.App.Srv().Store().Session().UpdateLastActivityAt(oauthSession.Id, staleLastActivity))
+
+		th.App.Srv().Platform().ClearUserSessionCache(th.BasicUser.Id)
+
+		prevIdleTimeout := *th.App.Config().ServiceSettings.SessionIdleTimeoutInMinutes
+		prevExtendWithActivity := *th.App.Config().ServiceSettings.ExtendSessionLengthWithActivity
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.ServiceSettings.SessionIdleTimeoutInMinutes = new(5)
+			cfg.ServiceSettings.ExtendSessionLengthWithActivity = new(false)
+		})
+		t.Cleanup(func() {
+			th.App.UpdateConfig(func(cfg *model.Config) {
+				cfg.ServiceSettings.SessionIdleTimeoutInMinutes = new(prevIdleTimeout)
+				cfg.ServiceSettings.ExtendSessionLengthWithActivity = new(prevExtendWithActivity)
+			})
+		})
+
+		assert.False(t, channelActionAPI.HasPermissionToChannelAction(idleSession.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+
+		mockAccessControl.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == th.BasicChannel.Id &&
+				req.Subject.ID == th.BasicUser.Id &&
+				req.Action == model.AccessControlPolicyActionUploadFileAttachment
+		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Twice()
+
+		assert.True(t, channelActionAPI.HasPermissionToChannelAction(patSession.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		assert.True(t, channelActionAPI.HasPermissionToChannelAction(oauthSession.Id, th.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		mockAccessControl.AssertExpectations(t)
+	})
+
+	t.Run("channel permission actions follow core channel-access enforcement", func(t *testing.T) {
+		thCh := Setup(t).InitBasic(t)
+		chAPI := thCh.SetupPluginAPI()
+		chMock := &mocks.AccessControlServiceInterface{}
+		thCh.App.Srv().ch.AccessControl = chMock
+
+		thCh.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		thCh.ConfigStore.SetReadOnlyFF(false)
+		thCh.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+			cfg.FeatureFlags.PermissionPolicies = true
+			cfg.FeatureFlags.ChannelPermissionActions = true
+		})
+		thCh.ConfigStore.SetReadOnlyFF(true)
+
+		userSession, appErr := thCh.App.CreateSession(thCh.Context, &model.Session{
+			UserId:    thCh.BasicUser.Id,
+			Roles:     thCh.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+
+		adminSession, appErr := thCh.App.CreateSession(thCh.Context, &model.Session{
+			UserId:    thCh.SystemAdminUser.Id,
+			Roles:     thCh.SystemAdminUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+
+		chDM := thCh.CreateDmChannel(t, thCh.BasicUser2)
+		chGMUser := thCh.CreateUser(t)
+		chGM := thCh.CreateGroupChannel(t, thCh.BasicUser2, chGMUser)
+
+		dmFile := thCh.CreateFileInfo(t, thCh.BasicUser.Id, "", chDM.Id)
+		t.Cleanup(func() {
+			require.NoError(t, thCh.App.Srv().Store().FileInfo().PermanentDelete(thCh.Context, dmFile.Id))
+		})
+		chFile := thCh.CreateFileInfo(t, thCh.BasicUser.Id, "", thCh.BasicChannel.Id)
+		t.Cleanup(func() {
+			require.NoError(t, thCh.App.Srv().Store().FileInfo().PermanentDelete(thCh.Context, chFile.Id))
+		})
+
+		// DM and GM channels are exempt from channel_read_access / channel_write_access / channel_management_access
+		// for both HasPermissionToChannelAction and HasPermissionToFileAction.
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelReadAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelWriteAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chDM.Id, model.AccessControlPolicyActionChannelManagementAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chGM.Id, model.AccessControlPolicyActionChannelReadAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chGM.Id, model.AccessControlPolicyActionChannelWriteAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, chGM.Id, model.AccessControlPolicyActionChannelManagementAccess))
+		assert.True(t, chAPI.HasPermissionToFileAction(userSession.Id, dmFile.Id, model.AccessControlPolicyActionChannelReadAccess))
+		assert.True(t, chAPI.HasPermissionToFileAction(userSession.Id, dmFile.Id, model.AccessControlPolicyActionChannelWriteAccess))
+		assert.True(t, chAPI.HasPermissionToFileAction(userSession.Id, dmFile.Id, model.AccessControlPolicyActionChannelManagementAccess))
+
+		// Governed channel_read_access denies when PDP denies (both channel and file APIs).
+		chMock.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
+			Return(true, (*model.AppError)(nil)).Twice()
+		chMock.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == thCh.BasicChannel.Id &&
+				req.Action == model.AccessControlPolicyActionChannelReadAccess &&
+				req.Subject.ID == thCh.BasicUser.Id
+		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Twice()
+		assert.False(t, chAPI.HasPermissionToChannelAction(userSession.Id, thCh.BasicChannel.Id, model.AccessControlPolicyActionChannelReadAccess))
+		assert.False(t, chAPI.HasPermissionToFileAction(userSession.Id, chFile.Id, model.AccessControlPolicyActionChannelReadAccess))
+
+		// Governed channel_write_access allows when PDP allows.
+		chMock.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelWriteAccess).
+			Return(true, (*model.AppError)(nil)).Once()
+		chMock.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == thCh.BasicChannel.Id &&
+				req.Action == model.AccessControlPolicyActionChannelWriteAccess &&
+				req.Subject.ID == thCh.BasicUser.Id
+		})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil)).Once()
+		assert.True(t, chAPI.HasPermissionToChannelAction(userSession.Id, thCh.BasicChannel.Id, model.AccessControlPolicyActionChannelWriteAccess))
+
+		// Governed channel_management_access denies regular user, exempts system admin (both channel and file APIs).
+		chMock.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelManagementAccess).
+			Return(true, (*model.AppError)(nil)).Times(3)
+		chMock.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+			return req.Resource.ID == thCh.BasicChannel.Id &&
+				req.Action == model.AccessControlPolicyActionChannelManagementAccess &&
+				req.Subject.ID == thCh.BasicUser.Id
+		})).Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil)).Once()
+		assert.False(t, chAPI.HasPermissionToChannelAction(userSession.Id, thCh.BasicChannel.Id, model.AccessControlPolicyActionChannelManagementAccess))
+		assert.True(t, chAPI.HasPermissionToChannelAction(adminSession.Id, thCh.BasicChannel.Id, model.AccessControlPolicyActionChannelManagementAccess))
+		assert.True(t, chAPI.HasPermissionToFileAction(adminSession.Id, chFile.Id, model.AccessControlPolicyActionChannelManagementAccess))
+
+		// Governed channel_read_access fails closed on evaluation error.
+		chMock.On("ActionHasPermissionPolicy", mock.Anything, model.AccessControlPolicyActionChannelReadAccess).
+			Return(true, (*model.AppError)(nil)).Once()
+		chMock.On("AccessEvaluation", mock.Anything, mock.Anything).
+			Return(model.AccessDecision{}, model.NewAppError("AccessEvaluation", "app.pdp.access_evaluation.app_error", nil, "", http.StatusInternalServerError)).Once()
+		assert.False(t, chAPI.HasPermissionToChannelAction(userSession.Id, thCh.BasicChannel.Id, model.AccessControlPolicyActionChannelReadAccess))
+
+		chMock.AssertExpectations(t)
+	})
+
+	t.Run("ABAC disabled allows valid inputs and still rejects invalid inputs", func(t *testing.T) {
+		thOff := Setup(t).InitBasic(t)
+		offAPI := thOff.SetupPluginAPI()
+		thOff.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(false)
+		})
+
+		offSession, appErr := thOff.App.CreateSession(thOff.Context, &model.Session{
+			UserId:    thOff.BasicUser.Id,
+			Roles:     thOff.BasicUser.Roles,
+			ExpiresAt: model.GetMillis() + 100000,
+			Props:     model.StringMap{},
+		})
+		require.Nil(t, appErr)
+
+		assert.True(t, offAPI.HasPermissionToChannelAction(offSession.Id, thOff.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		assert.False(t, offAPI.HasPermissionToChannelAction(offSession.Id, model.NewId(), model.AccessControlPolicyActionUploadFileAttachment))
+		assert.False(t, offAPI.HasPermissionToChannelAction(model.NewId(), thOff.BasicChannel.Id, model.AccessControlPolicyActionUploadFileAttachment))
+		assert.False(t, offAPI.HasPermissionToChannelAction(offSession.Id, thOff.BasicChannel.Id, "invalid-action"))
+	})
 }
 
 func TestPluginAPIGetFileInfos(t *testing.T) {
@@ -1298,6 +1824,18 @@ func TestPluginAPIInstallPlugin(t *testing.T) {
 		*cfg.PluginSettings.Enable = true
 		*cfg.PluginSettings.EnableUploads = true
 	})
+
+	reservedBundle := makeInMemoryGzipTarFile(t, []testFile{
+		{"plugin.json", `{"id":"com.mattermost.server","version":"1.0.0","webapp":{"bundle_path":"main.js"}}`},
+		{"main.js", "// reserved fixture"},
+	})
+	reservedManifest, appErr := api.InstallPlugin(reservedBundle, true)
+	require.NotNil(t, appErr)
+	require.Equal(t, "app.plugin.reserved_id.app_error", appErr.Id)
+	require.Nil(t, reservedManifest)
+	stored, appErr := th.App.FileExists(getBundleStorePath(model.CoreServerPluginID))
+	require.Nil(t, appErr)
+	require.False(t, stored)
 
 	manifest, appErr := api.InstallPlugin(bytes.NewReader(tarData), true)
 	defer os.RemoveAll("plugins/testplugin")
@@ -2260,7 +2798,10 @@ func TestPluginAPIGetConfig(t *testing.T) {
 	}
 
 	assert.Equal(t, *config.SqlSettings.DataSource, model.FakeSetting)
-	assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+
+	if *config.ElasticsearchSettings.Password != "" {
+		assert.Equal(t, *config.ElasticsearchSettings.Password, model.FakeSetting)
+	}
 
 	for i := range config.SqlSettings.DataSourceReplicas {
 		assert.Equal(t, config.SqlSettings.DataSourceReplicas[i], model.FakeSetting)
@@ -2359,6 +2900,8 @@ func TestInterpluginPluginHTTP(t *testing.T) {
 				if r.URL.Path != "/api/v2/test" {
 					return
 				}
+			case "/identity":
+				w.Write([]byte(r.Header.Get("Mattermost-Plugin-ID")))
 			case "/nobody":
 				w.WriteHeader(599)
 			}
@@ -2450,6 +2993,13 @@ func TestInterpluginPluginHTTP(t *testing.T) {
 	require.NoError(t, err)
 	_, ret := hooks.MessageWillBePosted(nil, nil)
 	assert.Equal(t, "ok", ret)
+
+	req := httptest.NewRequest(http.MethodGet, "/identity", nil)
+	req.Header.Set("Mattermost-Plugin-ID", "forged-plugin")
+	response := httptest.NewRecorder()
+	th.App.ServeInternalPluginRequest("", response, req, "", "testplugininterserver")
+	require.Equal(t, http.StatusOK, response.Code)
+	require.Equal(t, model.CoreServerPluginID, response.Body.String())
 }
 
 type flushObservingRecorder struct {
@@ -5589,6 +6139,119 @@ func TestPluginAPIGetChannelOfType(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, appErr.StatusCode)
 }
 
+func TestPluginAPIGetPublicChannelsByIdsForTeamForUser(t *testing.T) {
+	mainHelper.Parallel(t)
+
+	th := Setup(t).InitBasic(t)
+	api := th.SetupPluginAPI()
+
+	otherTeam := th.CreateTeam(t)
+	otherTeamChannel := th.CreateChannel(t, otherTeam)
+	privateChannel := th.CreatePrivateChannel(t, th.BasicTeam)
+	archivedChannel := th.CreateChannel(t, th.BasicTeam)
+	require.Nil(t, th.App.DeleteChannel(th.Context, archivedChannel, th.BasicUser.Id))
+	secondChannel := th.CreateChannel(t, th.BasicTeam)
+
+	ids := func(channels []*model.Channel) []string {
+		result := make([]string, 0, len(channels))
+		for _, channel := range channels {
+			result = append(result, channel.Id)
+		}
+		return result
+	}
+
+	t.Run("returns the team's active public channels", func(t *testing.T) {
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, []string{th.BasicChannel.Id, secondChannel.Id})
+		require.Nil(t, appErr)
+		require.ElementsMatch(t, []string{th.BasicChannel.Id, secondChannel.Id}, ids(channels))
+	})
+
+	t.Run("does not require the user to be a team or channel member", func(t *testing.T) {
+		outsider := th.CreateUser(t)
+
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, outsider.Id, []string{th.BasicChannel.Id})
+		require.Nil(t, appErr)
+		require.Equal(t, []string{th.BasicChannel.Id}, ids(channels))
+	})
+
+	t.Run("excludes private, archived and other team channels", func(t *testing.T) {
+		channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, []string{
+			th.BasicChannel.Id, privateChannel.Id, archivedChannel.Id, otherTeamChannel.Id,
+		})
+		require.Nil(t, appErr)
+		require.Equal(t, []string{th.BasicChannel.Id}, ids(channels))
+	})
+
+	t.Run("returns an empty list when nothing matches", func(t *testing.T) {
+		for name, channelIDs := range map[string][]string{
+			"nil":             nil,
+			"empty":           {},
+			"unknown":         {model.NewId()},
+			"private":         {privateChannel.Id},
+			"archived":        {archivedChannel.Id},
+			"other team only": {otherTeamChannel.Id},
+		} {
+			t.Run(name, func(t *testing.T) {
+				channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(th.BasicTeam.Id, th.BasicUser.Id, channelIDs)
+				require.Nil(t, appErr)
+				require.NotNil(t, channels)
+				require.Empty(t, channels)
+			})
+		}
+	})
+
+	t.Run("rejects invalid ids", func(t *testing.T) {
+		for name, args := range map[string]struct {
+			teamID, userID string
+			channelIDs     []string
+			param          string
+		}{
+			"team":              {"junk", th.BasicUser.Id, []string{th.BasicChannel.Id}, "team_id"},
+			"empty team":        {"", th.BasicUser.Id, []string{th.BasicChannel.Id}, "team_id"},
+			"user":              {th.BasicTeam.Id, "junk", []string{th.BasicChannel.Id}, "user_id"},
+			"empty user":        {th.BasicTeam.Id, "", []string{th.BasicChannel.Id}, "user_id"},
+			"channel":           {th.BasicTeam.Id, th.BasicUser.Id, []string{th.BasicChannel.Id, "junk"}, "channel_id"},
+			"empty channel":     {th.BasicTeam.Id, th.BasicUser.Id, []string{""}, "channel_id"},
+			"invalid with none": {"junk", th.BasicUser.Id, nil, "team_id"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(args.teamID, args.userID, args.channelIDs)
+				require.NotNil(t, appErr)
+				require.Nil(t, channels)
+				require.Equal(t, http.StatusBadRequest, appErr.StatusCode)
+				require.Equal(t, "api.context.invalid_param.app_error", appErr.Id)
+				require.Equal(t, args.param, appErr.SystemMessage(func(_ string, params ...any) string {
+					return params[0].(map[string]any)["Name"].(string)
+				}))
+			})
+		}
+	})
+}
+
+func TestPluginAPIGetPublicChannelsByIdsForTeamForUserReadAccess(t *testing.T) {
+	h := setupChannelReadAccessTest(t)
+	mockACS := h.mockACS(t)
+	governed(mockACS)
+	mockACS.On("AccessEvaluation", mock.Anything, mock.MatchedBy(func(req model.AccessRequest) bool {
+		return req.Subject.ID == h.th.BasicUser.Id
+	})).Return(model.AccessDecision{Decision: true}, (*model.AppError)(nil))
+	mockACS.On("AccessEvaluation", mock.Anything, mock.Anything).
+		Return(model.AccessDecision{Decision: false}, (*model.AppError)(nil))
+
+	api := h.th.SetupPluginAPI()
+	ids := []string{h.th.BasicChannel.Id}
+
+	channels, appErr := api.GetPublicChannelsByIdsForTeamForUser(h.th.BasicTeam.Id, h.th.BasicUser.Id, ids)
+	require.Nil(t, appErr)
+	require.Len(t, channels, 1)
+	require.Equal(t, h.th.BasicChannel.Id, channels[0].Id)
+
+	channels, appErr = api.GetPublicChannelsByIdsForTeamForUser(h.th.BasicTeam.Id, h.th.BasicUser2.Id, ids)
+	require.Nil(t, appErr)
+	require.NotNil(t, channels)
+	require.Empty(t, channels, "channels the user cannot read under access control are dropped, not reported as an error")
+}
+
 func TestPluginAPIResolveSpaceChannelNotFound(t *testing.T) {
 	mainHelper.Parallel(t)
 
@@ -6060,17 +6723,16 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		return th, NewPluginAPI(th.App, th.Context, &model.Manifest{Id: pluginID})
 	}
 
-	// grantedField creates a post field in channelID whose only way to a value write is a plugin
+	// grantedField creates a system post field whose only way to a value write is a plugin
 	// grant naming grantee: no human tier allows one.
-	grantedField := func(t *testing.T, th *propertyValuesTestHelper, channelID, grantee string) *model.PropertyField {
+	grantedField := func(t *testing.T, th *propertyValuesTestHelper, grantee string) *model.PropertyField {
 		t.Helper()
 		field, appErr := th.App.CreatePropertyField(th.Context, &model.PropertyField{
 			GroupID:    th.groupID,
 			Name:       "f_" + model.NewId(),
 			Type:       model.PropertyFieldTypeText,
 			ObjectType: model.PropertyFieldObjectTypePost,
-			TargetType: string(model.PropertyFieldTargetLevelChannel),
-			TargetID:   channelID,
+			TargetType: string(model.PropertyFieldTargetLevelSystem),
 			Permissions: &model.Permissions{
 				Restrictions: &model.Restrictions{
 					Value: model.ReadWrite{Write: model.PermissionLevelNone},
@@ -6103,7 +6765,7 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		values, appErr := th.App.SearchPropertyValues(th.Context, th.groupID, model.PropertyValueSearchOpts{
 			TargetType: model.PropertyValueTargetTypePost,
 			TargetIDs:  []string{postID},
-			PerPage:    model.PostAttributesMaxApplicableFields + 1,
+			PerPage:    model.PostAttributesMaxFields + 1,
 		})
 		require.Nil(t, appErr)
 		return values
@@ -6113,7 +6775,7 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		th, api := setup(t, true)
 
 		t.Run("a field granting the plugin a value write takes the value", func(t *testing.T) {
-			field := grantedField(t, th, th.BasicChannel.Id, pluginID)
+			field := grantedField(t, th, pluginID)
 			posts := th.watchPostStore(t, nil)
 
 			created, appErr := api.CreatePost(postWithValue(th, field))
@@ -6134,7 +6796,7 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		})
 
 		t.Run("a field granting another plugin refuses the value and the post is removed", func(t *testing.T) {
-			field := grantedField(t, th, th.BasicChannel.Id, "com.example.other")
+			field := grantedField(t, th, "com.example.other")
 			posts := th.watchPostStore(t, nil)
 
 			created, appErr := api.CreatePost(postWithValue(th, field))
@@ -6151,8 +6813,8 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 			assert.Empty(t, storedValues(t, th, posts.savedIDs[0]))
 		})
 
-		t.Run("a field scoped to another channel is refused before the post is saved", func(t *testing.T) {
-			field := grantedField(t, th, th.CreateChannel(t, th.BasicTeam).Id, pluginID)
+		t.Run("a field from another group is refused before the post is saved", func(t *testing.T) {
+			field := th.createOtherGroupField(t)
 			posts := th.watchPostStore(t, nil)
 
 			created, appErr := api.CreatePost(postWithValue(th, field))
@@ -6163,7 +6825,7 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 		})
 
 		t.Run("a post without values runs with the plugin API's own context", func(t *testing.T) {
-			grantedField(t, th, th.BasicChannel.Id, pluginID)
+			grantedField(t, th, pluginID)
 			posts := th.watchPostStore(t, nil)
 
 			created, appErr := api.CreatePost(&model.Post{
@@ -6187,7 +6849,7 @@ func TestPluginAPICreatePostWithPropertyValues(t *testing.T) {
 
 	t.Run("flag off refuses values before the post is saved", func(t *testing.T) {
 		th, api := setup(t, false)
-		field := grantedField(t, th, th.BasicChannel.Id, pluginID)
+		field := grantedField(t, th, pluginID)
 		posts := th.watchPostStore(t, nil)
 
 		created, appErr := api.CreatePost(postWithValue(th, field))

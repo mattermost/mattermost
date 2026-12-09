@@ -30,6 +30,14 @@ func (a *App) canSendPushNotifications() bool {
 	}
 
 	pushServer := *a.Config().EmailSettings.PushNotificationServer
+	if pushServer == "" {
+		a.Log().LogM(mlog.MlvlNotificationDebug, "Push notifications are disabled - no push notification server configured",
+			mlog.String("status", model.NotificationStatusNotSent),
+			mlog.String("reason", "push_server_not_configured"),
+		)
+		return false
+	}
+
 	if model.IsMHPNSEndpoint(pushServer) && !a.Srv().License().HasMHPNS() {
 		a.Log().LogM(mlog.MlvlNotificationWarn, "Push notifications are disabled - license missing",
 			mlog.String("status", model.NotificationStatusNotSent),
@@ -913,6 +921,9 @@ func (a *App) SendNotifications(rctx request.CTX, post *model.Post, team *model.
 					}
 					auditRec.Success()
 
+					// Carries the thread's root post, so it must not reach a follower the
+					// channel's policy denies.
+					a.setupBroadcastHookForChannelReadAccess(post.ChannelId, message)
 					a.Publish(message)
 				}
 			}
@@ -1074,6 +1085,8 @@ func (a *App) RemoveNotifications(rctx request.CTX, post *model.Post, channel *m
 				message.Add("previous_unread_replies", previousUnreadReplies)
 				a.markPostDeliveryForBroadcast(rctx, message, userThread.Post)
 
+				// Carries the thread's root post; see SendNotifications.
+				a.setupBroadcastHookForChannelReadAccess(channel.Id, message)
 				a.Publish(message)
 			}
 		}

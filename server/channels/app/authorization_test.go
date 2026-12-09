@@ -797,33 +797,6 @@ func TestHasPermissionToReadChannel(t *testing.T) {
 			expected:                true,
 			isAdmin:                 true,
 		},
-		{
-			name:                    "Can read open board if team permissions and compliance disabled",
-			configComplianceEnabled: false,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypeOpenBoard,
-			canReadPublicChannel:    true,
-			expected:                true,
-		},
-		{
-			name:                    "Cannot read open board if compliance enabled",
-			configComplianceEnabled: true,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypeOpenBoard,
-			canReadPublicChannel:    true,
-			expected:                false,
-		},
-		{
-			name:                    "Cannot read private board if not member",
-			configComplianceEnabled: false,
-			channelDeleted:          false,
-			canReadChannel:          false,
-			channelType:             model.ChannelTypePrivateBoard,
-			canReadPublicChannel:    false,
-			expected:                false,
-		},
 	}
 
 	for _, tc := range ttcc {
@@ -845,26 +818,6 @@ func TestHasPermissionToReadChannel(t *testing.T) {
 
 			var channel *model.Channel
 			switch tc.channelType {
-			case model.ChannelTypeOpenBoard, model.ChannelTypePrivateBoard:
-				kanban := &model.KanbanProps{
-					GroupBy: model.KanbanGroupBy{
-						FieldID: model.NewId(),
-						Columns: []model.KanbanColumn{
-							{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-						},
-					},
-				}
-				viewProps, _ := kanban.ToProps()
-				view := &model.View{CreatorId: th.SystemAdminUser.Id, Type: model.ViewTypeKanban, Title: "Board", Props: viewProps}
-				ch, _, storeErr := th.App.Srv().Store().Channel().SaveBoardChannel(th.Context, &model.Channel{
-					TeamId:      team.Id,
-					DisplayName: "Board " + model.NewId(),
-					Name:        "board-" + model.NewId(),
-					Type:        tc.channelType,
-					CreatorId:   th.SystemAdminUser.Id,
-				}, -1, view)
-				require.NoError(t, storeErr)
-				channel = ch
 			case model.ChannelTypeOpen:
 				channel = th.CreateChannel(t, team)
 			default:
@@ -938,14 +891,6 @@ func TestHasPermissionToResolveChannelMention(t *testing.T) {
 			expected:                false,
 		},
 		{
-			name:                    "open board, team member, compliance ON -> resolves",
-			configComplianceEnabled: true,
-			channelType:             model.ChannelTypeOpenBoard,
-			isChannelMember:         false,
-			isTeamMember:            true,
-			expected:                true,
-		},
-		{
 			name:                    "private, channel member -> resolves",
 			configComplianceEnabled: false,
 			channelType:             model.ChannelTypePrivate,
@@ -985,26 +930,6 @@ func TestHasPermissionToResolveChannelMention(t *testing.T) {
 
 			var channel *model.Channel
 			switch tc.channelType {
-			case model.ChannelTypeOpenBoard:
-				kanban := &model.KanbanProps{
-					GroupBy: model.KanbanGroupBy{
-						FieldID: model.NewId(),
-						Columns: []model.KanbanColumn{
-							{ID: model.NewId(), Name: "Todo", OptionIDs: []string{model.NewId()}},
-						},
-					},
-				}
-				viewProps, _ := kanban.ToProps()
-				view := &model.View{CreatorId: th.SystemAdminUser.Id, Type: model.ViewTypeKanban, Title: "Board", Props: viewProps}
-				ch, _, storeErr := th.App.Srv().Store().Channel().SaveBoardChannel(th.Context, &model.Channel{
-					TeamId:      team.Id,
-					DisplayName: "Board " + model.NewId(),
-					Name:        "board-" + model.NewId(),
-					Type:        tc.channelType,
-					CreatorId:   th.SystemAdminUser.Id,
-				}, -1, view)
-				require.NoError(t, storeErr)
-				channel = ch
 			case model.ChannelTypePrivate:
 				channel = th.CreatePrivateChannel(t, team)
 			default:
@@ -1060,18 +985,18 @@ func TestSessionHasPermissionToChannelByPost(t *testing.T) {
 	assert.Nil(t, appErr)
 
 	t.Run("read channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, post.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(*session2, post.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, post.Id, model.PermissionReadChannel))
+		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, post.Id, model.PermissionReadChannel))
 	})
 
 	t.Run("read archived channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, archivedPost.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(*session2, archivedPost.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, archivedPost.Id, model.PermissionReadChannel))
+		require.Equal(t, false, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, archivedPost.Id, model.PermissionReadChannel))
 	})
 
 	t.Run("read public channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session, post.Id, model.PermissionReadPublicChannel))
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*session2, post.Id, model.PermissionReadPublicChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session, post.Id, model.PermissionReadPublicChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *session2, post.Id, model.PermissionReadPublicChannel))
 	})
 
 	t.Run("read channel - user is admin", func(t *testing.T) {
@@ -1081,41 +1006,7 @@ func TestSessionHasPermissionToChannelByPost(t *testing.T) {
 		})
 		require.Nil(t, err)
 
-		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(*adminSession, post.Id, model.PermissionReadChannel))
-	})
-}
-
-func TestHasPermissionToChannelByPost(t *testing.T) {
-	mainHelper.Parallel(t)
-	th := Setup(t).InitBasic(t)
-
-	channel := th.CreateChannel(t, th.BasicTeam)
-	_, appErr := th.App.AddUserToChannel(th.Context, th.BasicUser, channel, false)
-	assert.Nil(t, appErr)
-	post := th.CreatePost(t, channel)
-
-	archivedChannel := th.CreateChannel(t, th.BasicTeam)
-	archivedPost := th.CreatePost(t, archivedChannel)
-	appErr = th.App.DeleteChannel(th.Context, archivedChannel, th.SystemAdminUser.Id)
-	assert.Nil(t, appErr)
-
-	t.Run("read channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, post.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, post.Id, model.PermissionReadChannel))
-	})
-
-	t.Run("read archived channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, archivedPost.Id, model.PermissionReadChannel))
-		require.Equal(t, false, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, archivedPost.Id, model.PermissionReadChannel))
-	})
-
-	t.Run("read public channel", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser.Id, post.Id, model.PermissionReadPublicChannel))
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.BasicUser2.Id, post.Id, model.PermissionReadPublicChannel))
-	})
-
-	t.Run("read channel - user is admin", func(t *testing.T) {
-		require.Equal(t, true, th.App.HasPermissionToChannelByPost(th.Context, th.SystemAdminUser.Id, post.Id, model.PermissionReadChannel))
+		require.Equal(t, true, th.App.SessionHasPermissionToChannelByPost(th.Context, *adminSession, post.Id, model.PermissionReadChannel))
 	})
 }
 

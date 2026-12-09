@@ -26,6 +26,10 @@ func userCreatePostPermissionCheckWithContext(c *Context, channelId string) {
 		c.SetPermissionError(model.PermissionCreatePost)
 		return
 	}
+
+	if !requireChannelWriteAccessByID(c, channelId) {
+		return
+	}
 }
 
 func postHardenedModeCheckWithContext(where string, c *Context, props model.StringInterface) {
@@ -38,13 +42,6 @@ func postHardenedModeCheckWithContext(where string, c *Context, props model.Stri
 func postPriorityCheckWithContext(where string, c *Context, priority *model.PostPriority, rootId string) {
 	appErr := app.PostPriorityCheckWithApp(where, c.App, c.AppContext, c.AppContext.Session().UserId, priority, rootId)
 	if appErr != nil {
-		appErr.Where = where
-		c.Err = appErr
-	}
-}
-
-func postCardTypeCheckWithContext(where string, c *Context, postType string) {
-	if appErr := app.PostCardTypeCheckWithApp(where, c.App, postType); appErr != nil {
 		appErr.Where = where
 		c.Err = appErr
 	}
@@ -143,6 +140,9 @@ func postAttributeValuesForCreate(c *Context, post *model.Post) ([]*model.Proper
 
 	if !c.App.Config().FeatureFlags.PostAttributes {
 		return nil, model.NewAppError("Api4.createPost", "api.post.create_post.attributes_feature_disabled.app_error", nil, "", http.StatusBadRequest)
+	}
+	if !model.MinimumEnterpriseAdvancedLicense(c.App.License()) {
+		return nil, model.NewAppError("Api4.createPost", "api.property.post_attributes.license.app_error", nil, "", http.StatusNotImplemented)
 	}
 
 	// Fetched only once there are values to check: the team ID decides which team-scoped

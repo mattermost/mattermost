@@ -406,10 +406,6 @@ tags:
     description: Endpoints for creating and performing file uploads.
   - name: bookmarks
     description: Endpoints for creating, getting and interacting with channel bookmarks.
-  - name: views
-    description: Endpoints for creating, getting and interacting with channel views.
-  - name: boards
-    description: Endpoints for creating and managing board channels (kanban-backed channels with linked properties). Gated behind the `IntegratedBoards` feature flag.
   - name: preferences
     description: Endpoints for saving and modifying user preferences.
   - name: status
@@ -520,10 +516,12 @@ tags:
     description: Endpoints for creating and managing scheduled recaps that run automatically on a configured schedule.
   - name: agents
     description: Endpoints for interacting with AI agents and LLM services.
+  - name: entities
+    description: Endpoints for entity detection cards and post entity lookups. Feature-gated behind Entities.
   - name: Delivery Tracking
     description: Endpoints for configuring post delivery audit logging.
   - name: health
-    description: Endpoints for getting and muting the findings of the server's built-in health checks.
+    description: Endpoints for getting, exporting and muting the findings of the server's built-in health checks.
 servers:
   - url: "{your-mattermost-url}"
     variables:

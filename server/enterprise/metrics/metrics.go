@@ -546,7 +546,6 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		model.ClusterEventInvalidateCacheForChannelsMemberCount,
 		model.ClusterEventInvalidateCacheForLastPosts,
 		model.ClusterEventInvalidateCacheForLastPostTime,
-		model.ClusterEventInvalidateCacheForPostsUsage,
 		model.ClusterEventInvalidateCacheForTeams,
 		model.ClusterEventInvalidateCacheForContentFlagging,
 		model.ClusterEventInvalidateCacheForSessionAttributes,
@@ -555,6 +554,7 @@ func New(ps *platform.PlatformService, driver, dataSource string) *MetricsInterf
 		model.ClusterEventInvalidateCacheForAccessControlPolicyEtag,
 		model.ClusterEventInvalidateCacheForUserPropertyValuesEpoch,
 		model.ClusterEventInvalidateCacheForUserAttributes,
+		model.ClusterEventInvalidateCacheForChannelMemberRoles,
 		model.ClusterEventClearSessionCacheForAllUsers,
 		model.ClusterEventInstallPlugin,
 		model.ClusterEventRemovePlugin,
@@ -2010,25 +2010,30 @@ func (mi *MetricsInterfaceImpl) IncrementWebsocketEvent(eventType model.Websocke
 	mi.WebsocketEventCounters.With(prometheus.Labels{"type": string(eventType)}).Inc()
 }
 
-func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string) {
-	if disconnectErrCode == "" {
-		disconnectErrCode = "unknown"
+func normalizeDisconnectErrCode(disconnectErrCode string) string {
+	code, err := strconv.Atoi(disconnectErrCode)
+	if err != nil || strconv.Itoa(code) != disconnectErrCode {
+		return "unknown"
 	}
+	if (code < 1000 || code > 1016) && code != 4000 && code != 4001 {
+		return "unknown"
+	}
+	return disconnectErrCode
+}
+
+func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectEvent(eventType, disconnectErrCode, originClient string) {
 	mi.WebSocketReconnectCounter.With(prometheus.Labels{
 		"type":                eventType,
-		"disconnect_err_code": disconnectErrCode,
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
 		"origin_client":       originClient,
 	}).Inc()
 }
 
 func (mi *MetricsInterfaceImpl) IncrementWebsocketReconnectFailure(reason string, isRemote bool, disconnectErrCode, originClient string) {
-	if disconnectErrCode == "" {
-		disconnectErrCode = "unknown"
-	}
 	mi.WebSocketReconnectFailureCounter.With(prometheus.Labels{
 		"reason":              reason,
 		"is_remote":           strconv.FormatBool(isRemote),
-		"disconnect_err_code": disconnectErrCode,
+		"disconnect_err_code": normalizeDisconnectErrCode(disconnectErrCode),
 		"origin_client":       originClient,
 	}).Inc()
 }
