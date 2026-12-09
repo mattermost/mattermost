@@ -308,8 +308,18 @@ export default class ThemeSetting extends React.PureComponent<Props, State> {
                 defaultMessage='Sync with OS: {light} (light), {dark} (dark)'
                 description='Summary in the collapsed Display settings row when the theme follows the operating system. The values are theme names.'
                 values={{
-                    light: <ThemeName theme={lightTheme}/>,
-                    dark: <ThemeName theme={darkTheme}/>,
+                    light: (
+                        <ThemeName
+                            key='light'
+                            theme={lightTheme}
+                        />
+                    ),
+                    dark: (
+                        <ThemeName
+                            key='dark'
+                            theme={darkTheme}
+                        />
+                    ),
                 }}
             />
         );
