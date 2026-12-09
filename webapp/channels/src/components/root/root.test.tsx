@@ -103,6 +103,8 @@ describe('components/Root', () => {
             value: jest.fn().mockImplementation((query) => ({
                 matches: false,
                 media: query,
+                addEventListener: jest.fn(),
+                removeEventListener: jest.fn(),
             })),
         });
     });
