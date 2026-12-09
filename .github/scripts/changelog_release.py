@@ -571,11 +571,24 @@ def _pick(candidates: list[dict]) -> dict | None:
     """The one page a feature is documented on, or None when the PR does not make it clear.
 
     A page counts if the PR created it, or added at least MIN_DOCS_LINES_ADDED lines and
-    more than it removed. Feature pages beat reference pages; a new page beats an edited
-    one; otherwise the page with the most added lines wins, if by at least double.
+    more than it removed. The only page a PR changed also counts when it added as many lines
+    as it removed: that PR rewrote the page for the change. Feature pages
+    beat reference pages; a new page beats an edited one; otherwise the page with the most
+    added lines wins, if by at least double.
     """
-    eligible = [c for c in candidates
-                if c["added"] or (c["lines_added"] >= MIN_DOCS_LINES_ADDED and c["lines_added"] > c["lines_removed"])]
+    pages_by_pr: dict[str, int] = {}
+    for c in candidates:
+        pages_by_pr[c["via"]] = pages_by_pr.get(c["via"], 0) + 1
+
+    def counts(c: dict) -> bool:
+        if c["added"]:
+            return True
+        if c["lines_added"] < MIN_DOCS_LINES_ADDED:
+            return False
+        return c["lines_added"] > c["lines_removed"] or (
+            pages_by_pr[c["via"]] == 1 and c["lines_added"] == c["lines_removed"])
+
+    eligible = [c for c in candidates if counts(c)]
     pool = [c for c in eligible if not REFERENCE_PAGE.search(c["path"])] or eligible
     new = {c["url"] for c in pool if c["added"]}
     chosen = None
