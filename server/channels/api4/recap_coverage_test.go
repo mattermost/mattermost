@@ -346,6 +346,10 @@ func TestRecapRegenerateRejectedWhenDisabled(t *testing.T) {
 func TestRecapRegeneratePropagatesDailyLimitError(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := recapSetup(t)
+	// The daily count resets at the user's midnight. If that falls between creating the recap and
+	// regenerating it, the count is zero and regeneration correctly succeeds, so skip that run.
+	before, limitErr := th.App.GetRecapLimitStatus(th.Context, th.BasicUser.Id)
+	require.Nil(t, limitErr)
 	recap := recapCreate(t, th)
 	recap.Status = model.RecapStatusCompleted
 	recap.ReadAt = 111
@@ -357,6 +361,9 @@ func TestRecapRegeneratePropagatesDailyLimitError(t *testing.T) {
 	})
 
 	status, _, _ := recapDo(t, th, http.MethodPost, "/recaps/"+recap.Id+"/regenerate", "")
+	if time.Now().UnixMilli() >= before.Daily.ResetAt {
+		t.Skip("the user's day rolled over during the test")
+	}
 	assert.Equal(t, http.StatusBadRequest, status)
 
 	stored, appErr := th.App.GetRecap(th.Context, recap.Id)
