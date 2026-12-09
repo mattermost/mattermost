@@ -556,7 +556,8 @@ type API interface {
 
 	// RegisterChannelGuards claims all given channels for this plugin in a single bulk operation.
 	// Equivalent to calling RegisterChannelGuard for each channel ID but more efficient for large
-	// sets. Any empty or invalid channel ID causes the entire call to fail.
+	// sets. Any empty or invalid channel ID causes the entire call to fail. At most 10000 channel
+	// IDs are accepted per call; a larger slice returns a 400 error.
 	//
 	// @tag Channel
 	// Minimum server version: 12.3
@@ -565,6 +566,7 @@ type API interface {
 	// UnregisterChannelGuards releases this plugin's claim on all given channels in a single bulk
 	// operation. Equivalent to calling UnregisterChannelGuard for each channel ID but more
 	// efficient for large sets. Any empty or invalid channel ID causes the entire call to fail.
+	// At most 10000 channel IDs are accepted per call; a larger slice returns a 400 error.
 	//
 	// @tag Channel
 	// Minimum server version: 12.3

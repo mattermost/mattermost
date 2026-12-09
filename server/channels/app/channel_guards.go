@@ -24,6 +24,12 @@ var (
 
 const clusterEventInvalidateChannelGuardCache = model.ClusterEvent("inv_channel_guards")
 
+// maxChannelGuardsBulkSize is the maximum number of channel IDs accepted by RegisterChannelGuards
+// and UnregisterChannelGuards in a single call. PostgreSQL caps bind parameters at 65535; SaveBulk
+// uses three per row, so 21845 would be the hard ceiling. Using a conservative 10000 keeps well
+// below that limit and matches the scale of real workloads.
+const maxChannelGuardsBulkSize = 10000
+
 // reloadGuardCache scans the ChannelGuards table and atomically replaces the in-memory cache with
 // the result. Used both at startup (from NewChannels) and as a fallback when an incremental refresh
 // is not possible. Forces a master read because all callers (post-write reload, cluster
@@ -187,6 +193,14 @@ func (a *App) RegisterChannelGuard(rctx request.CTX, channelID, pluginID string)
 // call returns an error without touching the store. The caller's pluginID is expected to be
 // lowercased.
 func (a *App) RegisterChannelGuards(rctx request.CTX, channelIDs []string, pluginID string) *model.AppError {
+	if len(channelIDs) == 0 {
+		return nil
+	}
+	if len(channelIDs) > maxChannelGuardsBulkSize {
+		return model.NewAppError("RegisterChannelGuards", "app.channel_guard.register_bulk.too_many.app_error",
+			map[string]any{"Max": maxChannelGuardsBulkSize, "Got": len(channelIDs)},
+			"", http.StatusBadRequest)
+	}
 	for _, channelID := range channelIDs {
 		if channelID == "" {
 			return model.NewAppError("RegisterChannelGuards", "app.channel_guard.register.empty_channel.app_error", nil, "", http.StatusBadRequest)
@@ -194,10 +208,6 @@ func (a *App) RegisterChannelGuards(rctx request.CTX, channelIDs []string, plugi
 		if !model.IsValidId(channelID) {
 			return model.NewAppError("RegisterChannelGuards", "app.channel_guard.invalid_channel.app_error", nil, "", http.StatusBadRequest)
 		}
-	}
-
-	if len(channelIDs) == 0 {
-		return nil
 	}
 
 	now := model.GetMillis()
@@ -266,6 +276,14 @@ func (a *App) UnregisterChannelGuard(rctx request.CTX, channelID, pluginID strin
 // call returns an error without touching the store. The caller's pluginID is expected to be
 // lowercased.
 func (a *App) UnregisterChannelGuards(rctx request.CTX, channelIDs []string, pluginID string) *model.AppError {
+	if len(channelIDs) == 0 {
+		return nil
+	}
+	if len(channelIDs) > maxChannelGuardsBulkSize {
+		return model.NewAppError("UnregisterChannelGuards", "app.channel_guard.unregister_bulk.too_many.app_error",
+			map[string]any{"Max": maxChannelGuardsBulkSize, "Got": len(channelIDs)},
+			"", http.StatusBadRequest)
+	}
 	for _, channelID := range channelIDs {
 		if channelID == "" {
 			return model.NewAppError("UnregisterChannelGuards", "app.channel_guard.unregister.empty_channel.app_error", nil, "", http.StatusBadRequest)
@@ -273,10 +291,6 @@ func (a *App) UnregisterChannelGuards(rctx request.CTX, channelIDs []string, plu
 		if !model.IsValidId(channelID) {
 			return model.NewAppError("UnregisterChannelGuards", "app.channel_guard.invalid_channel.app_error", nil, "", http.StatusBadRequest)
 		}
-	}
-
-	if len(channelIDs) == 0 {
-		return nil
 	}
 
 	rowsAffected, err := a.Srv().Store().ChannelGuard().DeleteBulk(rctx, channelIDs, pluginID)

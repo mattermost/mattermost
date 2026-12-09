@@ -559,3 +559,32 @@ func TestUnregisterChannelGuardsBulkValidation(t *testing.T) {
 	appErr = th.App.UnregisterChannelGuards(rctx, []string{}, "com.example.plugin")
 	assert.Nil(t, appErr)
 }
+
+// TestChannelGuardsBulkTooManyIDs verifies that both bulk methods reject slices exceeding
+// maxChannelGuardsBulkSize with a 400 error before reaching the store (no DB write occurs).
+func TestChannelGuardsBulkTooManyIDs(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t)
+	rctx := request.EmptyContext(th.App.Srv().Log())
+	pluginID := "com.example.bulk-limit"
+
+	oversized := make([]string, maxChannelGuardsBulkSize+1)
+	for i := range oversized {
+		oversized[i] = model.NewId()
+	}
+
+	appErr := th.App.RegisterChannelGuards(rctx, oversized, pluginID)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.register_bulk.too_many.app_error", appErr.Id)
+	assert.Equal(t, 400, appErr.StatusCode)
+
+	appErr = th.App.UnregisterChannelGuards(rctx, oversized, pluginID)
+	require.NotNil(t, appErr)
+	assert.Equal(t, "app.channel_guard.unregister_bulk.too_many.app_error", appErr.Id)
+	assert.Equal(t, 400, appErr.StatusCode)
+
+	// Exactly maxChannelGuardsBulkSize must succeed.
+	exact := oversized[:maxChannelGuardsBulkSize]
+	appErr = th.App.RegisterChannelGuards(rctx, exact, pluginID)
+	assert.Nil(t, appErr, "exactly %d IDs must be accepted", maxChannelGuardsBulkSize)
+}
