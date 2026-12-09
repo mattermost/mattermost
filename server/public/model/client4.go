@@ -4722,6 +4722,17 @@ func (c *Client4) ReorderAuthenticationPolicies(ctx context.Context, ids []strin
 	return DecodeJSONFromResponse[[]*AuthenticationPolicy](r)
 }
 
+// SimulateAuthenticationPolicies tests the policies, with an optional draft,
+// against people, as "Test with users" does.
+func (c *Client4) SimulateAuthenticationPolicies(ctx context.Context, simRequest *AuthenticationPolicySimulationRequest) (*AuthenticationPolicySimulation, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.authenticationPoliciesRoute().Join("simulate"), simRequest)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*AuthenticationPolicySimulation](r)
+}
+
 // GetCopiedSettings reports which settings were copied from config into the
 // database and which of them config holds a different value for.
 func (c *Client4) GetCopiedSettings(ctx context.Context) (*CopiedSettingsStatus, *Response, error) {

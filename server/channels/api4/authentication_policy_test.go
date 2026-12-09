@@ -278,3 +278,53 @@ func TestAuthenticationPoliciesAPILicense(t *testing.T) {
 	_, err = th.SystemAdminClient.DeleteAuthenticationPolicy(ctx, saved.Id)
 	require.NoError(t, err)
 }
+
+func TestSimulateAuthenticationPoliciesAPI(t *testing.T) {
+	th := setupAuthenticationPoliciesAPI(t)
+	ctx := context.Background()
+	checker := th.App.Srv().AuthenticationPolicy.(*mocks.AuthenticationPolicyInterface)
+	checker.On("Simulate", mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(func(policies []*model.AuthenticationPolicy, users []model.AuthenticationPolicySimulationUser, _ *model.AuthenticationPolicySignIn, _ *model.License) (*model.AuthenticationPolicySimulation, error) {
+		results := make([]model.AuthenticationPolicySimulationResult, 0, len(users))
+		for _, u := range users {
+			results = append(results, model.AuthenticationPolicySimulationResult{UserId: u.Subject.ID, Verdict: &model.AuthenticationPolicyVerdict{AuthenticationPolicyOutcome: model.AuthenticationPolicyOutcome{PolicyId: policies[len(policies)-1].Id}}})
+		}
+		return &model.AuthenticationPolicySimulation{Users: results, Warnings: []model.AuthenticationPolicySimulationWarning{}}, nil
+	})
+	request := &model.AuthenticationPolicySimulationRequest{UserIds: []string{th.BasicUser.Id}, Policy: newAPITestPolicy("Draft")}
+
+	th.TestForSystemAdminAndLocal(t, func(t *testing.T, client *model.Client4) {
+		sim, _, err := client.SimulateAuthenticationPolicies(ctx, request)
+		require.NoError(t, err)
+		require.Len(t, sim.Users, 1)
+		assert.Equal(t, th.BasicUser.Id, sim.Users[0].UserId)
+		assert.Equal(t, builtInPolicy(t, th, model.AuthenticationPolicyBuiltInDefault).Id, sim.Users[0].Verdict.PolicyId)
+	})
+
+	t.Run("the read permission is enough, and nothing is saved", func(t *testing.T) {
+		_, resp, err := th.Client.SimulateAuthenticationPolicies(ctx, request)
+		require.Error(t, err)
+		CheckForbiddenStatus(t, resp)
+
+		th.AddPermissionToRole(t, model.PermissionSysconsoleReadAuthenticationPolicies.Id, model.SystemUserRoleId)
+		t.Cleanup(func() {
+			th.RemovePermissionFromRole(t, model.PermissionSysconsoleReadAuthenticationPolicies.Id, model.SystemUserRoleId)
+		})
+		_, _, err = th.Client.SimulateAuthenticationPolicies(ctx, request)
+		require.NoError(t, err)
+		policies, _, err := th.SystemAdminClient.GetAuthenticationPolicies(ctx)
+		require.NoError(t, err)
+		assert.Len(t, policies, 2)
+	})
+
+	t.Run("bad requests", func(t *testing.T) {
+		r, err := th.SystemAdminClient.DoAPIPost(ctx, "/authentication_policies/simulate", "{")
+		require.Error(t, err)
+		require.NotNil(t, r)
+		defer r.Body.Close()
+		assert.Equal(t, http.StatusBadRequest, r.StatusCode)
+
+		_, resp, err := th.SystemAdminClient.SimulateAuthenticationPolicies(ctx, &model.AuthenticationPolicySimulationRequest{UserIds: []string{"nope"}})
+		require.Error(t, err)
+		CheckBadRequestStatus(t, resp)
+	})
+}

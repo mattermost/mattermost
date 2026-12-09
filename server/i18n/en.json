@@ -7128,6 +7128,11 @@
     "description": "Error when an authentication policy names a session policy ID that does not exist."
   },
   {
+    "id": "app.authentication_policy.simulate.app_error",
+    "translation": "Unable to test the authentication policies.",
+    "description": "Server error when Test with users cannot read the people to test or work out their policies."
+  },
+  {
     "id": "app.authentication_policy.tier.app_error",
     "translation": "Attributes, groups, email domains and extra conditions in authentication policies need an Enterprise Advanced license. Use roles only, or turn the policy off.",
     "description": "Error when an authentication policy uses something only Enterprise Advanced provides, under an Enterprise or Entry license."
@@ -17518,6 +17523,11 @@
     "id": "model.authentication_policy.is_valid.who.app_error",
     "translation": "Say who the policy applies to, in at most 4096 characters.",
     "description": "Validation error for an authentication policy whose Who expression is empty or too long."
+  },
+  {
+    "id": "model.authentication_policy_simulation.is_valid.user_ids.app_error",
+    "translation": "Name at most {{.Max}} people to test, by valid user ID.",
+    "description": "Validation error when a Test with users request names too many people or an invalid user ID. {{.Max}} is the maximum number of people."
   },
   {
     "id": "model.authorize.is_valid.auth_code.app_error",

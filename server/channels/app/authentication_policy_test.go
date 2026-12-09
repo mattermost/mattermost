@@ -17,11 +17,34 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/testlib"
 )
 
-// fakePolicyChecker stands in for the enterprise expression check.
+// fakePolicyChecker stands in for the enterprise package.
 type fakePolicyChecker struct {
 	mu      sync.Mutex
 	err     error
 	checked []*model.AuthenticationPolicy
+
+	simErr      error
+	simPolicies []*model.AuthenticationPolicy
+	simUsers    []model.AuthenticationPolicySimulationUser
+	simSignIn   *model.AuthenticationPolicySignIn
+}
+
+func (f *fakePolicyChecker) Evaluate([]*model.AuthenticationPolicy, model.AuthenticationPolicyRequest, *model.License) (*model.AuthenticationPolicyVerdict, error) {
+	return nil, errors.New("not used")
+}
+
+func (f *fakePolicyChecker) Simulate(policies []*model.AuthenticationPolicy, users []model.AuthenticationPolicySimulationUser, signIn *model.AuthenticationPolicySignIn, _ *model.License) (*model.AuthenticationPolicySimulation, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.simPolicies, f.simUsers, f.simSignIn = policies, users, signIn
+	if f.simErr != nil {
+		return nil, f.simErr
+	}
+	results := make([]model.AuthenticationPolicySimulationResult, 0, len(users))
+	for _, u := range users {
+		results = append(results, model.AuthenticationPolicySimulationResult{UserId: u.Subject.ID})
+	}
+	return &model.AuthenticationPolicySimulation{Users: results}, nil
 }
 
 func (f *fakePolicyChecker) CheckPolicy(policy *model.AuthenticationPolicy, _ *model.License) error {
