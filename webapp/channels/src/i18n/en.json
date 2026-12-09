@@ -13223,6 +13223,66 @@
     "defaultMessage": "View logs",
     "description": "Link and button on the System Console plugin pages (Plugin Management and each plugin's settings page) that open the Server Logs page showing only the log entries that plugin wrote."
   },
+  "admin.plugins.eventBus.actOnBehalf": {
+    "defaultMessage": "Act on behalf of users",
+    "description": ""
+  },
+  "admin.plugins.eventBus.actOnBehalfDesc": {
+    "defaultMessage": "Plugins that may call actions and emit events on behalf of a user.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.actOnBehalfEmpty": {
+    "defaultMessage": "No installed plugins match. Type a plugin ID to add it.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.maxQueueSize": {
+    "defaultMessage": "Max queue size",
+    "description": ""
+  },
+  "admin.plugins.eventBus.maxQueueSizeDesc": {
+    "defaultMessage": "The maximum number of action calls being processed at any given time.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.maxWorkers": {
+    "defaultMessage": "Max workers",
+    "description": ""
+  },
+  "admin.plugins.eventBus.maxWorkersDesc": {
+    "defaultMessage": "The maximum number of workers processing each action in parallel.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.minError": {
+    "defaultMessage": "Enter a whole number of at least {min}.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.rangeError": {
+    "defaultMessage": "Enter a whole number from {min} to {max}.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.rootBurst": {
+    "defaultMessage": "Root burst",
+    "description": ""
+  },
+  "admin.plugins.eventBus.rootBurstDesc": {
+    "defaultMessage": "How many new chains a plugin can start at once before the root rate applies.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.rootRate": {
+    "defaultMessage": "Root rate",
+    "description": ""
+  },
+  "admin.plugins.eventBus.rootRateDesc": {
+    "defaultMessage": "How many new chains of events each plugin can start per second.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.subtitle": {
+    "defaultMessage": "Control how plugins exchange events and call each other's actions.",
+    "description": ""
+  },
+  "admin.plugins.eventBus.title": {
+    "defaultMessage": "Plugin event bus",
+    "description": ""
+  },
   "admin.plugins.pluginManagement": {
     "defaultMessage": "Plugin Management",
     "description": "Sidebar item and page title of the System Console > Plugins > Plugin Management page."

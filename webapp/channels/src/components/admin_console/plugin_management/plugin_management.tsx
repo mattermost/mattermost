@@ -25,6 +25,7 @@ import {appsPluginID} from 'utils/apps';
 import {DeveloperLinks} from 'utils/constants';
 import * as Utils from 'utils/utils';
 
+import EventBusSettings, {areEventBusNumbersValid, eventBusMessages} from './event_bus_settings';
 import type {PluginInstallConflict} from './plugin_upload_overwrite_review_modal';
 import PluginUploadOverwriteReviewModal from './plugin_upload_overwrite_review_modal';
 
@@ -257,6 +258,17 @@ export const searchableStrings = [
     messages.restrictUnauthenticatedWebappPluginsDesc,
     messages.marketplaceUrl,
     messages.marketplaceUrlDesc,
+    eventBusMessages.title,
+    eventBusMessages.actOnBehalf,
+    eventBusMessages.actOnBehalfDesc,
+    eventBusMessages.maxQueueSize,
+    eventBusMessages.maxQueueSizeDesc,
+    eventBusMessages.maxWorkers,
+    eventBusMessages.maxWorkersDesc,
+    eventBusMessages.rootRate,
+    eventBusMessages.rootRateDesc,
+    eventBusMessages.rootBurst,
+    eventBusMessages.rootBurstDesc,
 ];
 
 const PluginItem = ({
@@ -564,6 +576,11 @@ type State = BaseState & {
     marketplaceUrl: string;
     requirePluginSignature: boolean;
     restrictUnauthenticatedWebappPlugins: boolean;
+    eventBusActOnBehalfPluginIds: string[];
+    eventBusMaxQueueSize: string;
+    eventBusMaxWorkers: string;
+    eventBusRootRate: string;
+    eventBusRootBurst: string;
     removing: string | null;
     draggingUpload: boolean;
 };
@@ -603,6 +620,13 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             config.PluginSettings.MarketplaceURL = this.state.marketplaceUrl;
             config.PluginSettings.RequirePluginSignature = this.state.requirePluginSignature;
             config.PluginSettings.RestrictUnauthenticatedWebappPlugins = this.state.restrictUnauthenticatedWebappPlugins;
+            if (this.isEventBusEnabled()) {
+                config.PluginSettings.EventBusActOnBehalfPluginIds = this.state.eventBusActOnBehalfPluginIds;
+                config.PluginSettings.EventBusMaxQueueSize = parseInt(this.state.eventBusMaxQueueSize, 10);
+                config.PluginSettings.EventBusMaxWorkers = parseInt(this.state.eventBusMaxWorkers, 10);
+                config.PluginSettings.EventBusRootRate = parseInt(this.state.eventBusRootRate, 10);
+                config.PluginSettings.EventBusRootBurst = parseInt(this.state.eventBusRootBurst, 10);
+            }
         }
 
         return config;
@@ -619,6 +643,11 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             marketplaceUrl: config?.PluginSettings?.MarketplaceURL,
             requirePluginSignature: config?.PluginSettings?.RequirePluginSignature,
             restrictUnauthenticatedWebappPlugins: config?.PluginSettings?.RestrictUnauthenticatedWebappPlugins,
+            eventBusActOnBehalfPluginIds: (config?.PluginSettings?.EventBusActOnBehalfPluginIds ?? []).filter((id): id is string => Boolean(id)),
+            eventBusMaxQueueSize: String(config?.PluginSettings?.EventBusMaxQueueSize ?? ''),
+            eventBusMaxWorkers: String(config?.PluginSettings?.EventBusMaxWorkers ?? ''),
+            eventBusRootRate: String(config?.PluginSettings?.EventBusRootRate ?? ''),
+            eventBusRootBurst: String(config?.PluginSettings?.EventBusRootBurst ?? ''),
         };
 
         return state;
@@ -923,8 +952,17 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
     };
 
     canSave = () => {
-        return this.state.marketplaceUrl !== '';
+        if (this.state.marketplaceUrl === '') {
+            return false;
+        }
+        return !this.isEventBusEnabled() || areEventBusNumbersValid(this.state);
     };
+
+    isEventBusEnabled = () => {
+        return this.props.config.FeatureFlags?.PluginEventBus === true;
+    };
+
+    isEventBusSettingSetByEnv = (configKey: string) => this.isSetByEnv(`PluginSettings.${configKey}`);
 
     handleSubmitInstall = (e: React.SyntheticEvent) => {
         e.preventDefault();
@@ -1461,6 +1499,16 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                     onChange={this.handleChange}
                                     setByEnv={this.isSetByEnv('PluginSettings.MarketplaceURL')}
                                 />
+                                {this.isEventBusEnabled() && enable && (
+                                    <EventBusSettings
+                                        actOnBehalfPluginIds={this.state.eventBusActOnBehalfPluginIds}
+                                        numbers={this.state}
+                                        plugins={plugins}
+                                        disabled={Boolean(this.props.isDisabled)}
+                                        isSetByEnv={this.isEventBusSettingSetByEnv}
+                                        onChange={this.handleChange}
+                                    />
+                                )}
                             </>
                         )}
                         {pluginsContainer}

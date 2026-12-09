@@ -577,4 +577,98 @@ describe('components/PluginManagement', () => {
             expect(screen.queryByRole('link', {name: 'View logs'})).not.toBeInTheDocument();
         });
     });
+
+    describe('plugin event bus settings', () => {
+        const eventBusConfig = {
+            ...defaultProps.config,
+            FeatureFlags: {PluginEventBus: true},
+            PluginSettings: {
+                ...defaultProps.config.PluginSettings,
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 8,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            },
+        };
+
+        const renderEventBus = (config: Record<string, unknown> = eventBusConfig) => {
+            const patchConfig = jest.fn().mockResolvedValue({data: config});
+            renderWithContext(
+                <PluginManagement
+                    {...defaultProps}
+                    config={config}
+                    patchConfig={patchConfig}
+                />,
+            );
+            return {patchConfig};
+        };
+
+        test('shows the configured values when the feature flag is on', () => {
+            renderEventBus();
+
+            expect(screen.getByText('Plugin event bus')).toBeInTheDocument();
+            expect(screen.getByRole('spinbutton', {name: 'Max queue size'})).toHaveValue(1000);
+            expect(screen.getByRole('spinbutton', {name: 'Max workers'})).toHaveValue(8);
+            expect(screen.getByRole('spinbutton', {name: 'Root rate'})).toHaveValue(10);
+            expect(screen.getByRole('spinbutton', {name: 'Root burst'})).toHaveValue(50);
+            expect(screen.getByRole('toolbar', {name: 'Act on behalf of users'})).toHaveTextContent('Plugin 0');
+        });
+
+        test.each([
+            ['the feature flag is off', {...eventBusConfig, FeatureFlags: {PluginEventBus: false}}],
+            ['plugins are disabled', {...eventBusConfig, PluginSettings: {...eventBusConfig.PluginSettings, Enable: false}}],
+            ['system admins are restricted', {...eventBusConfig, ExperimentalSettings: {RestrictSystemAdmin: true}}],
+        ])('is hidden when %s', (_, config) => {
+            renderEventBus(config);
+
+            expect(screen.queryByText('Plugin event bus')).not.toBeInTheDocument();
+        });
+
+        test('saves edited values', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '4');
+            await userEvent.type(screen.getByRole('combobox', {name: 'Act on behalf of users'}), 'com.mattermost.weave{Enter}');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                EventBusActOnBehalfPluginIds: ['plugin_0', 'com.mattermost.weave'],
+                EventBusMaxQueueSize: 1000,
+                EventBusMaxWorkers: 4,
+                EventBusRootRate: 10,
+                EventBusRootBurst: 50,
+            });
+        });
+
+        test('blocks saving an out-of-range value', async () => {
+            const {patchConfig} = renderEventBus();
+
+            const workers = screen.getByRole('spinbutton', {name: 'Max workers'});
+            await userEvent.clear(workers);
+            await userEvent.type(workers, '9');
+
+            expect(screen.getByText('Enter a whole number from 1 to 8.')).toBeInTheDocument();
+            expect(screen.getByRole('button', {name: 'Save'})).toBeDisabled();
+            expect(patchConfig).not.toHaveBeenCalled();
+        });
+
+        test('leaves the event bus settings untouched when the feature flag is off', async () => {
+            const config = {...eventBusConfig, FeatureFlags: {PluginEventBus: false}};
+            const {patchConfig} = renderEventBus(config);
+
+            await userEvent.type(screen.getByRole('textbox', {name: /Marketplace URL/}), '/v2');
+            await userEvent.click(screen.getByRole('button', {name: 'Save'}));
+
+            await waitFor(() => expect(patchConfig).toHaveBeenCalled());
+            expect(patchConfig.mock.calls[0][0].PluginSettings).toMatchObject({
+                MarketplaceURL: 'marketplace.example.com/v2',
+                EventBusActOnBehalfPluginIds: ['plugin_0'],
+                EventBusMaxWorkers: 8,
+            });
+        });
+    });
 });
