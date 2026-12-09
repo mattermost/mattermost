@@ -6056,8 +6056,8 @@
     "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a channel attribute. \"Unarchived\" means restored from the archive, when a missing required value can be filled in."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_on_create_post": {
-    "defaultMessage": "Only the person creating the post can set it. A post created without a value stays unmarked.",
-    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute; \"unmarked\" means the post has no value for the attribute."
+    "defaultMessage": "Only the person creating the post can set it. A post created without a value can't be given one later.",
+    "description": "Hint under the \"Changing the value\" menu in System Console > Attributes, shown when set-on-create is selected for a post attribute."
   },
   "admin.global_attributes.applies_to.value_rules.hint.set_outside": {
     "defaultMessage": "This was set outside System Console. Saving keeps it unless you pick another option.",
