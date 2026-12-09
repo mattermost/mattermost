@@ -270,7 +270,7 @@ const messages = defineMessages({
     },
     introLockedServerLevel: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.intro_locked_server_level',
-        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, set Changing the value on that Channels row to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
+        defaultMessage: 'These channels are marked higher than {level}, and the attribute\'s Channels row is set to "{rule}", so they can\'t be lowered. To lower them, put the server level back to its saved value, set Changing the value on that Channels row to "Can be changed at any time", then save. Lower each channel, then set the server level and "{rule}" again.',
     },
     posts: {
         id: 'admin.global_attributes.applies_to.channels.above_level_modal.posts',
