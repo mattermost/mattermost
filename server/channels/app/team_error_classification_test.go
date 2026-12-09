@@ -182,14 +182,16 @@ func TestTeamMembershipStoreErrorClassification(t *testing.T) {
 	t.Run("AddUserToTeam", func(t *testing.T) {
 		for _, c := range teamLookupCases() {
 			teamMock.On("Get", teamID).Return(nil, c.err).Once()
-			userMock.On("Get", mock.Anything, userID).Return(validUser, nil).Once()
-			_, _, err := th.App.AddUserToTeam(th.Context, teamID, userID, "")
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(validUser, nil).Once()
+			_, _, err := th.App.AddUserToTeam(th.Context, teamID, uid, "")
 			check(t, c, err)
 		}
 		for _, c := range userLookupCases {
 			teamMock.On("Get", teamID).Return(validTeam, nil).Once()
-			userMock.On("Get", mock.Anything, userID).Return(nil, c.err).Once()
-			_, _, err := th.App.AddUserToTeam(th.Context, teamID, userID, "")
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(nil, c.err).Once()
+			_, _, err := th.App.AddUserToTeam(th.Context, teamID, uid, "")
 			check(t, c, err)
 		}
 	})
@@ -205,14 +207,16 @@ func TestTeamMembershipStoreErrorClassification(t *testing.T) {
 		token := model.NewToken(model.TokenTypeTeamInvitation, model.MapToJSON(map[string]string{"teamId": teamID}))
 		for _, c := range teamLookupCases() {
 			teamMock.On("Get", teamID).Return(nil, c.err).Once()
-			userMock.On("Get", mock.Anything, userID).Return(validUser, nil).Once()
-			_, _, err := th.App.AddUserToTeamWithToken(th.Context, userID, token)
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(validUser, nil).Once()
+			_, _, err := th.App.AddUserToTeamWithToken(th.Context, uid, token)
 			check(t, c, err)
 		}
 		for _, c := range userLookupCases {
 			teamMock.On("Get", teamID).Return(validTeam, nil).Once()
-			userMock.On("Get", mock.Anything, userID).Return(nil, c.err).Once()
-			_, _, err := th.App.AddUserToTeamWithToken(th.Context, userID, token)
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(nil, c.err).Once()
+			_, _, err := th.App.AddUserToTeamWithToken(th.Context, uid, token)
 			check(t, c, err)
 		}
 	})
@@ -223,14 +227,16 @@ func TestTeamMembershipStoreErrorClassification(t *testing.T) {
 			{plain, "app.team.get_by_invite_id.finding.app_error", http.StatusInternalServerError},
 		} {
 			teamMock.On("GetByInviteId", "invite").Return(nil, c.err).Once()
-			userMock.On("Get", mock.Anything, userID).Return(validUser, nil).Once()
-			_, _, err := th.App.AddUserToTeamByInviteId(th.Context, "invite", userID)
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(validUser, nil).Once()
+			_, _, err := th.App.AddUserToTeamByInviteId(th.Context, "invite", uid)
 			check(t, c, err)
 		}
 		for _, c := range userLookupCases {
 			teamMock.On("GetByInviteId", "invite").Return(validTeam, nil).Once()
-			userMock.On("Get", mock.Anything, userID).Return(nil, c.err).Once()
-			_, _, err := th.App.AddUserToTeamByInviteId(th.Context, "invite", userID)
+			uid := model.NewId()
+			userMock.On("Get", mock.Anything, uid).Return(nil, c.err).Once()
+			_, _, err := th.App.AddUserToTeamByInviteId(th.Context, "invite", uid)
 			check(t, c, err)
 		}
 	})
