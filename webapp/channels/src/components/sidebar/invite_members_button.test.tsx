@@ -7,7 +7,7 @@ import * as teams from 'mattermost-redux/selectors/entities/teams';
 
 import InviteMembersButton from 'components/sidebar/invite_members_button';
 
-import {renderWithContext} from 'tests/react_testing_utils';
+import {renderWithContext, screen} from 'tests/react_testing_utils';
 
 describe('components/sidebar/invite_members_button', () => {
     // required state to mount using the provider
@@ -65,5 +65,38 @@ describe('components/sidebar/invite_members_button', () => {
             noPermissionsState,
         );
         expect(container.querySelector('i')).toBeNull();
+    });
+
+    test('says Invite Guests when that is the only invite permission', () => {
+        jest.spyOn(teams, 'getCurrentTeamId').mockReturnValue('team_id');
+        const guestOnlyState = {
+            ...state,
+            entities: {
+                ...state.entities,
+                general: {
+                    config: {
+                        EnableGuestAccounts: 'true',
+                        BuildEnterpriseReady: 'true',
+                    },
+                },
+                teams: {
+                    ...state.entities.teams,
+                    currentTeamId: 'team_id',
+                },
+                roles: {
+                    roles: {
+                        system_role: {permissions: []},
+                        team_role: {permissions: ['invite_guest']},
+                    },
+                },
+            },
+        };
+
+        renderWithContext(
+            <InviteMembersButton {...props}/>,
+            guestOnlyState,
+        );
+        expect(screen.getByText('Invite Guests')).toBeInTheDocument();
+        jest.spyOn(teams, 'getCurrentTeamId').mockReturnValue('team_id2sss');
     });
 });

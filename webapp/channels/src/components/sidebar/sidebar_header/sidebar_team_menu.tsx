@@ -32,6 +32,7 @@ import {getMainMenuPluginComponents} from 'selectors/plugins';
 
 import AddGroupsToTeamModal from 'components/add_groups_to_team_modal';
 import InvitationModal from 'components/invitation_modal';
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import LeaveTeamModal from 'components/leave_team_modal';
 import * as Menu from 'components/menu';
 import TeamGroupsManageModal from 'components/team_groups_manage_modal';
@@ -55,10 +56,8 @@ export default function SidebarTeamMenu(props: Props) {
 
     const havePermissionToCreateTeam = useSelector((state: GlobalState) => haveISystemPermission(state, {permission: Permissions.CREATE_TEAM}));
     const havePermissionToManageTeam = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.MANAGE_TEAM));
-    const havePermissionToAddUserToTeam = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.ADD_USER_TO_TEAM));
-    const havePermissionToInviteGuest = useSelector((state: GlobalState) => haveICurrentTeamPermission(state, Permissions.INVITE_GUEST));
+    const {mode: inviteMode} = useInviteCapability();
     const isCloud = isCloudLicense(license);
-    const isGuestAccessEnabled = config?.EnableGuestAccounts === 'true';
     const isTeamGroupConstrained = Boolean(props.currentTeam?.group_constrained);
     const isLicensedForLDAPGroups = license?.LDAPGroups === 'true';
     const experimentalPrimaryTeam = config.ExperimentalPrimaryTeam;
@@ -87,8 +86,8 @@ export default function SidebarTeamMenu(props: Props) {
                 id: 'sidebarTeamMenu',
             }}
         >
-            {((isGuestAccessEnabled && havePermissionToInviteGuest) || havePermissionToAddUserToTeam) && (
-                <InvitePeopleMenuItem/>
+            {inviteMode !== 'none' && (
+                <InvitePeopleMenuItem guestsOnly={inviteMode === 'guests'}/>
             )}
             {isTeamGroupConstrained && isLicensedForLDAPGroups && havePermissionToManageTeam && (
                 <AddGroupsToTeamMenuItem/>
@@ -121,7 +120,7 @@ export default function SidebarTeamMenu(props: Props) {
     );
 }
 
-function InvitePeopleMenuItem(props: Menu.FirstMenuItemProps) {
+function InvitePeopleMenuItem({guestsOnly, ...props}: Menu.FirstMenuItemProps & {guestsOnly: boolean}) {
     const dispatch = useDispatch();
 
     const handleClick = useCallback(() => {
@@ -143,7 +142,20 @@ function InvitePeopleMenuItem(props: Menu.FirstMenuItemProps) {
                     aria-hidden='true'
                 />
             )}
-            labels={(
+            labels={guestsOnly ? (
+                <>
+                    <FormattedMessage
+                        id='sidebarLeft.teamMenu.inviteGuestsMenuItem.primaryLabel'
+                        defaultMessage='Invite guests'
+                        description='Menu item in the team name menu that opens the invite dialog, shown when the user can invite guests but cannot add members.'
+                    />
+                    <FormattedMessage
+                        id='sidebarLeft.teamMenu.inviteGuestsMenuItem.secondaryLabel'
+                        defaultMessage='Invite guests to the team'
+                        description='Secondary description under the Invite guests item in the team name menu.'
+                    />
+                </>
+            ) : (
                 <>
                     <FormattedMessage
                         id='sidebarLeft.teamMenu.invitePeopleMenuItem.primaryLabel'

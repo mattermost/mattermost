@@ -2,7 +2,7 @@
 // See LICENSE.txt for license information.
 
 import React from 'react';
-import {injectIntl} from 'react-intl';
+import {defineMessages, injectIntl, useIntl} from 'react-intl';
 import type {WrappedComponentProps} from 'react-intl';
 
 import {isDesktopApp} from '@mattermost/shared/utils/user_agent';
@@ -15,6 +15,7 @@ import AboutBuildModal from 'components/about_build_modal';
 import AddGroupsToTeamModal from 'components/add_groups_to_team_modal';
 import CustomStatusModal from 'components/custom_status/custom_status_modal';
 import InvitationModal from 'components/invitation_modal';
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import LeaveTeamModal from 'components/leave_team_modal';
 import SystemPermissionGate from 'components/permissions_gates/system_permission_gate';
 import TeamPermissionGate from 'components/permissions_gates/team_permission_gate';
@@ -235,25 +236,7 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
                             teamId={this.props.teamId}
                             permissions={[Permissions.ADD_USER_TO_TEAM, Permissions.INVITE_GUEST]}
                         >
-                            <Menu.ItemToggleModalRedux
-                                id='invitePeople'
-                                modalId={ModalIdentifiers.INVITATION}
-                                dialogType={InvitationModal}
-                                text={formatMessage({
-                                    id: 'navbar_dropdown.invitePeople',
-                                    defaultMessage: 'Invite People',
-                                })}
-                                extraText={formatMessage({
-                                    id: 'navbar_dropdown.invitePeopleExtraText',
-                                    defaultMessage: 'Add people to the team',
-                                })}
-                                icon={
-                                    <i
-                                        className='icon icon-account-plus-outline'
-                                        style={{color: 'var(--sidebar-text)'}}
-                                    />
-                                }
-                            />
+                            <MobileInvitePeopleItem/>
                         </TeamPermissionGate>
                     )}
                 </Menu.Group>
@@ -444,6 +427,54 @@ export class MobileSidebarRightItems extends React.PureComponent<Props> {
             </Menu>
         );
     }
+}
+
+const mobileInviteMessages = defineMessages({
+    invitePeople: {
+        id: 'navbar_dropdown.invitePeople',
+        defaultMessage: 'Invite People',
+        description: 'Menu item in the mobile right sidebar menu that opens the dialog to invite new people to the team.',
+    },
+    invitePeopleExtraText: {
+        id: 'navbar_dropdown.invitePeopleExtraText',
+        defaultMessage: 'Add people to the team',
+        description: 'Secondary description under the \'Invite People\' item in the team menu.',
+    },
+    inviteGuests: {
+        id: 'navbar_dropdown.inviteGuests',
+        defaultMessage: 'Invite Guests',
+        description: 'Menu item in the mobile right sidebar menu that opens the dialog to invite guests, shown when the user cannot add members.',
+    },
+    inviteGuestsExtraText: {
+        id: 'navbar_dropdown.inviteGuestsExtraText',
+        defaultMessage: 'Invite guests to the team',
+        description: 'Secondary description under the Invite Guests item in the mobile right sidebar menu.',
+    },
+});
+
+function MobileInvitePeopleItem() {
+    const {formatMessage} = useIntl();
+    const {mode} = useInviteCapability();
+    if (mode === 'none') {
+        return null;
+    }
+
+    const guestsOnly = mode === 'guests';
+    return (
+        <Menu.ItemToggleModalRedux
+            id='invitePeople'
+            modalId={ModalIdentifiers.INVITATION}
+            dialogType={InvitationModal}
+            text={formatMessage(guestsOnly ? mobileInviteMessages.inviteGuests : mobileInviteMessages.invitePeople)}
+            extraText={formatMessage(guestsOnly ? mobileInviteMessages.inviteGuestsExtraText : mobileInviteMessages.invitePeopleExtraText)}
+            icon={
+                <i
+                    className='icon icon-account-plus-outline'
+                    style={{color: 'var(--sidebar-text)'}}
+                />
+            }
+        />
+    );
 }
 
 export default injectIntl(MobileSidebarRightItems);

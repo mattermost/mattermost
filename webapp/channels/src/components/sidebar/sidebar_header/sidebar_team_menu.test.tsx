@@ -229,7 +229,6 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
                         ...initialState.entities?.roles?.roles,
                         team_user: {
                             permissions: [
-                                Permissions.ADD_USER_TO_TEAM,
                                 Permissions.MANAGE_TEAM,
                                 Permissions.REMOVE_USER_FROM_TEAM,
                                 Permissions.MANAGE_TEAM_ROLES,
@@ -249,6 +248,45 @@ describe('components/sidebar/sidebar_header/sidebar_team_menu', () => {
 
         await waitFor(() => {
             expect(screen.queryByText('Invite people')).not.toBeInTheDocument();
+            expect(screen.queryByText('Invite guests')).not.toBeInTheDocument();
+        });
+    });
+
+    test('should label the invite entry "Invite guests" when that is the only invite permission', async () => {
+        const state: DeepPartial<GlobalState> = {
+            ...initialState,
+            entities: {
+                ...initialState.entities,
+                general: {
+                    ...initialState.entities?.general,
+                    config: {
+                        ...initialState.entities?.general?.config,
+                        EnableGuestAccounts: 'true',
+                        BuildEnterpriseReady: 'true',
+                    },
+                },
+                roles: {
+                    ...initialState.entities?.roles,
+                    roles: {
+                        ...initialState.entities?.roles?.roles,
+                        team_user: {
+                            permissions: [Permissions.INVITE_GUEST],
+                        },
+                    },
+                },
+            },
+        };
+
+        renderWithContext(
+            <SidebarTeamMenu {...baseProps}/>,
+            state,
+        );
+
+        await userEvent.click(screen.getByText(currentTeam.display_name));
+
+        await waitFor(() => {
+            expect(screen.getByRole('menuitem', {name: /Invite guests to the team/})).toBeInTheDocument();
+            expect(screen.queryByRole('menuitem', {name: /Invite people/})).not.toBeInTheDocument();
         });
     });
 

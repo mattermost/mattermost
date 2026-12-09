@@ -28163,6 +28163,14 @@
     "defaultMessage": "Help",
     "description": "Menu item in the mobile right sidebar menu linking to help documentation."
   },
+  "navbar_dropdown.inviteGuests": {
+    "defaultMessage": "Invite Guests",
+    "description": "Menu item in the mobile right sidebar menu that opens the dialog to invite guests, shown when the user cannot add members."
+  },
+  "navbar_dropdown.inviteGuestsExtraText": {
+    "defaultMessage": "Invite guests to the team",
+    "description": "Secondary description under the Invite Guests item in the mobile right sidebar menu."
+  },
   "navbar_dropdown.invitePeople": {
     "defaultMessage": "Invite People",
     "description": "Menu item in the mobile right sidebar menu that opens the dialog to invite new people to the team."
@@ -32015,6 +32023,10 @@
     "defaultMessage": "Find board",
     "description": "Text of the quick switcher button at the top of the sidebar when the Boards item of the product navigation rail is selected."
   },
+  "sidebar_left.inviteGuests": {
+    "defaultMessage": "Invite Guests",
+    "description": "Button at the bottom of the channel sidebar that opens the invite dialog, shown when the user can invite guests but cannot add members."
+  },
   "sidebar_left.inviteMembers": {
     "defaultMessage": "Invite Members",
     "description": "Button at the bottom of the channel sidebar that opens the invite members dialog; 'Members' refers to team members."
@@ -32211,10 +32223,6 @@
     "defaultMessage": "Conversation history will be visible to any channel members",
     "description": "Warning notice heading in the convert-group-message modal about conversation history becoming visible to channel members."
   },
-  "sidebar_left.sidebar_channel_navigator.inviteUsers": {
-    "defaultMessage": "Invite Users",
-    "description": "Accessible label for the invite members button in the channel sidebar."
-  },
   "sidebar_left.sidebar_channel.selectedCount": {
     "defaultMessage": "{count} selected",
     "description": "Badge shown on the dragged item when multiple sidebar channels are drag-selected at once; {count} is how many are selected."
@@ -32331,6 +32339,14 @@
     "defaultMessage": "Create new user group",
     "description": "Menu item in the sidebar's + menu that opens the create user group dialog."
   },
+  "sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.primaryLabel": {
+    "defaultMessage": "Invite guests",
+    "description": "Menu item in the sidebar + menu that opens the invite dialog, shown when the user can invite guests but cannot add members."
+  },
+  "sidebarLeft.browserOrCreateChannelMenu.inviteGuestsMenuItem.secondaryLabel": {
+    "defaultMessage": "Invite guests to the team",
+    "description": "Secondary description under the Invite guests item in the sidebar + menu."
+  },
   "sidebarLeft.browserOrCreateChannelMenu.invitePeopleMenuItem.primaryLabel": {
     "defaultMessage": "Invite people",
     "description": "Menu item in the sidebar's + menu that opens the invite people dialog."
@@ -32354,6 +32370,14 @@
   "sidebarLeft.teamMenu.createTeamMenuItem.primaryLabel": {
     "defaultMessage": "Create a team",
     "description": "Menu item in the team name menu that starts the create-a-team flow."
+  },
+  "sidebarLeft.teamMenu.inviteGuestsMenuItem.primaryLabel": {
+    "defaultMessage": "Invite guests",
+    "description": "Menu item in the team name menu that opens the invite dialog, shown when the user can invite guests but cannot add members."
+  },
+  "sidebarLeft.teamMenu.inviteGuestsMenuItem.secondaryLabel": {
+    "defaultMessage": "Invite guests to the team",
+    "description": "Secondary description under the Invite guests item in the team name menu."
   },
   "sidebarLeft.teamMenu.invitePeopleMenuItem.primaryLabel": {
     "defaultMessage": "Invite people",
@@ -32870,6 +32894,10 @@
   "team_groups": {
     "defaultMessage": "{team} Groups",
     "description": "Title of the modal for managing a team's linked groups, and title of the Groups panel; {team} is the team's display name."
+  },
+  "team_member_modal.inviteGuests": {
+    "defaultMessage": "Invite Guests",
+    "description": "Button in the team members modal header that opens the invite dialog, shown when the user can invite guests but cannot add members."
   },
   "team_member_modal.invitePeople": {
     "defaultMessage": "Invite People",

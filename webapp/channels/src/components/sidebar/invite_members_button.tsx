@@ -9,6 +9,7 @@ import {Permissions} from 'mattermost-redux/constants';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 
 import InvitationModal from 'components/invitation_modal';
+import {useInviteCapability} from 'components/invitation_modal/invite_capability';
 import TeamPermissionGate from 'components/permissions_gates/team_permission_gate';
 import ToggleModalButton from 'components/toggle_modal_button';
 
@@ -21,10 +22,21 @@ type Props = {
 const InviteMembersButton = (props: Props): JSX.Element | null => {
     const intl = useIntl();
     const currentTeamId = useSelector(getCurrentTeamId);
+    const {mode} = useInviteCapability();
 
-    if (!currentTeamId) {
+    if (!currentTeamId || mode === 'none') {
         return null;
     }
+
+    const guestsOnly = mode === 'guests';
+    const label = guestsOnly ? intl.formatMessage({
+        id: 'sidebar_left.inviteGuests',
+        defaultMessage: 'Invite Guests',
+        description: 'Button at the bottom of the channel sidebar that opens the invite dialog, shown when the user can invite guests but cannot add members.',
+    }) : intl.formatMessage({
+        id: 'sidebar_left.inviteMembers',
+        defaultMessage: 'Invite Members',
+    });
 
     return (
         <TeamPermissionGate
@@ -32,7 +44,7 @@ const InviteMembersButton = (props: Props): JSX.Element | null => {
             permissions={[Permissions.ADD_USER_TO_TEAM, Permissions.INVITE_GUEST]}
         >
             <ToggleModalButton
-                ariaLabel={intl.formatMessage({id: 'sidebar_left.inviteMembers', defaultMessage: 'Invite Members'})}
+                ariaLabel={label}
                 id='inviteMembersButton'
                 className={`intro-links color--link cursor--pointer${props.className ? ` ${props.className}` : ''}`}
                 modalId={ModalIdentifiers.INVITATION}
@@ -41,16 +53,24 @@ const InviteMembersButton = (props: Props): JSX.Element | null => {
             >
                 <div
                     className='SidebarChannelNavigator__inviteMembersLhsButton'
-                    aria-label={intl.formatMessage({id: 'sidebar_left.sidebar_channel_navigator.inviteUsers', defaultMessage: 'Invite Users'})}
+                    aria-label={label}
                 >
                     <i
                         className='icon-plus-box'
                         aria-hidden='true'
                     />
-                    <FormattedMessage
-                        id={'sidebar_left.inviteMembers'}
-                        defaultMessage='Invite Members'
-                    />
+                    {guestsOnly ? (
+                        <FormattedMessage
+                            id='sidebar_left.inviteGuests'
+                            defaultMessage='Invite Guests'
+                            description='Button at the bottom of the channel sidebar that opens the invite dialog, shown when the user can invite guests but cannot add members.'
+                        />
+                    ) : (
+                        <FormattedMessage
+                            id='sidebar_left.inviteMembers'
+                            defaultMessage='Invite Members'
+                        />
+                    )}
                 </div>
             </ToggleModalButton>
         </TeamPermissionGate>
