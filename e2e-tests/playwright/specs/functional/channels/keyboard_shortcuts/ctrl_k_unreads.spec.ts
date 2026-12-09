@@ -36,7 +36,7 @@ test(
         const {channelsPage, page} = await pw.testBrowser.login(other);
         await channelsPage.goto(second.team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        await page.keyboard.press('Control+K');
+        await page.keyboard.press('ControlOrMeta+K');
         await channelsPage.findChannelsModal.toBeVisible();
 
         const newest = second.channels[2];
@@ -87,7 +87,7 @@ test(
         const {channelsPage, page} = await pw.testBrowser.login(user);
         await channelsPage.goto(team.name, 'off-topic');
         await channelsPage.toBeVisible();
-        await page.keyboard.press('Control+K');
+        await page.keyboard.press('ControlOrMeta+K');
 
         // * Verify the switcher is open, the input is focused, and every unread channel is listed
         await channelsPage.findChannelsModal.toBeVisible();
