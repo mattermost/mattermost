@@ -45,6 +45,22 @@ func preserveSystemManagedFields(c *Context, policy *model.AccessControlPolicy) 
 	return nil
 }
 
+// liveImports returns the policy's imports whose parent still exists. A parent that
+// has been deleted leaves nothing to protect, and saving it back would fail.
+func liveImports(c *Context, policy *model.AccessControlPolicy) ([]string, *model.AppError) {
+	var live []string
+	for _, id := range policy.Imports {
+		if _, appErr := c.App.GetAccessControlPolicy(c.AppContext, id); appErr != nil {
+			if appErr.StatusCode == http.StatusNotFound {
+				continue
+			}
+			return nil, appErr
+		}
+		live = append(live, id)
+	}
+	return live, nil
+}
+
 // requirePolicyChannelManagementAccess gates channel-scoped policy administration on the
 // channel's own channel_management_access policy, so a channel or team admin who may not
 // manage the channel can no longer add, edit, read or delete its membership and permission
@@ -407,6 +423,33 @@ func deleteAccessControlPolicy(c *Context, w http.ResponseWriter, r *http.Reques
 		}
 
 		if channelPermErr == nil && !requirePolicyChannelManagementAccess(c, policyID, hasSystemPermission) {
+			return
+		}
+
+		// Imports are parents a System Admin assigned; deleting the row would detach
+		// them. While one is attached, clear only the policy's own rules, through the
+		// same save as PUT so its guards apply. A concurrent assign or unassign between
+		// this read and the write is not covered, as on PUT.
+		stored, appErr := c.App.GetAccessControlPolicy(c.AppContext, policyID)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
+		live, appErr := liveImports(c, stored)
+		if appErr != nil {
+			c.Err = appErr
+			return
+		}
+		if len(live) > 0 {
+			stored.Imports = live
+			stored.Rules = nil
+			if _, appErr = c.App.CreateOrUpdateAccessControlPolicy(c.AppContext, stored); appErr != nil {
+				c.Err = appErr
+				return
+			}
+			model.AddEventParameterToAuditRec(auditRec, "rules_cleared_imports_kept", true)
+			auditRec.Success()
+			ReturnStatusOK(w)
 			return
 		}
 	}

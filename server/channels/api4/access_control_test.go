@@ -1266,6 +1266,139 @@ func TestDeleteAccessControlPolicy(t *testing.T) {
 	})
 }
 
+// A delegated admin's delete must not detach parents a System Admin assigned: while a live
+// import remains, it clears only the policy's own rules.
+func TestDeleteAccessControlPolicyKeepsImports(t *testing.T) {
+	th := setupMaskingOff(t).InitBasic(t)
+
+	ownRules := []model.AccessControlPolicyRule{{Expression: "user.attributes.team == 'engineering'", Actions: []string{"membership"}}}
+	notFound := model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusNotFound)
+	parent := &model.AccessControlPolicy{ID: model.NewId(), Type: model.AccessControlPolicyTypeParent, Version: model.AccessControlPolicyVersionV0_3, Rules: ownRules}
+	danglingID := model.NewId()
+
+	savedWithOnly := func(imports ...string) any {
+		return mock.MatchedBy(func(p *model.AccessControlPolicy) bool {
+			return slices.Equal(p.Imports, imports) && !p.HasEffectiveRules()
+		})
+	}
+
+	setupChannelAdmin := func(t *testing.T, imports []string) (*model.Client4, *mocks.AccessControlServiceInterface, string) {
+		t.Helper()
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+		th.AddPermissionToRole(t, model.PermissionManageChannelAccessRules.Id, model.ChannelAdminRoleId)
+
+		ch := th.CreatePrivateChannel(t)
+		channelAdmin := th.CreateUser(t)
+		th.LinkUserToTeam(t, channelAdmin, th.BasicTeam)
+		th.AddUserToChannel(t, channelAdmin, ch)
+		th.MakeUserChannelAdmin(t, channelAdmin, ch)
+		client := th.CreateClient()
+		_, _, err := client.Login(context.Background(), channelAdmin.Email, channelAdmin.Password)
+		require.NoError(t, err)
+
+		mockACS := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
+		allowSelfInclusion(mockACS, channelAdmin.Id)
+		th.App.UpdateConfig(func(cfg *model.Config) {
+			cfg.AccessControlSettings.EnableAttributeBasedAccessControl = new(true)
+		})
+
+		stored := &model.AccessControlPolicy{ID: ch.Id, Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_3, Imports: imports, Rules: ownRules}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), ch.Id).Return(stored, nil)
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), parent.ID).Return(parent, nil).Maybe()
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), danglingID).Return(nil, notFound).Maybe()
+		return client, mockACS, ch.Id
+	}
+
+	t.Run("channel admin clears own rules and keeps a live import", func(t *testing.T) {
+		client, mockACS, chID := setupChannelAdmin(t, []string{parent.ID})
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), savedWithOnly(parent.ID)).
+			Return(&model.AccessControlPolicy{ID: chID, Type: model.AccessControlPolicyTypeChannel, Imports: []string{parent.ID}}, nil).Once()
+
+		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin drops dangling imports alongside a live one", func(t *testing.T) {
+		client, mockACS, chID := setupChannelAdmin(t, []string{danglingID, parent.ID})
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), savedWithOnly(parent.ID)).
+			Return(&model.AccessControlPolicy{ID: chID, Type: model.AccessControlPolicyTypeChannel, Imports: []string{parent.ID}}, nil).Once()
+
+		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin deletes a policy whose imports are all dangling", func(t *testing.T) {
+		client, mockACS, chID := setupChannelAdmin(t, []string{danglingID})
+		mockACS.On("DeletePolicy", mock.AnythingOfType("*request.Context"), chID).Return(nil).Once()
+
+		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("channel admin gets an error when an import lookup fails", func(t *testing.T) {
+		brokenID := model.NewId()
+		client, mockACS, chID := setupChannelAdmin(t, []string{brokenID})
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), brokenID).
+			Return(nil, model.NewAppError("GetPolicy", "app.pap.get_policy.app_error", nil, "", http.StatusInternalServerError))
+
+		resp, err := client.DeleteAccessControlPolicy(context.Background(), chID)
+		require.Error(t, err)
+		CheckInternalErrorStatus(t, resp)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("team admin clears own team rules and keeps a live import", func(t *testing.T) {
+		mockACS := setupTeamAdminABAC(t, th)
+		stored := &model.AccessControlPolicy{ID: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Version: model.AccessControlPolicyVersionV0_3, Imports: []string{parent.ID}, Rules: ownRules}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), th.BasicTeam.Id).Return(stored, nil)
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), parent.ID).Return(parent, nil)
+		mockACS.On("SavePolicy", mock.AnythingOfType("*request.Context"), savedWithOnly(parent.ID)).
+			Return(&model.AccessControlPolicy{ID: th.BasicTeam.Id, Type: model.AccessControlPolicyTypeTeam, Imports: []string{parent.ID}}, nil).Once()
+
+		makeTeamAdminAndLogin(t, th, th.TeamAdminUser, th.BasicTeam)
+		defer th.LoginBasic(t)
+
+		r, err := th.Client.DoAPIDelete(context.Background(), "/access_control_policies/"+th.BasicTeam.Id+"?team_id="+th.BasicTeam.Id)
+		require.NoError(t, err)
+		defer r.Body.Close()
+		require.Equal(t, http.StatusOK, r.StatusCode)
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "DeletePolicy", mock.Anything, mock.Anything)
+	})
+
+	t.Run("system admin still deletes a policy with a live import", func(t *testing.T) {
+		ok := th.App.Srv().SetLicense(model.NewTestLicenseSKU(model.LicenseShortSkuEnterpriseAdvanced))
+		require.True(t, ok, "SetLicense should return true")
+		mockACS := newMockAccessControlService()
+		th.App.Srv().Channels().AccessControl = mockACS
+		ungovernedChannelAccess(mockACS)
+
+		policyID := model.NewId()
+		stored := &model.AccessControlPolicy{ID: policyID, Type: model.AccessControlPolicyTypeChannel, Version: model.AccessControlPolicyVersionV0_3, Imports: []string{parent.ID}, Rules: ownRules}
+		mockACS.On("GetPolicy", mock.AnythingOfType("*request.Context"), policyID).Return(stored, nil)
+		mockACS.On("DeletePolicy", mock.AnythingOfType("*request.Context"), policyID).Return(nil).Once()
+
+		resp, err := th.SystemAdminClient.DeleteAccessControlPolicy(context.Background(), policyID)
+		require.NoError(t, err)
+		CheckOKStatus(t, resp)
+		mockACS.AssertExpectations(t)
+		mockACS.AssertNotCalled(t, "SavePolicy", mock.Anything, mock.Anything)
+	})
+}
+
 func TestCheckExpression(t *testing.T) {
 	th := setupMaskingOff(t).InitBasic(t)
 

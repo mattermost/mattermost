@@ -458,6 +458,10 @@
       description: |
         Deletes an access control policy by its ID.
 
+        Without `manage_system`, a `channel` or `team` policy that still imports
+        a `parent` policy is not deleted: its own rules are removed and its
+        imports are kept.
+
         __Minimum server version__: 10.9
 
         ##### Permissions
