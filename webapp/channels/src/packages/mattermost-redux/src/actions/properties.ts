@@ -22,9 +22,9 @@ import PropertyTypes from '../action_types/properties';
 // targetIds are independent in-flight requests.
 const latestFetchSeqByScope = new Map<string, number>();
 
-// Scope keys whose latest replacing fetch was superseded before it could replace.
-// The superseding fetch may only merge (a websocket refetch), so the replace is
-// owed to whichever fetch for the key reaches the dispatch; otherwise a field
+// Scope keys owing a replace: a replacing fetch started and nothing has replaced
+// the scope since. Only the latest fetch for a key dispatches, and that may be a
+// merge-only websocket refetch, so it carries the replace out; otherwise a field
 // deleted while the socket was down stays cached. A failed fetch leaves it owed.
 const scopesOwingReplace = new Set<string>();
 
@@ -110,10 +110,10 @@ export function fetchPropertyFields(
             });
         }
 
-        // Only single-target scopes replace their bucket outright. That action is keyed
-        // by (objectType, groupId), which is coarser than the fetch scope, so letting a
-        // hierarchical fetch through would make one channel's chain evict every other
-        // channel's fields. Hierarchical results take the incremental merge above only.
+        // Only single-target scopes are ever owed a replace of their bucket. That action
+        // is keyed by (objectType, groupId), which is coarser than the fetch scope, so
+        // letting a hierarchical fetch through would make one channel's chain evict every
+        // other channel's fields. Hierarchical results take the incremental merge above only.
         if (scopesOwingReplace.has(key)) {
             // Resolve the scope's groupId even when nothing came back, so an empty result
             // can still clear a previously-cached, now-fully-deleted scope. Falls back to
