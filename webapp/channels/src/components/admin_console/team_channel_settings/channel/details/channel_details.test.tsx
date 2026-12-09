@@ -572,7 +572,7 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
     describe('saving with attribute-based access off', () => {
         const renderDetails = (unassignResult: {data?: unknown; error?: {message: string}}) => {
             const getAccessControlPolicy = jest.fn().mockImplementation((id: string) => Promise.resolve({
-                data: id === testChannel.id ? {id, type: 'channel', imports: ['parent1']} : {id, type: 'parent'},
+                data: id === testChannel.id ? {id, type: 'channel', imports: ['parent1', 'parent2']} : {id, type: 'parent'},
             }));
             const unassignChannelsFromAccessControlPolicy = jest.fn().mockResolvedValue(unassignResult);
             const deleteAccessControlPolicy = jest.fn().mockResolvedValue({data: {}});
@@ -613,18 +613,19 @@ describe('admin_console/team_channel_settings/channel/ChannelDetails', () => {
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => expect(deleteAccessControlPolicy).toHaveBeenCalledWith(testChannel.id));
-            expect(unassignChannelsFromAccessControlPolicy).toHaveBeenCalledWith('parent1', [testChannel.id]);
-            expect(unassignChannelsFromAccessControlPolicy.mock.invocationCallOrder[0]).toBeLessThan(deleteAccessControlPolicy.mock.invocationCallOrder[0]);
+            expect(unassignChannelsFromAccessControlPolicy.mock.calls).toEqual([['parent1', [testChannel.id]], ['parent2', [testChannel.id]]]);
+            expect(unassignChannelsFromAccessControlPolicy.mock.invocationCallOrder[1]).toBeLessThan(deleteAccessControlPolicy.mock.invocationCallOrder[0]);
         });
 
         test('keeps the channel policy when unassigning fails', async () => {
-            const {getAccessControlPolicy, deleteAccessControlPolicy} = renderDetails({error: {message: 'unassign failed'}});
+            const {getAccessControlPolicy, unassignChannelsFromAccessControlPolicy, deleteAccessControlPolicy} = renderDetails({error: {message: 'unassign failed'}});
             await waitFor(() => expect(getAccessControlPolicy).toHaveBeenCalledWith('parent1'));
 
             await userEvent.click(screen.getByRole('button', {name: 'EditChannelAttribute'}));
             await userEvent.click(screen.getByTestId('saveSetting'));
 
             await waitFor(() => expect(screen.getByText('unassign failed')).toBeInTheDocument());
+            expect(unassignChannelsFromAccessControlPolicy).toHaveBeenCalledTimes(1);
             expect(deleteAccessControlPolicy).not.toHaveBeenCalled();
         });
     });

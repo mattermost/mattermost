@@ -794,13 +794,17 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 }
             }
         } else {
-            // DELETE keeps parent assignments, so unassign them first.
-            const results = await Promise.all(
-                (this.state.accessControlPolicy?.imports ?? []).map((policyId) =>
-                    actions.unassignChannelsFromAccessControlPolicy(policyId, [channelID]),
-                ),
-            );
-            const unassignError = results.find((result) => result.error)?.error;
+            // DELETE keeps parent assignments, so unassign them first. One at a time:
+            // each unassign rewrites the same channel policy.
+            let unassignError;
+            for (const policyId of this.state.accessControlPolicy?.imports ?? []) {
+                // eslint-disable-next-line no-await-in-loop
+                const result = await actions.unassignChannelsFromAccessControlPolicy(policyId, [channelID]);
+                if (result.error) {
+                    unassignError = result.error;
+                    break;
+                }
+            }
             if (unassignError) {
                 serverError = <FormError error={unassignError.message}/>;
                 saveNeeded = true;
