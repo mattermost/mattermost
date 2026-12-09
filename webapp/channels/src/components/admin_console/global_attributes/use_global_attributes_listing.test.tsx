@@ -586,6 +586,7 @@ describe('useGlobalAttributesListing', () => {
 
             expect(result.current.listing.rows.map((r) => r.field.id)).toEqual(['x', 'y']);
             expect(result.current.listing.loading).toBe(false);
+
             // No network call: the PUT body was applied directly.
             expect(searchGlobalAttributes).not.toHaveBeenCalled();
         });
@@ -606,6 +607,7 @@ describe('useGlobalAttributesListing', () => {
 
             // Rows stay as the last fetch result, not the injected list.
             expect(result.current.listing.rows.map((r) => r.field.id)).toEqual(['a']);
+
             // A refetch was scheduled.
             await advance(300);
             expect(searchGlobalAttributes).toHaveBeenCalledTimes(1);
