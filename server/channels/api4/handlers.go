@@ -19,7 +19,8 @@ type handlerFunc func(*Context, http.ResponseWriter, *http.Request)
 type APIHandlerOption string
 
 const (
-	handlerParamFileAPI = APIHandlerOption("fileAPI")
+	handlerParamFileAPI      = APIHandlerOption("fileAPI")
+	handlerParamPluginUpload = APIHandlerOption("pluginUpload")
 
 	// handlerParamScopedSession marks a route as reachable by scoped sessions.
 	// Only flag read routes whose permission checks go through the session
@@ -286,7 +287,9 @@ func setHandlerOpts(handler *web.Handler, opts ...APIHandlerOption) {
 	for _, option := range opts {
 		switch option {
 		case handlerParamFileAPI:
-			handler.FileAPI = true
+			handler.BodyLimit = web.BodyLimitFile
+		case handlerParamPluginUpload:
+			handler.BodyLimit = web.BodyLimitPluginUpload
 		case handlerParamScopedSession:
 			handler.AllowScopedSession = true
 		}
