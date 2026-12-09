@@ -23,7 +23,7 @@ import {getCurrentUserId, isCurrentUserSystemAdmin} from 'mattermost-redux/selec
 import {allowedOptions, getPropertyFieldLabel, getPropertyFieldOptions} from 'mattermost-redux/utils/property_utils';
 import {displayUsername} from 'mattermost-redux/utils/user_utils';
 
-import {RaiseConfirmModal, needsRaiseConfirm} from 'components/channel_attributes/value_change';
+import {RaiseConfirmModal, needsRaiseConfirm, optionName} from 'components/channel_attributes/value_change';
 import useChannelBoundsParents from 'components/common/hooks/useChannelBoundsParents';
 import {usePostAttributeFields, usePostAttributeValues} from 'components/common/hooks/usePostAttributes';
 import {useUser} from 'components/common/hooks/useUser';
@@ -287,10 +287,6 @@ export default function PostAttributesModal({post, onExited}: Props) {
             />
         </GenericModal>
     );
-}
-
-function optionName(field: PropertyField, optionId: unknown): string {
-    return getPropertyFieldOptions(field).find((option) => option.id === optionId)?.name ?? '';
 }
 
 /**

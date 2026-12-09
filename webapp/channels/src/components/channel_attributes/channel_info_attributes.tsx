@@ -46,7 +46,7 @@ import ChannelAttributeRowEditor from './channel_attribute_row_editor';
 import MissingValuePill from './missing_value_pill';
 import type {ChannelAttributeValue} from './set_channel_attribute_value';
 import {setChannelAttributeValue} from './set_channel_attribute_value';
-import {RaiseConfirmModal, lockReasons, needsRaiseConfirm} from './value_change';
+import {RaiseConfirmModal, lockReasons, needsRaiseConfirm, optionName} from './value_change';
 
 import './channel_info_attributes.scss';
 
@@ -108,11 +108,6 @@ function withPendingValue(attribute: ResolvedChannelAttribute, raw: ChannelAttri
         value: raw === null ? undefined : {...attribute.value, value: raw} as PropertyValue<unknown>,
         ...resolved,
     };
-}
-
-function optionName(field: PropertyField, optionId: unknown): string {
-    const option = getPropertyFieldOptions(field).find((candidate) => candidate.id === optionId);
-    return option?.name ?? '';
 }
 
 type Raise = {field: PropertyField; from: string; to: string; value: ChannelAttributeValue};
