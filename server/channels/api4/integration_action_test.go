@@ -636,6 +636,105 @@ func TestOpenDialogPublishesChannel(t *testing.T) {
 	})
 }
 
+func dialogTextElements(prefix string, n int) []model.DialogElement {
+	elements := make([]model.DialogElement, n)
+	for i := range elements {
+		elements[i] = model.DialogElement{
+			DisplayName: fmt.Sprintf("Field %d", i),
+			Name:        fmt.Sprintf("%s_%d", prefix, i),
+			Type:        "text",
+		}
+	}
+	return elements
+}
+
+func dialogCollapsibleElement(name string, children []model.DialogElement) model.DialogElement {
+	return model.DialogElement{
+		DisplayName: "Section",
+		Name:        name,
+		Type:        "collapsible",
+		CollapsibleConfig: &model.DialogElementCollapsibleConfig{
+			Elements: children,
+		},
+	}
+}
+
+func TestOpenDialogElementLimits(t *testing.T) {
+	mainHelper.Parallel(t)
+	th := Setup(t).InitBasic(t)
+	client := th.Client
+
+	th.App.UpdateConfig(func(cfg *model.Config) {
+		*cfg.ServiceSettings.AllowedUntrustedInternalConnections = "localhost,127.0.0.1"
+	})
+
+	newRequest := func(t *testing.T, elements []model.DialogElement) model.OpenDialogRequest {
+		t.Helper()
+		_, triggerId, appErr := model.GenerateTriggerId(th.BasicUser.Id, th.BasicChannel.Id, th.App.AsymmetricSigningKey())
+		require.Nil(t, appErr)
+
+		return model.OpenDialogRequest{
+			TriggerId: triggerId,
+			URL:       "http://localhost:8065",
+			Dialog: model.Dialog{
+				CallbackId: "callbackid",
+				Title:      "Some Title",
+				Elements:   elements,
+			},
+		}
+	}
+
+	half := model.MaxDialogElements / 2
+	tests := []struct {
+		name     string
+		elements []model.DialogElement
+		wantErr  bool
+	}{
+		{"rejects more than the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements+1), true},
+		{"counts collapsible children toward the maximum", append(dialogTextElements("top", half), dialogCollapsibleElement("section", dialogTextElements("child", half+1))), true},
+		{"counts deeply nested children toward the maximum", []model.DialogElement{dialogCollapsibleElement("outer", []model.DialogElement{dialogCollapsibleElement("inner", dialogTextElements("leaf", model.MaxDialogElements))})}, true},
+		{"accepts exactly the maximum top-level elements", dialogTextElements("field", model.MaxDialogElements), false},
+		{"accepts exactly the maximum including collapsible children", append(dialogTextElements("top", half-1), dialogCollapsibleElement("section", dialogTextElements("child", model.MaxDialogElements-half))), false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			resp, err := client.OpenInteractiveDialog(context.Background(), newRequest(t, tc.elements))
+			if tc.wantErr {
+				require.Error(t, err)
+				CheckBadRequestStatus(t, resp)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+
+	// A numeric url passes the partial decode but fails the full decode, so the
+	// error returned shows which check ran first.
+	postWithNumericURL := func(t *testing.T, request model.OpenDialogRequest) error {
+		t.Helper()
+		body, err := json.Marshal(request)
+		require.NoError(t, err)
+		raw := strings.Replace(string(body), `"url":"http://localhost:8065"`, `"url":123`, 1)
+		require.NotEqual(t, string(body), raw)
+
+		_, err = client.DoAPIPost(context.Background(), "/actions/dialogs/open", raw)
+		return err
+	}
+
+	t.Run("verifies the trigger id before decoding the full request", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
+		request.TriggerId = "junk"
+
+		CheckErrorID(t, postWithNumericURL(t, request), "interactive_message.decode_trigger_id.missing_data")
+	})
+
+	t.Run("checks the element count before decoding the full request", func(t *testing.T) {
+		request := newRequest(t, dialogTextElements("field", model.MaxDialogElements+1))
+
+		CheckErrorMessage(t, postWithNumericURL(t, request), "Invalid or missing dialog.elements in request body.")
+	})
+}
+
 func TestSubmitDialog(t *testing.T) {
 	mainHelper.Parallel(t)
 	th := Setup(t).InitBasic(t)
