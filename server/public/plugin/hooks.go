@@ -81,7 +81,6 @@ const (
 	ReactionWillBeRemovedID                   = 61
 	MessageWillBeDeletedID                    = 62
 	PostPinWillBeChangedID                    = 63
-	PropertyValuesWillBeUpsertedID            = 64
 	TotalHooksID                              = iota
 )
 
@@ -614,16 +613,6 @@ type Hooks interface {
 	//
 	// Minimum server version: 12.2
 	PostPinWillBeChanged(c *Context, post *model.Post, isPinned bool) string
-
-	// PropertyValuesWillBeUpserted is invoked before property values of a post target
-	// are created or updated.
-	//
-	// channelID is the channel the post belongs to.
-	// To reject the upsert, return a non-empty string describing why.
-	// To allow it, return an empty string.
-	//
-	// Minimum server version: 12.2
-	PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string
 
 	// EntityLookup asks the plugin for the card of a value it provides.
 	// UserID is always the caller.

@@ -12082,11 +12082,6 @@
     "description": "API error when the target type of a property field (e.g. user vs post) differs from the object type given in the upsert request."
   },
   {
-    "id": "app.property_value.upsert.rejected_by_plugin",
-    "translation": "Property value update rejected by plugin: {{.Reason}}",
-    "description": "API error returned when a plugin blocks writing property values on a post; {{.Reason}} is the explanation supplied by the plugin."
-  },
-  {
     "id": "app.property_value.upsert_many.app_error",
     "translation": "Unable to upsert property values.",
     "description": "API error returned when a bulk upsert (create-or-update) of property values fails."

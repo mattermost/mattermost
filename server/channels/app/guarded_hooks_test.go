@@ -58,10 +58,6 @@ func guardPluginRejectsAll(rejectReason string) string {
 		return "` + rejectReason + `"
 	}
 
-	func (p *MyPlugin) PropertyValuesWillBeUpserted(c *plugin.Context, channelID string, values []*model.PropertyValue) string {
-		return "` + rejectReason + `"
-	}
-
 	func main() {
 		plugin.ClientMain(&MyPlugin{})
 	}
@@ -1088,12 +1084,6 @@ func TestChannelGuardResolveGuardsUnguardedNoOp(t *testing.T) {
 	// PostPinWillBeChanged
 	appErr = th.App.runGuardedPostPinWillBeChanged(rctx, th.BasicPost, true)
 	assert.Nil(t, appErr, "PostPinWillBeChanged must be no-op on unguarded channel")
-
-	// PropertyValuesWillBeUpserted
-	appErr = th.App.runGuardedPropertyValuesWillBeUpserted(rctx, th.BasicChannel.Id, []*model.PropertyValue{
-		{GroupID: "test", FieldID: model.NewId(), TargetID: th.BasicPost.Id, TargetType: "post"},
-	})
-	assert.Nil(t, appErr, "PropertyValuesWillBeUpserted must be no-op on unguarded channel")
 
 	// FileWillBeUploaded
 	info := &model.FileInfo{Name: "test.txt", Size: 4}

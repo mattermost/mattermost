@@ -411,13 +411,6 @@ func (hooks *hooksTimerLayer) PostPinWillBeChanged(c *Context, post *model.Post,
 	return _returnsA
 }
 
-func (hooks *hooksTimerLayer) PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string {
-	startTime := timePkg.Now()
-	_returnsA := hooks.hooksImpl.PropertyValuesWillBeUpserted(c, channelID, values)
-	hooks.recordTime(startTime, "PropertyValuesWillBeUpserted", true)
-	return _returnsA
-}
-
 func (hooks *hooksTimerLayer) EntityLookup(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error) {
 	startTime := timePkg.Now()
 	_returnsA, _returnsB := hooks.hooksImpl.EntityLookup(c, req)
@@ -751,13 +744,6 @@ func (hooks *hooksTimerLayer) PostPinWillBeChangedWithRPCErr(c *Context, post *m
 	startTime := timePkg.Now()
 	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.PostPinWillBeChangedWithRPCErr(c, post, isPinned)
 	hooks.recordTime(startTime, "PostPinWillBeChangedWithRPCErr", _returnsRPCErr == nil)
-	return _returnsA, _returnsRPCErr
-}
-
-func (hooks *hooksTimerLayer) PropertyValuesWillBeUpsertedWithRPCErr(c *Context, channelID string, values []*model.PropertyValue) (string, error) {
-	startTime := timePkg.Now()
-	_returnsA, _returnsRPCErr := hooks.hooksWithRPCErrImpl.PropertyValuesWillBeUpsertedWithRPCErr(c, channelID, values)
-	hooks.recordTime(startTime, "PropertyValuesWillBeUpsertedWithRPCErr", _returnsRPCErr == nil)
 	return _returnsA, _returnsRPCErr
 }
 

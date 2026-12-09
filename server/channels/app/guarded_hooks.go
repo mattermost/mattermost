@@ -696,48 +696,6 @@ func (a *App) runGuardedPostPinWillBeChanged(rctx request.CTX, post *model.Post,
 	return nil
 }
 
-// runGuardedPropertyValuesWillBeUpserted dispatches PropertyValuesWillBeUpserted. Reject-only.
-// channelID is the channel the post target belongs to — resolved by the caller since the property
-// values batch carries only target IDs, not channel context.
-func (a *App) runGuardedPropertyValuesWillBeUpserted(rctx request.CTX, channelID string, values []*model.PropertyValue) *model.AppError {
-	guards, rejectErr := a.resolveGuards(rctx, channelID, "UpsertPropertyValues")
-
-	if rejectErr != nil {
-		return rejectErr
-	}
-
-	buildRejectionErr := func(reason string) *model.AppError {
-		return model.NewAppError("UpsertPropertyValues", "app.property_value.upsert.rejected_by_plugin",
-			map[string]any{"Reason": reason}, "", http.StatusBadRequest)
-	}
-
-	var rejectionReason string
-	pCtx := pluginContext(rctx)
-	a.ch.RunMultiHookExcluding(pluginIDsOf(guards), func(hooks plugin.Hooks, _ *model.Manifest) bool {
-		rejectionReason = hooks.PropertyValuesWillBeUpserted(pCtx, channelID, values)
-		return rejectionReason == ""
-	}, plugin.PropertyValuesWillBeUpsertedID)
-	if rejectionReason != "" {
-		return buildRejectionErr(rejectionReason)
-	}
-
-	for _, g := range guards {
-		hooks, err := a.Channels().HooksForPluginWithRPCErr(g.PluginId)
-		if err != nil {
-			return logAndErrPluginInactive(rctx, channelID, []string{g.PluginId}, "UpsertPropertyValues")
-		}
-		reason, rpcErr := hooks.PropertyValuesWillBeUpsertedWithRPCErr(pCtx, channelID, values)
-		if rpcErr != nil {
-			return appErrHookFailed(g.PluginId, "UpsertPropertyValues", rpcErr)
-		}
-		if reason != "" {
-			return buildRejectionErr(reason)
-		}
-	}
-
-	return nil
-}
-
 // runGuardedFileWillBeUploaded dispatches FileWillBeUploaded for the in-memory DoUploadFile path.
 // Unlike the streaming upload.go path (which runs the hook with io.Reader/io.Writer), this
 // helper works with the byte-slice-based DoUploadFileExpectModification path in file.go.

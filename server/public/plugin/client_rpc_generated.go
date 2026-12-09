@@ -2511,60 +2511,6 @@ func (s *hooksRPCServer) PostPinWillBeChanged(args *Z_PostPinWillBeChangedArgs, 
 }
 
 func init() {
-	hookNameToId["PropertyValuesWillBeUpserted"] = PropertyValuesWillBeUpsertedID
-}
-
-type Z_PropertyValuesWillBeUpsertedArgs struct {
-	A *Context
-	B string
-	C []*model.PropertyValue
-}
-
-type Z_PropertyValuesWillBeUpsertedReturns struct {
-	A string
-}
-
-func (g *hooksRPCClient) PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string {
-	_args := &Z_PropertyValuesWillBeUpsertedArgs{c, channelID, values}
-	_returns := &Z_PropertyValuesWillBeUpsertedReturns{}
-	if g.implemented[PropertyValuesWillBeUpsertedID] {
-		if err := g.client.Call("Plugin.PropertyValuesWillBeUpserted", _args, _returns); err != nil {
-			g.log.Error("RPC call PropertyValuesWillBeUpserted to plugin failed.", mlog.Err(err))
-		}
-	}
-	return _returns.A
-}
-
-// PropertyValuesWillBeUpsertedWithRPCErr returns the same values as PropertyValuesWillBeUpserted, with an additional trailing error
-// for the RPC transport — always the LAST return slot.
-func (g *hooksRPCClient) PropertyValuesWillBeUpsertedWithRPCErr(c *Context, channelID string, values []*model.PropertyValue) (string, error) {
-	_args := &Z_PropertyValuesWillBeUpsertedArgs{c, channelID, values}
-	_returns := &Z_PropertyValuesWillBeUpsertedReturns{}
-	var _err error
-	if g.implemented[PropertyValuesWillBeUpsertedID] {
-		_err = g.client.Call("Plugin.PropertyValuesWillBeUpserted", _args, _returns)
-		if _err != nil {
-			// Reset _returns so partial gob decoding can't leak non-zero
-			// values past a transport failure (HooksWithRPCErrGenerated contract).
-			_returns = &Z_PropertyValuesWillBeUpsertedReturns{}
-			g.log.Debug("RPC call PropertyValuesWillBeUpserted to plugin failed.", mlog.Err(_err))
-		}
-	}
-	return _returns.A, _err
-}
-
-func (s *hooksRPCServer) PropertyValuesWillBeUpserted(args *Z_PropertyValuesWillBeUpsertedArgs, returns *Z_PropertyValuesWillBeUpsertedReturns) error {
-	if hook, ok := s.impl.(interface {
-		PropertyValuesWillBeUpserted(c *Context, channelID string, values []*model.PropertyValue) string
-	}); ok {
-		returns.A = hook.PropertyValuesWillBeUpserted(args.A, args.B, args.C)
-	} else {
-		return encodableError(fmt.Errorf("Hook PropertyValuesWillBeUpserted called but not implemented."))
-	}
-	return nil
-}
-
-func init() {
 	hookNameToId["EntityLookup"] = EntityLookupID
 }
 
@@ -2723,8 +2669,6 @@ type HooksWithRPCErrGenerated interface {
 	MessageWillBeDeletedWithRPCErr(c *Context, post *model.Post) (string, error)
 
 	PostPinWillBeChangedWithRPCErr(c *Context, post *model.Post, isPinned bool) (string, error)
-
-	PropertyValuesWillBeUpsertedWithRPCErr(c *Context, channelID string, values []*model.PropertyValue) (string, error)
 
 	EntityLookupWithRPCErr(c *Context, req *model.EntityLookupRequest) (*model.EntityCard, error, error)
 }
