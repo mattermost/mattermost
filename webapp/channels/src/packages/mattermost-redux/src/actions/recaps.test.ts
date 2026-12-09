@@ -329,7 +329,22 @@ describe('Actions.Recaps', () => {
     });
 
     describe('getRecapLimitStatus', () => {
-        const status = {limit: 5, used: 2, remaining: 3} as unknown as RecapLimitStatus;
+        const makeStatus = (used: number, limit: number, cooldownActive: boolean): RecapLimitStatus => ({
+            effective_limits: {
+                max_recaps_per_day: limit,
+                max_scheduled_recaps: 3,
+                max_channels_per_recap: 10,
+                max_posts_per_recap: 500,
+                max_tokens_per_recap: 8000,
+                max_posts_per_day: 2000,
+                cooldown_minutes: 5,
+                source: 'system',
+                source_id: '',
+            },
+            daily: {used, limit, reset_at: 1700000000000},
+            cooldown: {is_active: cooldownActive, available_at: 1700000300000, retry_after_seconds: cooldownActive ? 300 : 0},
+        });
+        const status = makeStatus(2, 5, false);
 
         it('GETs the limit_status endpoint, stores the status and returns it', async () => {
             const scope = nock(Client4.getBaseRoute()).
@@ -346,7 +361,7 @@ describe('Actions.Recaps', () => {
         });
 
         it('passes through whatever the server returns', async () => {
-            const other = {limit: 1, used: 1, remaining: 0};
+            const other = makeStatus(1, 1, true);
             nock(Client4.getBaseRoute()).
                 get('/recaps/limit_status').
                 reply(200, other);
