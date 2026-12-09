@@ -43,6 +43,7 @@
         "AllowedUntrustedInternalConnections": null,
         "EnableMultifactorAuthentication": null,
         "EnforceMultifactorAuthentication": null,
+        "AskMfaAfterSingleSignOn": null,
         "EnableUserAccessTokens": null,
         "MaximumPersonalAccessTokenLifetimeDays": null,
         "AllowCorsFrom": null,
