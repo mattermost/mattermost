@@ -104,16 +104,26 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
             className='EventBusSettings'
             title={eventBusMessages.title}
             subtitle={eventBusMessages.subtitle}
+            expandable={true}
+            defaultExpandedState='expanded'
+            expandLabel={intl.formatMessage({
+                id: 'admin.panel.expand',
+                defaultMessage: 'Expand section',
+            })}
+            collapseLabel={intl.formatMessage({
+                id: 'admin.panel.collapse',
+                defaultMessage: 'Collapse section',
+            })}
         >
             <div className='EventBusSettings__rows'>
-                <div className='EventBusSettings__row'>
+                <div className='form-group EventBusSettings__row'>
                     <label
-                        className='EventBusSettings__label'
+                        className='control-label col-sm-4 EventBusSettings__label'
                         htmlFor='eventBusActOnBehalfPluginIds'
                     >
                         {actOnBehalfLabel}
                     </label>
-                    <div className='EventBusSettings__field'>
+                    <div className='col-sm-8 EventBusSettings__field'>
                         <Combobox
                             id='eventBusActOnBehalfPluginIds'
                             multiple={true}
@@ -161,15 +171,15 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                     return (
                         <div
                             key={field.id}
-                            className='EventBusSettings__row'
+                            className='form-group EventBusSettings__row'
                         >
                             <label
-                                className='EventBusSettings__label'
+                                className='control-label col-sm-4 EventBusSettings__label'
                                 htmlFor={field.id}
                             >
                                 <FormattedMessage {...field.label}/>
                             </label>
-                            <div className='EventBusSettings__field'>
+                            <div className='col-sm-8 EventBusSettings__field'>
                                 <TextInput
                                     id={field.id}
                                     type='number'

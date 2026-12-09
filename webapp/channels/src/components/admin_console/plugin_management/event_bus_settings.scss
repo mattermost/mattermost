@@ -2,20 +2,9 @@
     &__rows {
         display: flex;
         flex-direction: column;
-        gap: var(--spacing-xxl);
-    }
-
-    &__row {
-        display: grid;
-        column-gap: var(--spacing-xxl);
-        grid-template-columns: 280px minmax(0, 1fr);
     }
 
     &__label {
-        display: flex;
-        min-height: 40px;
-        align-items: center;
-        align-self: start;
         margin: 0;
         color: var(--center-channel-color);
         font-size: var(--font-size-100);
@@ -25,7 +14,6 @@
 
     &__field {
         display: flex;
-        max-width: 400px;
         flex-direction: column;
         gap: var(--spacing-xs);
     }
@@ -35,16 +23,5 @@
         color: var(--center-channel-color-muted, rgba(var(--center-channel-color-rgb), 0.75));
         font-size: var(--font-size-75);
         line-height: var(--line-height-75);
-    }
-
-    @media (max-width: 719px) {
-        &__row {
-            grid-template-columns: minmax(0, 1fr);
-            row-gap: var(--spacing-xs);
-        }
-
-        &__label {
-            min-height: 0;
-        }
     }
 }

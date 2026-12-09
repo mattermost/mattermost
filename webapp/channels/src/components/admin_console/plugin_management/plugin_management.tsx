@@ -37,6 +37,7 @@ import type {BaseProps, BaseState} from '../old_admin_settings';
 import PluginMetadataPanel, {formatPluginVersion} from '../plugin_metadata_panel/plugin_metadata_panel';
 import {canViewPluginLogs, pluginLogsPath} from '../server_logs/url_filters';
 import Setting from '../setting';
+import SettingSet from '../setting_set';
 import type {ConsoleAccess} from '../types';
 
 import './plugin_management.scss';
@@ -222,6 +223,8 @@ const messages = defineMessages({
     marketplacePanelDesc: {id: 'admin.plugin.marketplacePanelDesc', defaultMessage: 'Control access to the Mattermost Marketplace and remote plugin directory.'},
     enable: {id: 'admin.plugins.settings.enable', defaultMessage: 'Enable Plugins: '},
     enableDesc: {id: 'admin.plugins.settings.enableDesc', defaultMessage: 'When true, enables plugins on your Mattermost server. Use plugins to integrate with third-party systems, extend functionality, or customize the user interface of your Mattermost server. See <link>documentation</link> to learn more.'},
+    uploadTitle: {id: 'admin.plugin.uploadTitle', defaultMessage: 'Upload Plugin: '},
+    installedTitle: {id: 'admin.plugin.installedTitle', defaultMessage: 'Installed Plugins: '},
     installedDesc: {id: 'admin.plugin.installedDesc', defaultMessage: 'Currently installed plugins on your Mattermost server.'},
     uploadDesc: {id: 'admin.plugin.uploadDesc', defaultMessage: 'Upload a plugin for your Mattermost server. See <link>documentation</link> to learn more.'},
     uploadDisabledDesc: {id: 'admin.plugin.uploadDisabledDesc', defaultMessage: 'Enable plugin uploads in config.json. See <link>documentation</link> to learn more.'},
@@ -251,6 +254,8 @@ export const searchableStrings = [
     messages.marketplacePanelDesc,
     messages.enable,
     messages.enableDesc,
+    messages.uploadTitle,
+    messages.installedTitle,
     messages.installedDesc,
     messages.uploadDesc,
     messages.uploadDisabledDesc,
@@ -405,7 +410,7 @@ const PluginItem = ({
     let description;
     if (pluginStatus.description) {
         description = (
-            <div className='pt-2'>
+            <div>
                 {pluginStatus.description}
             </div>
         );
@@ -512,26 +517,35 @@ const PluginItem = ({
     }
 
     return (
-        <div data-testid={pluginStatus.id}>
-            <PluginMetadataPanel
-                name={pluginStatus.name}
-                id={pluginStatus.id}
-                version={pluginStatus.version}
-                homepageUrl={plugin?.homepage_url}
-                releaseNotesUrl={plugin?.release_notes_url}
-            />
-            {description}
-            <div className='pt-2'>
-                {activateButton}
-                {removeButton}
-                {settingsButton}
-                {logsButton}
-            </div>
-            <div>
-                {notices}
-            </div>
-            <div>
-                {clusterSummary}
+        <div
+            data-testid={pluginStatus.id}
+            className='PluginManagement__pluginItem'
+        >
+            <div className='form-group PluginManagement__pluginRow'>
+                <div className='col-sm-4 PluginManagement__pluginMeta'>
+                    <PluginMetadataPanel
+                        name={pluginStatus.name}
+                        id={pluginStatus.id}
+                        version={pluginStatus.version}
+                        homepageUrl={plugin?.homepage_url}
+                        releaseNotesUrl={plugin?.release_notes_url}
+                    />
+                </div>
+                <div className='col-sm-8 PluginManagement__pluginDetails'>
+                    {description}
+                    <div className={description ? 'pt-2' : undefined}>
+                        {activateButton}
+                        {removeButton}
+                        {settingsButton}
+                        {logsButton}
+                    </div>
+                    <div className='mt-3'>
+                        {notices}
+                    </div>
+                    <div>
+                        {clusterSummary}
+                    </div>
+                </div>
             </div>
             <hr/>
         </div>
@@ -1333,6 +1347,15 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
             this.handleRemovePluginCancel,
         );
 
+        const expandLabel = this.props.intl.formatMessage({
+            id: 'admin.panel.expand',
+            defaultMessage: 'Expand section',
+        });
+        const collapseLabel = this.props.intl.formatMessage({
+            id: 'admin.panel.collapse',
+            defaultMessage: 'Collapse section',
+        });
+
         return (
             <div className='admin-console__wrapper PluginManagement'>
                 <div className='admin-console__content'>
@@ -1341,6 +1364,10 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                             id='PluginSettings'
                             title={messages.settingsPanelTitle}
                             subtitle={messages.settingsPanelDesc}
+                            expandable={true}
+                            defaultExpandedState='expanded'
+                            expandLabel={expandLabel}
+                            collapseLabel={collapseLabel}
                         >
                             {this.renderEnablePluginsSetting()}
                             <BooleanSetting
@@ -1406,9 +1433,16 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                             className='PluginManagement__installedPanel'
                             title={messages.installedPanelTitle}
                             subtitle={messages.installedDesc}
+                            expandable={true}
+                            defaultExpandedState='expanded'
+                            expandLabel={expandLabel}
+                            collapseLabel={collapseLabel}
                         >
                             {!restrictSystemAdmin && (
-                                <div className='PluginManagement__uploadSection'>
+                                <SettingSet
+                                    helpText={uploadHelpText}
+                                    label={<FormattedMessage {...messages.uploadTitle}/>}
+                                >
                                     <button
                                         type='button'
                                         className={classNames('PluginManagement__uploadDropzone', {
@@ -1456,12 +1490,9 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                                         onChange={this.handleUpload}
                                         disabled={uploadDropzoneDisabled}
                                     />
-                                    <p className='PluginManagement__uploadHelp'>
-                                        {uploadHelpText}
-                                    </p>
                                     {serverError}
                                     {lastMessage}
-                                </div>
+                                </SettingSet>
                             )}
                             {enable && (
                                 <div className='PluginManagement__installedList'>
@@ -1476,6 +1507,10 @@ export class PluginManagement extends OLDAdminSettings<Props, State> {
                             id='PluginMarketplace'
                             title={messages.marketplacePanelTitle}
                             subtitle={messages.marketplacePanelDesc}
+                            expandable={true}
+                            defaultExpandedState='expanded'
+                            expandLabel={expandLabel}
+                            collapseLabel={collapseLabel}
                         >
                             <BooleanSetting
                                 id='enableMarketplace'
