@@ -43,6 +43,34 @@ func (_m *ChannelGuardStore) Delete(rctx request.CTX, channelID string, pluginID
 	return r0, r1
 }
 
+// DeleteBulk provides a mock function with given fields: rctx, channelIDs, pluginID
+func (_m *ChannelGuardStore) DeleteBulk(rctx request.CTX, channelIDs []string, pluginID string) (int64, error) {
+	ret := _m.Called(rctx, channelIDs, pluginID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DeleteBulk")
+	}
+
+	var r0 int64
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, []string, string) (int64, error)); ok {
+		return rf(rctx, channelIDs, pluginID)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []string, string) int64); ok {
+		r0 = rf(rctx, channelIDs, pluginID)
+	} else {
+		r0 = ret.Get(0).(int64)
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []string, string) error); ok {
+		r1 = rf(rctx, channelIDs, pluginID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetAll provides a mock function with given fields: rctx
 func (_m *ChannelGuardStore) GetAll(rctx request.CTX) ([]*store.ChannelGuard, error) {
 	ret := _m.Called(rctx)
@@ -66,6 +94,36 @@ func (_m *ChannelGuardStore) GetAll(rctx request.CTX) ([]*store.ChannelGuard, er
 
 	if rf, ok := ret.Get(1).(func(request.CTX) error); ok {
 		r1 = rf(rctx)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// GetForChannels provides a mock function with given fields: rctx, channelIDs
+func (_m *ChannelGuardStore) GetForChannels(rctx request.CTX, channelIDs []string) ([]*store.ChannelGuard, error) {
+	ret := _m.Called(rctx, channelIDs)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetForChannels")
+	}
+
+	var r0 []*store.ChannelGuard
+	var r1 error
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) ([]*store.ChannelGuard, error)); ok {
+		return rf(rctx, channelIDs)
+	}
+	if rf, ok := ret.Get(0).(func(request.CTX, []string) []*store.ChannelGuard); ok {
+		r0 = rf(rctx, channelIDs)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*store.ChannelGuard)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(request.CTX, []string) error); ok {
+		r1 = rf(rctx, channelIDs)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -101,6 +159,24 @@ func (_m *ChannelGuardStore) GetForChannel(rctx request.CTX, channelID string) (
 	}
 
 	return r0, r1
+}
+
+// SaveBulk provides a mock function with given fields: rctx, guards
+func (_m *ChannelGuardStore) SaveBulk(rctx request.CTX, guards []*store.ChannelGuard) error {
+	ret := _m.Called(rctx, guards)
+
+	if len(ret) == 0 {
+		panic("no return value specified for SaveBulk")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(request.CTX, []*store.ChannelGuard) error); ok {
+		r0 = rf(rctx, guards)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // Save provides a mock function with given fields: rctx, guard

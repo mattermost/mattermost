@@ -291,6 +291,21 @@ func (c *ChannelService) UpdateSidebarCategories(
 	return nil
 }
 
+// RegisterChannelGuards claims all given channels for this plugin in a single bulk operation.
+//
+// Minimum server version: 12.3
+func (c *ChannelService) RegisterChannelGuards(channelIDs []string) error {
+	return normalizeAppErr(c.api.RegisterChannelGuards(channelIDs))
+}
+
+// UnregisterChannelGuards releases this plugin's claim on all given channels in a single bulk
+// operation.
+//
+// Minimum server version: 12.3
+func (c *ChannelService) UnregisterChannelGuards(channelIDs []string) error {
+	return normalizeAppErr(c.api.UnregisterChannelGuards(channelIDs))
+}
+
 func (c *ChannelService) waitForChannelCreation(channelID string) error {
 	if len(c.api.GetConfig().SqlSettings.DataSourceReplicas) == 0 {
 		return nil
