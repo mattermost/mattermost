@@ -29,9 +29,9 @@ function hasParentRule(field: PropertyField): boolean {
  * (channelId), then the server's when the channel has none. Only Classification
  * Markings' banner loads system fields and values, and only its own, and a
  * channel's values aren't always in the store either, so whatever a limited
- * field needs and the store lacks is fetched, unless the store already marks
- * that target loaded: every message editor mounts this. A value that stays missing
- * (none set, or one the reader may not see) sets no limit.
+ * field needs and the store lacks is fetched, but not once the store marks
+ * that target loaded, since every message editor mounts this hook. A value
+ * that stays missing (none set, or one the reader may not see) sets no limit.
  */
 export default function useChannelBoundsParents(fields: PropertyField[], channelId = ''): BoundsParents {
     const dispatch = useDispatch();
