@@ -1,7 +1,7 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useCallback, useMemo, useRef, useState} from 'react';
+import React, {useCallback, useContext, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
 import {useSelector} from 'react-redux';
 
@@ -16,6 +16,7 @@ import {sortFileInfos} from 'mattermost-redux/utils/file_utils';
 import {getCurrentLocale} from 'selectors/i18n';
 
 import {useRenderPermission} from 'components/common/hooks/useRenderPermission';
+import {FileDropTargetContext} from 'components/file_drop_zone/file_drop_zone_context';
 import FilePreview from 'components/file_preview';
 import type {FilePreviewInfo} from 'components/file_preview/file_preview';
 import FileUpload from 'components/file_upload';
@@ -23,6 +24,7 @@ import type {FileUpload as FileUploadClass, TextEditorLocationType} from 'compon
 
 import type {GlobalState} from 'types/store';
 import type {PostDraft} from 'types/store/draft';
+import type {FileUploadMethodAction} from 'types/store/plugins';
 
 const getFileCount = (draft: PostDraft) => {
     return draft.fileInfos.length + draft.uploadsInProgress.length;
@@ -40,7 +42,7 @@ const useUploadFiles = (
     focusTextbox: (forceFocust?: boolean) => void,
     setServerError: (err: (ServerError & {submittedMessage?: string}) | null) => void,
     isPostBeingEdited?: boolean,
-): [React.ReactNode, React.ReactNode] => {
+) => {
     const intl = useIntl();
     const locale = useSelector(getCurrentLocale);
     const canEditAttachments = useSelector((state: GlobalState) => {
@@ -53,6 +55,7 @@ const useUploadFiles = (
     // button disabled on every first visit to a channel.
     const uploadAllowedByPolicy = useRenderPermission({resourceType: 'channel', resourceId: channelId, action: 'upload_file_attachment'}, true);
 
+    const dropTarget = useContext(FileDropTargetContext);
     const [uploadsProgressPercent, setUploadsProgressPercent] = useState<{[clientID: string]: FilePreviewInfo}>({});
 
     const fileUploadRef = useRef<FileUploadClass>(null);
@@ -197,10 +200,30 @@ const useUploadFiles = (
             channelId={channelId}
             postType={postType}
             disabledByPolicy={!uploadAllowedByPolicy}
+            dropTarget={dropTarget}
         />
     );
 
-    return [attachmentPreview, fileUploadJSX];
+    const openFileDialog = useCallback(() => {
+        fileUploadRef.current?.openFileDialog();
+    }, []);
+
+    // A plugin's upload source hands its files to the same checks a local pick goes through.
+    const runPluginUploadMethod = useCallback((action: FileUploadMethodAction['action']) => {
+        const upload = fileUploadRef.current?.checkPluginHooksAndUploadFiles;
+        if (upload) {
+            action(upload);
+        }
+    }, []);
+
+    return {
+        attachmentPreview,
+        fileUploadJSX,
+        openFileDialog,
+        uploadDisabledByPolicy: !uploadAllowedByPolicy,
+        editAttachmentsDisabled: Boolean(editAttachmentsDisabled),
+        runPluginUploadMethod,
+    };
 };
 
 export default useUploadFiles;

@@ -4,8 +4,10 @@
 // A text, joined-options or several-people chip is capped so two chips and the
 // `+N` badge fit on one line in the thread sidebar: its post body is 296px, and
 // 2 x 124px + two 6px row gaps + the ~30px badge is ~290px. The label
-// ellipsises and the hover card has the rest. Two classes, to out-rank Compass
-// `Chip`'s own single-class rule whatever order the bundle puts them in.
+// ellipsises and the hover card has the rest. Two classes, so the cap outranks
+// Compass `Chip`'s own single-class `max-width: 100%` whatever order its CSS
+// lands in: the bundle's lazy chunks, or a plugin bundling Compass that
+// injects it again after this sheet.
 .PostAttributeChip.PostAttributeChip--capped {
     max-width: 124px;
 }
