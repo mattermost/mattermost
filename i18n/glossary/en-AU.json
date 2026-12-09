@@ -439,5 +439,8 @@
   },
   "message options": {
     "target": "message options"
+  },
+  "revoke": {
+    "target": "revoke"
   }
 }

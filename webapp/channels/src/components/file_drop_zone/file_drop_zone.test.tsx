@@ -47,7 +47,6 @@ function ConnectedFileUpload({
             canUploadFiles={canUploadFiles}
             disabledByPolicy={disabledByPolicy}
             locale='en'
-            pluginFileUploadMethods={[]}
             pluginFilesWillUploadHooks={[]}
             centerChannelPostBeingEdited={centerChannelPostBeingEdited}
             rhsPostBeingEdited={rhsPostBeingEdited}

@@ -42,6 +42,28 @@ recipe they follow for a run.
   files: `TestSupportedLocalesAreInSync` fails if the catalogs, the Go
   `supportedLocales` list and the webapp `languages` map disagree.
 
+## Contributing translations
+
+If you speak one of these languages natively, we'd welcome your help, but
+generally not as edits to the catalogs: a pull request that rewrites existing
+translations will be closed.
+
+- **Review your language's glossary.** `glossary/<locale>.json` gives each
+  product term in [`glossary/en.json`](./glossary/en.json) its translation in
+  that language, and every run uses it, so one wrong term shows up wherever
+  that term appears. A pull request that corrects a term is welcome when it
+  explains why, for each term it changes: which strings read wrongly with the
+  current term, or where it is inconsistent with what the catalog already
+  says. A change that replaces one correct word with another you prefer will
+  be closed, since later runs would use the new word while the catalog keeps
+  the old one.
+- **Report a wrong translation.** Open an issue naming the language, where the
+  string appears in the product, and what is wrong with it. A maintainer
+  removes the translation, as described above, so the next run translates it
+  again. If the fault is a glossary term, say so: a run translates only
+  strings that are new or changed, so a term fixed in the glossary also needs
+  the translations that use it removed.
+
 ## How a run works
 
 A run brings one branch's catalogs, `master`'s or a release branch's, up to
