@@ -38,6 +38,7 @@ import {computePlan, counts} from './lib/plan.mjs';
 import {commitTrees, isAncestor, mergeBase, revParse, workingTree} from './lib/repo.mjs';
 import {isRightToLeft, serverPluralCategories} from './lib/rules.mjs';
 import {writeRemaining, writeSlices} from './lib/slices.mjs';
+import {Labels} from './lib/ui_paths.mjs';
 import {answerFiles, digest, paths, PLAN_VERSION, readJSON, writeJSON} from './lib/workdir.mjs';
 
 const usage = 'usage: node i18n/scripts/plan_translations.mjs <workdir> [--upstream <ref> | --base <rev>]';
@@ -219,10 +220,13 @@ function isObject(value) {
 // can match what the product already says without searching for it:
 //   terms     glossary entries the English uses, with this locale's target
 //   siblings  translations of the nearest keys under the same prefix
+//   labels    for each step of a path through the UI the English names,
+//             "Settings > Display", the webapp labels it should read as
 function hintsFor(surface, locale, items) {
     const en = readSource(tree, surface);
     const {map} = parseCatalog(tree.read(catalogPath(surface, locale)), surface);
     const glossary = readGlossary(tree, locale);
+    const labels = new Labels(tree, locale);
 
     const done = [...map].filter(([k, v]) => en.has(k) && !items[k] && !isBlank(v));
     const byPrefix = new Map();
@@ -249,10 +253,12 @@ function hintsFor(surface, locale, items) {
             }
         }
         const terms = termsIn(glossary, item.english);
+        const steps = labels.of(item.english);
         out[k] = {
             ...item,
             ...(terms.length ? {terms} : {}),
             ...(Object.keys(siblings).length ? {siblings} : {}),
+            ...(steps.length ? {labels: Object.fromEntries(steps.map(({step, labels: l}) => [step, l]))} : {}),
         };
     }
     return out;

@@ -185,6 +185,28 @@ describe('check_changes.mjs', () => {
             assert.equal(w.status, 0);
             assert.match(w.stdout, /warning: .*app\.title: identical to the English/);
         });
+
+        test('warns about a path through the UI that does not use the label it names', () => {
+            const rel = 'webapp/channels/src/i18n/en.json';
+            const original = repo.read(rel);
+            const en = JSON.parse(original);
+            en['app.hello'].defaultMessage = 'Read it in Channel settings > Mail.';
+            repo.write(rel, json(en));
+            try {
+                const wrong = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                    b['app.hello'] = 'Прочитайте в Параметрах канала > Почта.';
+                });
+                assert.equal(wrong.status, 0, wrong.stderr);
+                assert.match(wrong.stdout, /warning: .*ru\.json: app\.hello: the path step "Channel settings" uses none of this locale's labels for it: "Настройки канала" \(app\.title\)/);
+
+                const right = editJSON('webapp/channels/src/i18n/ru.json', (b) => {
+                    b['app.hello'] = 'Прочитайте в Настройках канала > Почта.';
+                });
+                assert.doesNotMatch(right.stdout, /path step/);
+            } finally {
+                repo.write(rel, original);
+            }
+        });
     });
 
     describe('outside a translation run', () => {

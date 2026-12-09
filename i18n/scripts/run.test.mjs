@@ -123,6 +123,7 @@ describe('a translation run', () => {
         const en = JSON.parse(original);
         en['app.copy'] = {defaultMessage: 'Channel settings', description: 'Title of a copied modal'};
         en['app.brand'] = {defaultMessage: 'Open Mattermost', description: 'Menu item'};
+        en['app.where'] = {defaultMessage: 'Add people in Channel settings > Members.', description: 'Hint below the member list'};
         repo.write('webapp/channels/src/i18n/en.json', json(en));
         const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'i18n-run-'));
         try {
@@ -133,6 +134,16 @@ describe('a translation run', () => {
             assert.equal(items['app.copy'].current, 'Настройки канала');
             assert.equal(items['app.copy'].previous.description, 'Title of the channel settings modal');
             assert.deepEqual(items['app.brand'].terms, [{term: 'Mattermost', definition: 'The product.', target: 'Mattermost', doNotTranslate: true}]);
+            assert.deepEqual(items['app.where'].labels, {'Channel settings': {'app.title': 'Настройки канала'}});
+            assert.equal(items['app.new'].labels, undefined);
+
+            const answers = path.join(scratch, 'translations', 'ru', 'all.json');
+            fs.mkdirSync(path.dirname(answers), {recursive: true});
+            fs.writeFileSync(answers, JSON.stringify({webapp: {'app.where': 'Добавьте людей в Параметрах канала > Участники.'}}));
+            assert.match(repo.run('validate_locale.mjs', scratch, 'ru').stderr, /webapp:app\.where: the path step "Channel settings" uses none of this locale's labels.*\(soft finding, ui-path\)/);
+            fs.writeFileSync(answers, JSON.stringify({webapp: {'app.where': 'Добавьте людей в Настройках канала > Участники.'}}));
+            const r = repo.run('validate_locale.mjs', scratch, 'ru');
+            assert.doesNotMatch(r.stderr, /ui-path/, r.stderr);
         } finally {
             repo.write('webapp/channels/src/i18n/en.json', original);
             fs.rmSync(scratch, {recursive: true, force: true});
