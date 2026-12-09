@@ -62,6 +62,13 @@ func (a *App) IsPasswordValid(rctx request.CTX, password string) error {
 }
 
 func (a *App) checkUserPassword(user *model.User, password string) error {
+	return a.verifyUserPassword(user, password, true)
+}
+
+// verifyUserPassword compares password with the stored hash. When migrate is
+// set, a hash made by an outdated hasher is replaced with one from the latest
+// hasher, which also resets the user's failed login attempts.
+func (a *App) verifyUserPassword(user *model.User, password string, migrate bool) error {
 	if user.Password == "" || password == "" {
 		if password != "" {
 			checkDecoyPassword(a.Log(), password)
@@ -84,7 +91,7 @@ func (a *App) checkUserPassword(user *model.User, password string) error {
 	}
 
 	// Migrate the password if needed
-	if !hashers.IsLatestHasher(hasher) {
+	if migrate && !hashers.IsLatestHasher(hasher) {
 		if err := a.migratePassword(user, password); err != nil {
 			return err
 		}
@@ -157,14 +164,15 @@ func checkDecoyPassword(logger mlog.LoggerIFace, password string) {
 }
 
 func (a *App) CheckPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string) *model.AppError {
-	return a.checkPasswordAndAllCriteria(rctx, userID, password, mfaToken, false)
+	return model.AsAppError(a.checkPasswordAndAllCriteria(rctx, userID, password, mfaToken, false))
 }
 
 // checkPasswordAndAllCriteria validates the user's password and login criteria.
 // With keepAttemptSlot set, the failed-attempt slot claimed for this check is
 // left in place on success, so the caller can count a follow-up credential
-// check against the same user and must reset or refund the slot itself.
-func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string, keepAttemptSlot bool) *model.AppError {
+// check against the same user and must reset or refund the slot itself. Password
+// hash migration is skipped in that mode because it resets the failed attempts.
+func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, password string, mfaToken string, keepAttemptSlot bool) error {
 	user, err := a.GetUser(rctx, userID)
 	if err != nil {
 		if err.Id != MissingAccountError {
@@ -188,7 +196,7 @@ func (a *App) checkPasswordAndAllCriteria(rctx request.CTX, userID string, passw
 		return model.NewAppError("checkUserLoginAttempts", "api.user.check_user_login_attempts.too_many.app_error", nil, "user_id="+user.Id, http.StatusUnauthorized)
 	}
 
-	if err := a.checkUserPassword(user, password); err != nil {
+	if err := a.verifyUserPassword(user, password, !keepAttemptSlot); err != nil {
 		// Only keep the claimed slot when the failure is an actual
 		// credential mismatch; backend errors (hasher failures, migration
 		// failures, malformed stored hash) must not consume a slot or a
