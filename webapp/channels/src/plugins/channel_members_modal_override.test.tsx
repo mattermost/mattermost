@@ -8,12 +8,12 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import * as modalActions from 'actions/views/modals';
 import * as rhsActions from 'actions/views/rhs';
+import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 
-import {WithTestMenuContext} from 'components/menu/menu_context_test';
 import AddChannelMembers from 'components/channel_header_menu/menu_items/add_channel_members';
 import OpenMembersRHS from 'components/channel_header_menu/menu_items/open_members_rhs';
+import {WithTestMenuContext} from 'components/menu/menu_context_test';
 
-import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 import {renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {ModalIdentifiers} from 'utils/constants';
 import {TestHelper} from 'utils/test_helper';
