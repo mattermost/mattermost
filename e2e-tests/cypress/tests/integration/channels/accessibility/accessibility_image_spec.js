@@ -74,10 +74,11 @@ describe('Verify Accessibility Support in Different Images', () => {
             cy.get('#themeTitle').scrollIntoView().should('be.visible');
             cy.get('#themeEdit').click();
 
-            // * Verify the theme image has an accessible name in each OS appearance picker
-            ['light', 'dark'].forEach((scheme) => {
+            // * Verify the theme image has an accessible name in each OS appearance picker. Each picker
+            // only lists the presets for its own appearance, so check a light and a dark preset respectively.
+            [['light', 'Denim'], ['dark', 'Onyx']].forEach(([scheme, theme]) => {
                 cy.findByRole('group', {name: `Choose a ${scheme} theme`}).
-                    findByRole('img', {name: 'Denim theme icon'}).
+                    findByRole('img', {name: `${theme} theme icon`}).
                     scrollIntoView().
                     should('be.visible');
             });
