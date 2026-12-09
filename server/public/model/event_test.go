@@ -94,6 +94,11 @@ func TestActionDescriptorValidate(t *testing.T) {
 	d.TimeoutSeconds = ActionTimeoutMaxSeconds
 	require.NoError(t, d.Validate())
 	assert.Equal(t, EventTypeText, d.Results[0].Type)
+	assert.Equal(t, 1, d.Version, "an omitted version means 1")
+
+	d.Version = 3
+	require.NoError(t, d.Validate())
+	assert.Equal(t, 3, d.Version)
 
 	tests := []struct {
 		name    string
@@ -103,6 +108,7 @@ func TestActionDescriptorValidate(t *testing.T) {
 		{name: "invalid type", modify: func(d *ActionDescriptor) { d.Type = "Create" }, wantErr: "action type"},
 		{name: "invalid group", modify: func(d *ActionDescriptor) { d.Group = "a b" }, wantErr: "invalid group"},
 		{name: "missing label", modify: func(d *ActionDescriptor) { d.Label = "" }, wantErr: "requires a label"},
+		{name: "negative version", modify: func(d *ActionDescriptor) { d.Version = -1 }, wantErr: "version"},
 		{name: "negative timeout", modify: func(d *ActionDescriptor) { d.TimeoutSeconds = -1 }, wantErr: "timeout"},
 		{name: "timeout over the cap", modify: func(d *ActionDescriptor) { d.TimeoutSeconds = ActionTimeoutMaxSeconds + 1 }, wantErr: "timeout"},
 		{name: "invalid emits", modify: func(d *ActionDescriptor) { d.Emits = []string{""} }, wantErr: "emits"},

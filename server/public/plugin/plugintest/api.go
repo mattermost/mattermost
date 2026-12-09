@@ -4948,9 +4948,9 @@ func (_m *API) ListCustomCommands(teamID string) ([]*model.Command, error) {
 	return r0, r1
 }
 
-// ListEventContributions provides a mock function with no fields
-func (_m *API) ListEventContributions() (*model.EventCatalog, error) {
-	ret := _m.Called()
+// ListEventContributions provides a mock function with given fields: opts
+func (_m *API) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	ret := _m.Called(opts)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListEventContributions")
@@ -4958,19 +4958,19 @@ func (_m *API) ListEventContributions() (*model.EventCatalog, error) {
 
 	var r0 *model.EventCatalog
 	var r1 error
-	if rf, ok := ret.Get(0).(func() (*model.EventCatalog, error)); ok {
-		return rf()
+	if rf, ok := ret.Get(0).(func(*model.EventCatalogOptions) (*model.EventCatalog, error)); ok {
+		return rf(opts)
 	}
-	if rf, ok := ret.Get(0).(func() *model.EventCatalog); ok {
-		r0 = rf()
+	if rf, ok := ret.Get(0).(func(*model.EventCatalogOptions) *model.EventCatalog); ok {
+		r0 = rf(opts)
 	} else {
 		if ret.Get(0) != nil {
 			r0 = ret.Get(0).(*model.EventCatalog)
 		}
 	}
 
-	if rf, ok := ret.Get(1).(func() error); ok {
-		r1 = rf()
+	if rf, ok := ret.Get(1).(func(*model.EventCatalogOptions) error); ok {
+		r1 = rf(opts)
 	} else {
 		r1 = ret.Error(1)
 	}

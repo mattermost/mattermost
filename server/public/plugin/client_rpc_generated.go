@@ -10603,6 +10603,7 @@ func (s *apiRPCServer) ExecuteAction(args *Z_ExecuteActionArgs, returns *Z_Execu
 }
 
 type Z_ListEventContributionsArgs struct {
+	A *model.EventCatalogOptions
 }
 
 type Z_ListEventContributionsReturns struct {
@@ -10610,8 +10611,8 @@ type Z_ListEventContributionsReturns struct {
 	B error
 }
 
-func (g *apiRPCClient) ListEventContributions() (*model.EventCatalog, error) {
-	_args := &Z_ListEventContributionsArgs{}
+func (g *apiRPCClient) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	_args := &Z_ListEventContributionsArgs{opts}
 	_returns := &Z_ListEventContributionsReturns{}
 	if err := g.client.Call("Plugin.ListEventContributions", _args, _returns); err != nil {
 		log.Printf("RPC call to ListEventContributions API failed: %s", err.Error())
@@ -10621,9 +10622,9 @@ func (g *apiRPCClient) ListEventContributions() (*model.EventCatalog, error) {
 
 func (s *apiRPCServer) ListEventContributions(args *Z_ListEventContributionsArgs, returns *Z_ListEventContributionsReturns) error {
 	if hook, ok := s.impl.(interface {
-		ListEventContributions() (*model.EventCatalog, error)
+		ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error)
 	}); ok {
-		returns.A, returns.B = hook.ListEventContributions()
+		returns.A, returns.B = hook.ListEventContributions(args.A)
 		returns.B = encodableError(returns.B)
 	} else {
 		return encodableError(fmt.Errorf("API ListEventContributions called but not implemented."))

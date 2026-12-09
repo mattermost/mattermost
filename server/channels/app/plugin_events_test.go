@@ -249,7 +249,7 @@ func TestPluginEventBus(t *testing.T) {
 	}
 
 	t.Run("catalog lists the publisher's contributions", func(t *testing.T) {
-		catalog, err := subscriberAPI.ListEventContributions()
+		catalog, err := subscriberAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 		require.Len(t, catalog.Groups, 1)
 		assert.Equal(t, model.EventGroup{PublisherID: eventPublisherID, Name: "items", Label: "Items"}, catalog.Groups[0])
@@ -264,7 +264,7 @@ func TestPluginEventBus(t *testing.T) {
 	})
 
 	t.Run("catalog hides actions the caller may not call", func(t *testing.T) {
-		catalog, err := outsiderAPI.ListEventContributions()
+		catalog, err := outsiderAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 		assert.Len(t, catalog.Events, 1)
 		assert.Empty(t, catalog.Actions)
@@ -398,11 +398,11 @@ func TestPluginEventBus(t *testing.T) {
 	})
 
 	t.Run("deactivating the publisher removes its contributions", func(t *testing.T) {
-		before, err := publisherAPI.ListEventContributions()
+		before, err := publisherAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 
 		require.True(t, env.Deactivate(eventPublisherID))
-		catalog, err := publisherAPI.ListEventContributions()
+		catalog, err := publisherAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 		assert.Empty(t, catalog.Groups)
 		assert.Empty(t, catalog.Events)
@@ -412,17 +412,17 @@ func TestPluginEventBus(t *testing.T) {
 
 		_, _, err = env.Activate(eventPublisherID)
 		require.NoError(t, err)
-		after, err := publisherAPI.ListEventContributions()
+		after, err := publisherAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 		assert.Equal(t, before.Hash, after.Hash)
 	})
 
 	t.Run("restarting the publisher re-registers the same contributions", func(t *testing.T) {
-		before, err := publisherAPI.ListEventContributions()
+		before, err := publisherAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 
 		require.NoError(t, env.RestartPlugin(eventPublisherID))
-		after, err := publisherAPI.ListEventContributions()
+		after, err := publisherAPI.ListEventContributions(nil)
 		require.NoError(t, err)
 		assert.Equal(t, before.Hash, after.Hash)
 		assert.Len(t, after.Events, 1)
@@ -465,7 +465,7 @@ func TestPluginEventBusDisabled(t *testing.T) {
 	require.ErrorIs(t, err, model.ErrEventBusDisabled)
 	_, err = api.ExecuteAction(&model.ActionRequest{PluginID: disabledPublisherID, Action: "create_item"}, "")
 	require.ErrorIs(t, err, model.ErrEventBusDisabled)
-	_, err = api.ListEventContributions()
+	_, err = api.ListEventContributions(nil)
 	require.ErrorIs(t, err, model.ErrEventBusDisabled)
 
 	_, called := readPluginRecord[model.ActionCall](t, th, disabledPublisherID, "action_call")
@@ -481,7 +481,7 @@ func TestPluginEventBusDisabled(t *testing.T) {
 		})
 		require.True(t, th.App.GetPluginsEnvironment().IsActive(disabledPublisherID))
 
-		catalog, err := api.ListEventContributions()
+		catalog, err := api.ListEventContributions(nil)
 		require.NoError(t, err)
 		require.Len(t, catalog.Events, 1)
 		assert.Equal(t, disabledPublisherID+"/item_created", catalog.Events[0].FullName())

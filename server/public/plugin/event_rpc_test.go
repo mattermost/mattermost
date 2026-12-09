@@ -35,6 +35,7 @@ type eventAPI struct {
 	executeCause model.EventCause
 	executeResp  *model.ActionResponse
 	catalog      *model.EventCatalog
+	catalogOpts  *model.EventCatalogOptions
 	err          error
 	executeErr   error
 }
@@ -77,7 +78,8 @@ func (a *eventAPI) ExecuteAction(req *model.ActionRequest, cause model.EventCaus
 	return a.executeResp, a.executeErr
 }
 
-func (a *eventAPI) ListEventContributions() (*model.EventCatalog, error) {
+func (a *eventAPI) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
+	a.catalogOpts = opts
 	return a.catalog, a.err
 }
 
@@ -130,6 +132,7 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 			Type:           "create_item",
 			Group:          "items",
 			Label:          "Create item",
+			Version:        2,
 			Fields:         []model.EventField{{Key: "body", Type: model.EventTypeTextarea}},
 			Results:        []model.EventField{{Key: "item_id"}},
 			Emits:          []string{"item_created"},
@@ -193,8 +196,9 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 		}}
 		client := newEventAPIClient(t, impl)
 
-		catalog, err := client.ListEventContributions()
+		catalog, err := client.ListEventContributions(&model.EventCatalogOptions{})
 		require.NoError(t, err)
+		assert.Equal(t, &model.EventCatalogOptions{}, impl.catalogOpts)
 		assert.Equal(t, impl.catalog.Hash, catalog.Hash)
 		assert.Equal(t, impl.catalog.Groups, catalog.Groups)
 		assert.Equal(t, impl.catalog.Events, catalog.Events)
@@ -214,7 +218,7 @@ func TestEventBusAPIRPCRoundTrip(t *testing.T) {
 		require.ErrorIs(t, client.RegisterEvent(model.EventDescriptor{}), model.ErrEventPayloadInvalid)
 
 		impl.err = model.ErrEventBusDisabled
-		_, err = client.ListEventContributions()
+		_, err = client.ListEventContributions(nil)
 		require.ErrorIs(t, err, model.ErrEventBusDisabled)
 	})
 

@@ -2001,9 +2001,9 @@ func (api *apiTimerLayer) ExecuteAction(req *model.ActionRequest, cause model.Ev
 	return _returnsA, _returnsB
 }
 
-func (api *apiTimerLayer) ListEventContributions() (*model.EventCatalog, error) {
+func (api *apiTimerLayer) ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error) {
 	startTime := timePkg.Now()
-	_returnsA, _returnsB := api.apiImpl.ListEventContributions()
+	_returnsA, _returnsB := api.apiImpl.ListEventContributions(opts)
 	api.recordTime(startTime, "ListEventContributions", _returnsB == nil)
 	return _returnsA, _returnsB
 }

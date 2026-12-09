@@ -28,8 +28,11 @@ func (b *Bus) SetSubscriptions(pluginID string, subs []model.EventSubscription, 
 	if !b.hooks.Implements(pluginID, plugin.OnEventID) {
 		return model.ErrSubscriberHookMissing
 	}
-	if opts.QueueSize < 0 || opts.Workers < 0 {
-		return model.ErrEventSubscriptionInvalid.Wrapf("queue size and workers must not be negative")
+	if opts.QueueSize < 0 || opts.QueueSize > model.SubscriptionQueueSizeMax {
+		return model.ErrEventSubscriptionInvalid.Wrapf("queue size must be between 0 and %d", model.SubscriptionQueueSizeMax)
+	}
+	if opts.Workers < 0 || opts.Workers > model.SubscriptionWorkersMax {
+		return model.ErrEventSubscriptionInvalid.Wrapf("workers must be between 0 and %d", model.SubscriptionWorkersMax)
 	}
 	if err := model.ValidateEventSubscriptions(subs); err != nil {
 		return err

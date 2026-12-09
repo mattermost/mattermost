@@ -2074,7 +2074,8 @@ type API interface {
 
 	// ExecuteAction calls an action another plugin registered and returns its declared results.
 	// Pass the cause from the delivery that led to this call, or an empty cause for a call that
-	// starts a new chain.
+	// starts a new chain. Once timeouts are enforced, a call that runs too long returns
+	// model.ErrActionTimeout.
 	//
 	// Experimental: may change before GA.
 	//
@@ -2082,14 +2083,15 @@ type API interface {
 	// Minimum server version: 12.3
 	ExecuteAction(req *model.ActionRequest, cause model.EventCause) (*model.ActionResponse, error)
 
-	// ListEventContributions returns every group registered on this node, with the events the
+	// ListEventContributions returns the groups registered on this node, with the events the
 	// calling plugin may subscribe to and the actions it may call. A plugin always sees its own.
+	// Pass nil options.
 	//
 	// Experimental: may change before GA.
 	//
 	// @tag EventBus
 	// Minimum server version: 12.3
-	ListEventContributions() (*model.EventCatalog, error)
+	ListEventContributions(opts *model.EventCatalogOptions) (*model.EventCatalog, error)
 }
 
 var handshake = plugin.HandshakeConfig{

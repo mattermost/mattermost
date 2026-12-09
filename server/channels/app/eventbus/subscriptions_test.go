@@ -291,8 +291,19 @@ func TestSetSubscriptionsValidation(t *testing.T) {
 		tb := newTestBus(t, 0)
 		err := tb.SetSubscriptions(subscriberID, []model.EventSubscription{{ID: "s", Event: "bad"}}, model.SubscriptionOptions{})
 		require.ErrorIs(t, err, model.ErrEventSubscriptionInvalid)
-		err = tb.SetSubscriptions(subscriberID, nil, model.SubscriptionOptions{Workers: -1})
-		require.ErrorIs(t, err, model.ErrEventSubscriptionInvalid)
+		for _, opts := range []model.SubscriptionOptions{
+			{Workers: -1},
+			{Workers: model.SubscriptionWorkersMax + 1},
+			{QueueSize: -1},
+			{QueueSize: model.SubscriptionQueueSizeMax + 1},
+		} {
+			err = tb.SetSubscriptions(subscriberID, nil, opts)
+			require.ErrorIs(t, err, model.ErrEventSubscriptionInvalid, "%+v", opts)
+		}
+		require.NoError(t, tb.SetSubscriptions(subscriberID, nil, model.SubscriptionOptions{
+			QueueSize: model.SubscriptionQueueSizeMax,
+			Workers:   model.SubscriptionWorkersMax,
+		}))
 	})
 
 	t.Run("filters on a registered event must use declared fields and types", func(t *testing.T) {

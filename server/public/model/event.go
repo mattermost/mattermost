@@ -13,7 +13,9 @@ import (
 const MaxEventSubscriptions = 256
 
 // EventBusError is an error from the plugin event bus. Its ID is stable across the plugin RPC
-// boundary, so errors.Is matches a sentinel even when Message carries details.
+// boundary, so errors.Is matches a sentinel even when Message carries details. New sentinels
+// may be added, and a failure may move to a more specific one; treat an error you don't
+// recognize as a failure.
 type EventBusError struct {
 	ID      string
 	Message string
@@ -47,6 +49,7 @@ var (
 	ErrActionFieldsInvalid      = &EventBusError{ID: "event_bus.action_fields_invalid", Message: "action fields are invalid"}
 	ErrActionResultInvalid      = &EventBusError{ID: "event_bus.action_result_invalid", Message: "action result is invalid"}
 	ErrActionCallFailed         = &EventBusError{ID: "event_bus.action_call_failed", Message: "action call failed"}
+	ErrActionTimeout            = &EventBusError{ID: "event_bus.action_timeout", Message: "action call timed out"}
 	ErrActingUserRequired       = &EventBusError{ID: "event_bus.acting_user_required", Message: "an acting user is required"}
 	ErrActingUserInvalid        = &EventBusError{ID: "event_bus.acting_user_invalid", Message: "acting user does not exist or is inactive"}
 	ErrActingUserNotAllowed     = &EventBusError{ID: "event_bus.acting_user_not_allowed", Message: "plugin may not act as that user"}
@@ -147,6 +150,9 @@ type ActionDescriptor struct {
 	Description string       `json:"description,omitempty"`
 	Fields      []EventField `json:"fields"`
 	Results     []EventField `json:"results"`
+	// Version counts additive revisions, as EventDescriptor.Version does. A breaking change
+	// needs a new action type. Zero means 1.
+	Version int `json:"version"`
 	// Emits lists the event names the action can emit. It is informational.
 	Emits []string `json:"emits,omitempty"`
 	// AllowedCallers restricts which plugins may call the action. Empty means any plugin.
@@ -161,7 +167,7 @@ func (d *ActionDescriptor) IsCallerAllowed(callerID string) bool {
 	return len(d.AllowedCallers) == 0 || slices.Contains(d.AllowedCallers, callerID)
 }
 
-// Validate checks the descriptor and normalizes its field types.
+// Validate checks the descriptor and normalizes its version and field types.
 func (d *ActionDescriptor) Validate() error {
 	if !IsValidEventName(d.Type) {
 		return ErrEventDescriptorInvalid.Wrapf("action type %q must match [a-z0-9_]{1,64}", d.Type)
@@ -171,6 +177,12 @@ func (d *ActionDescriptor) Validate() error {
 	}
 	if strings.TrimSpace(d.Label) == "" {
 		return ErrEventDescriptorInvalid.Wrapf("action %q requires a label", d.Type)
+	}
+	switch {
+	case d.Version == 0:
+		d.Version = 1
+	case d.Version < 0:
+		return ErrEventDescriptorInvalid.Wrapf("action %q version must be at least 1", d.Type)
 	}
 	if d.TimeoutSeconds < 0 || d.TimeoutSeconds > ActionTimeoutMaxSeconds {
 		return ErrEventDescriptorInvalid.Wrapf("action %q timeout must be between 0 and %d seconds", d.Type, ActionTimeoutMaxSeconds)
@@ -296,12 +308,19 @@ func ValidateEventSubscriptions(subs []EventSubscription) error {
 	return nil
 }
 
-// SubscriptionOptions are validated but not applied yet: every subscriber gets one worker and
-// the server's default queue size.
+// SubscriptionOptions are hints. The server may cap or ignore them, and zero means the server
+// default. They are not applied yet: every subscriber gets one worker and the default queue size.
 type SubscriptionOptions struct {
+	// QueueSize is the most deliveries the subscriber wants pending, at most SubscriptionQueueSizeMax.
 	QueueSize int `json:"queue_size,omitempty"`
-	Workers   int `json:"workers,omitempty"`
+	// Workers is the most deliveries the subscriber wants handled at once, at most SubscriptionWorkersMax.
+	Workers int `json:"workers,omitempty"`
 }
+
+const (
+	SubscriptionQueueSizeMax = 10000
+	SubscriptionWorkersMax   = 8
+)
 
 // EventCause is an opaque token the server hands to plugins with each delivery and action
 // call. Plugins pass it back when they emit or call in response, and never inspect it.
@@ -318,7 +337,7 @@ type EmitResult struct{}
 
 // EventDelivery is what a subscriber receives in OnEvent.
 type EventDelivery struct {
-	// ID is EnvelopeID + ":" + subscriber, stable across redelivery, so subscribers can dedupe on it.
+	// ID is opaque and stable across redelivery. Use it only to dedupe.
 	ID              string                `json:"id"`
 	EnvelopeID      string                `json:"envelope_id"`
 	Event           string                `json:"event"`
@@ -364,6 +383,10 @@ type ActionResult struct {
 type ActionResponse struct {
 	Fields map[string]EventValue `json:"fields"`
 }
+
+// EventCatalogOptions narrows ListEventContributions. It is empty for now; filters such as a
+// publisher or group may be added later. Nil means no options.
+type EventCatalogOptions struct{}
 
 // EventCatalog is every group, event and action registered on a node. Hash lets callers
 // detect drift between nodes.

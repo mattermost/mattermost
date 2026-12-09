@@ -28,7 +28,7 @@ type activationProbeAPI struct {
 	probe func(env *Environment, id string)
 }
 
-func (a *activationProbeAPI) ListEventContributions() (*model.EventCatalog, error) {
+func (a *activationProbeAPI) ListEventContributions(_ *model.EventCatalogOptions) (*model.EventCatalog, error) {
 	a.probe(*a.env, a.id)
 	return &model.EventCatalog{}, nil
 }
@@ -91,7 +91,7 @@ func TestEnvironmentLifecycleCallbacks(t *testing.T) {
 		}
 
 		func (p *MyPlugin) OnActivate() error {
-			_, err := p.API.ListEventContributions()
+			_, err := p.API.ListEventContributions(nil)
 			return err
 		}
 
