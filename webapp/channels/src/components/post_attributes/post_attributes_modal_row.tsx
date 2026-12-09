@@ -2,7 +2,8 @@
 // See LICENSE.txt for license information.
 
 import React, {useCallback} from 'react';
-import {useIntl} from 'react-intl';
+import {defineMessages, useIntl} from 'react-intl';
+import type {MessageDescriptor} from 'react-intl';
 
 import {LockOutlineIcon, TrashCanOutlineIcon} from '@mattermost/compass-icons/components';
 import {Icon} from '@mattermost/compass-ui/components/icon';
@@ -10,7 +11,10 @@ import {IconButton} from '@mattermost/compass-ui/components/icon-button';
 import {WithTooltip} from '@mattermost/shared/components/tooltip';
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
-import {getPropertyFieldLabel, isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
+import type {AllowedOptions} from 'mattermost-redux/utils/property_utils';
+import {getPropertyFieldLabel, isPropertyValueSet, optionListWithheld} from 'mattermost-redux/utils/property_utils';
+
+import {lockReasons} from 'components/channel_attributes/value_change';
 
 import PostAttributeText from './post_attribute_text';
 import PostAttributeValueControl, {hasValueControl} from './post_attribute_value_control';
@@ -19,6 +23,10 @@ type Props = {
     field: PropertyField;
     value?: PropertyValue<unknown>;
     canEdit: boolean;
+
+    // What a write to the post would accept under the field's rules
+    // (`allowedOptions`). Absent: no rule narrows the field.
+    allowed?: AllowedOptions;
     writing: boolean;
     onChange: (fieldId: string, next: unknown) => void;
 };
@@ -34,18 +42,19 @@ type Props = {
  * |---|---|---|---|
  * | Writable, set | plain text | control | yes, revealed on row hover or its own focus |
  * | Writable, unset (`always`) | plain text | empty control | no — nothing to clear |
- * | Locked | plain text + padlock | read-only text | no |
+ * | Locked (no permission, or a rule) | plain text + padlock | read-only text | no |
  * | Writing | plain text | control, disabled | disabled |
  *
  * Omitted rather than disabled in the locked and unset cases: a disabled button
  * on half the rows is a control the user has to learn to ignore.
  */
-export default function PostAttributesModalRow({field, value, canEdit, writing, onChange}: Props) {
+export default function PostAttributesModalRow({field, value, canEdit, allowed, writing, onChange}: Props) {
     const {formatMessage} = useIntl();
 
     const label = getPropertyFieldLabel(field);
-    const editable = canEdit && hasValueControl(field);
-    const showClear = editable && isPropertyValueSet(value?.value);
+    const ruleLocked = Boolean(allowed?.locked);
+    const editable = canEdit && hasValueControl(field) && !ruleLocked;
+    const showClear = editable && isPropertyValueSet(value?.value) && (allowed?.clearable ?? true);
 
     // Clearing writes an empty value rather than deleting the row.
     const handleClear = useCallback(() => onChange(field.id, ''), [field.id, onChange]);
@@ -59,7 +68,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
         {attribute: label},
     );
 
-    const lockedTitle = formatMessage({
+    const lockedTitle = canEdit && allowed ? formatMessage(lockReasonFor(field, allowed)) : formatMessage({
         id: 'post_attributes.modal.locked',
         defaultMessage: "You don't have permission to modify this attribute.",
         description: 'Tooltip on an attribute row in the post attributes modal that is read-only for the current user, explaining that they cannot change it.',
@@ -72,7 +81,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
         >
             <span className='PostAttributesModalRow__label'>
                 <span className='PostAttributesModalRow__labelText'>{label}</span>
-                {!canEdit && (
+                {(!canEdit || ruleLocked) && (
                     <span
                         className='PostAttributesModalRow__lock'
                         role='img'
@@ -93,6 +102,7 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
                         value={value}
                         disabled={writing}
                         onChange={onChange}
+                        allowedOptionIds={allowed?.optionIds}
                     />
                 ) : value && (
                     <span className='PostAttributesModalRow__readOnly'>
@@ -126,3 +136,22 @@ export default function PostAttributesModalRow({field, value, canEdit, writing, 
         </div>
     );
 }
+
+// Channel Info's wording, except set_on_create, which there names a channel.
+function lockReasonFor(field: PropertyField, allowed: AllowedOptions): MessageDescriptor {
+    if (optionListWithheld(field)) {
+        return lockReasons.options_omitted;
+    }
+    if (allowed.change === 'set_on_create') {
+        return messages.lockedSetOnCreate;
+    }
+    return lockReasons[allowed.change as keyof typeof lockReasons] ?? lockReasons.write_once;
+}
+
+const messages = defineMessages({
+    lockedSetOnCreate: {
+        id: 'post_attributes.modal.locked_set_on_create',
+        defaultMessage: 'This attribute can only be set when posting',
+        description: 'Tooltip on the padlock of an attribute row in the post attributes modal, for an attribute whose value can only be given when the message is posted, so it can no longer be set or changed.',
+    },
+});

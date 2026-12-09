@@ -29371,9 +29371,17 @@
     "defaultMessage": "You don't have permission to modify this attribute.",
     "description": "Tooltip on an attribute row in the post attributes modal that is read-only for the current user, explaining that they cannot change it."
   },
+  "post_attributes.modal.locked_set_on_create": {
+    "defaultMessage": "This attribute can only be set when posting",
+    "description": "Tooltip on the padlock of an attribute row in the post attributes modal, for an attribute whose value can only be given when the message is posted, so it can no longer be set or changed."
+  },
   "post_attributes.modal.picker.label": {
     "defaultMessage": "Add an attribute",
     "description": "Accessible label (screen readers only) of the menu, opened by the add attribute buttons in the post attributes modal and in the message composer, that lists attributes which can be added to the post."
+  },
+  "post_attributes.modal.raise.title": {
+    "defaultMessage": "Raise this post to {level}?",
+    "description": "Title of the confirmation shown before raising a post attribute that can only be raised, never lowered. {level} is the name of the new value, e.g. \"Secret\"."
   },
   "post_attributes.modal.subtitle": {
     "defaultMessage": "{author} · {channel}",
