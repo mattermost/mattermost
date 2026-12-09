@@ -96,9 +96,9 @@ export default function PostAttributesModal({post, onExited}: Props) {
      * on an argument, and the drift would be silent: the picker would offer a
      * field whose row arrives locked.
      *
-     * `useCallback` rather than an inline arrow because `useAddableAttributes`
-     * takes this as a dependency, and a fresh function per render would make its
-     * `useMemo` recompute every time.
+     * `useCallback` rather than an inline arrow because `canAdd`, and through it
+     * `useAddableAttributes`, take this as a dependency, and a fresh function per
+     * render would make its `useMemo` recompute every time.
      */
     const canEdit = useCallback(
         (field: PropertyField) =>
@@ -110,7 +110,6 @@ export default function PostAttributesModal({post, onExited}: Props) {
     const enforced = isMinimumEnterpriseAdvancedLicense(useSelector(getLicense));
     const parents = useChannelBoundsParents(fields, post.channel_id);
 
-    // What an ordinary write to this post would accept under each field's rules.
     const allowedFor = useCallback((field: PropertyField) => allowedOptions(field, getPropertyFieldOptions(field), {
         stored: valuesByFieldId.get(field.id)?.value,
         writeKind: 'standard',

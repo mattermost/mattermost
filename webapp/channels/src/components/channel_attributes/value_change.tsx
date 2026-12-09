@@ -9,7 +9,6 @@ import {isPropertyValueSet} from 'mattermost-redux/utils/property_utils';
 
 import ConfirmModal from 'components/confirm_modal';
 
-// Why an attribute's value can't be changed, by the rule that locks it.
 export const lockReasons = defineMessages({
     write_once: {
         id: 'channel_attributes.info.locked',
