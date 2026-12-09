@@ -986,6 +986,83 @@ describe('ChannelInfoAttributes', () => {
                 expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
             });
 
+            test('drops the explanation when a later deferred save went through before the refusal came back', async () => {
+                mockChannelPermissions = {...mockChannelPermissions, delete_private_channel: true};
+                let rejectFirstPatch: (err: unknown) => void = () => {};
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockImplementationOnce(() => new Promise((_resolve, reject) => {
+                        rejectFirstPatch = reject;
+                    })).
+                    mockResolvedValueOnce([]);
+                const breachesSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockResolvedValue({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                const ref = React.createRef<ChannelInfoAttributesHandle>();
+                renderWithContext(
+                    <ChannelInfoAttributes
+                        ref={ref}
+                        channelId={CHANNEL_ID}
+                        deferred={true}
+                    />,
+                    state(),
+                );
+
+                await lower();
+                await waitFor(() => expect(ref.current!.hasPendingChanges()).toBe(true));
+                let firstFlush: Promise<boolean> = Promise.resolve(true);
+                await act(async () => {
+                    firstFlush = ref.current!.flush();
+                });
+                expect(patchSpy).toHaveBeenCalledTimes(1);
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-level'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'MID'}));
+                let flushed: boolean | undefined;
+                await act(async () => {
+                    flushed = await ref.current!.flush();
+                });
+                expect(flushed).toBe(true);
+
+                await act(async () => {
+                    rejectFirstPatch(refusal);
+                    await firstFlush;
+                });
+                await waitFor(() => expect(breachesSpy).toHaveBeenCalledTimes(1));
+                await act(async () => {});
+
+                expect(screen.queryByText('Can\'t lower Alpha to LOW')).not.toBeInTheDocument();
+                expect(screen.queryByRole('button', {name: 'Archive channel'})).not.toBeInTheDocument();
+            });
+
+            test('still explains a refusal after a save of a different attribute went through', async () => {
+                const patchSpy = jest.spyOn(Client4, 'patchPropertyValues').
+                    mockRejectedValueOnce(refusal).
+                    mockResolvedValueOnce([]);
+                let resolveBreaches: (value: PropertyBoundsBreaches) => void = () => {};
+                jest.spyOn(Client4, 'getPropertyBoundsBreaches').mockImplementation(() => new Promise((resolve) => {
+                    resolveBreaches = resolve;
+                }));
+                const program = field('program', {options: [{id: 'opt_a', name: 'PROGRAM_A'}, {id: 'opt_b', name: 'PROGRAM_B'}]});
+                renderWithContext(
+                    <ChannelInfoAttributes channelId={CHANNEL_ID}/>,
+                    mergeObjects(
+                        makeState([rankField({}), program], [value('level', 'opt_high'), value('program', 'opt_a')]),
+                        {entities: {channels: {channels: {[CHANNEL_ID]: {display_name: 'Alpha', name: 'alpha', delete_at: 0}}}}},
+                    ),
+                );
+
+                await lower();
+                await waitFor(() => expect(Client4.getPropertyBoundsBreaches).toHaveBeenCalledTimes(1));
+
+                await userEvent.click(screen.getByTestId('channelInfoAttributeEdit-program'));
+                await userEvent.click(await screen.findByRole('menuitem', {name: 'PROGRAM_B'}));
+                await waitFor(() => expect(patchSpy).toHaveBeenCalledWith('access_control', 'channel', CHANNEL_ID, [{field_id: 'program', value: 'opt_b'}]));
+
+                await act(async () => {
+                    resolveBreaches({total_count: 3, target_type_counts: {post: 3}, breaches: [], targets: null});
+                });
+
+                expect(await screen.findByText('Can\'t lower Alpha to LOW')).toBeInTheDocument();
+            });
+
             test('another refusal keeps the error in the row', async () => {
                 jest.spyOn(Client4, 'patchPropertyValues').mockRejectedValue({server_error_id: 'app.property_value.bounds_violated.app_error'});
                 const readSpy = jest.spyOn(Client4, 'getPropertyBoundsBreaches');

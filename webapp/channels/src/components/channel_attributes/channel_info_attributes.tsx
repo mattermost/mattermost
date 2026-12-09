@@ -295,6 +295,11 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     // the field the user is now actively editing or saving.
     const saveSequenceRef = useRef(0);
 
+    // The latest save sequence per field. A refusal's explanation opens as a
+    // dialog, not in the row's single error and saving slots, so only a newer
+    // save of the same field may dismiss it; a save of another field must not.
+    const fieldSaveSequenceRef = useRef(new Map<string, number>());
+
     const isMountedRef = useRef(true);
     useEffect(() => {
         isMountedRef.current = true;
@@ -306,11 +311,8 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
     // Reads which posts the refused value would leave above the channel. A reader
     // who can't see every post's value is refused the count, and any other failure
     // reads the same way: the dialog still says why, without the numbers.
-    const explainLowering = useCallback(async (field: PropertyField, value: ChannelAttributeValue) => {
-        const requestVisitToken = visitTokenRef.current;
-
-        // A save started while the breaches load supersedes this refusal.
-        const requestSequence = saveSequenceRef.current;
+    // visitToken and sequence are the refused save's, captured when it was submitted.
+    const explainLowering = useCallback(async (field: PropertyField, value: ChannelAttributeValue, visitToken: number, sequence: number) => {
         let count: number | undefined;
         let highest: string | undefined;
         try {
@@ -328,7 +330,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
         } catch {
             count = undefined;
         }
-        if (isMountedRef.current && visitTokenRef.current === requestVisitToken && saveSequenceRef.current === requestSequence) {
+        if (isMountedRef.current && visitTokenRef.current === visitToken && fieldSaveSequenceRef.current.get(field.id) === sequence) {
             setLowering({to: optionName(field, value), count, highest});
         }
     }, [channelId]);
@@ -350,6 +352,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
 
         const requestVisitToken = visitTokenRef.current;
         const requestSequence = ++saveSequenceRef.current;
+        fieldSaveSequenceRef.current.set(field.id, requestSequence);
         const isStale = () => !isMountedRef.current || visitTokenRef.current !== requestVisitToken || saveSequenceRef.current !== requestSequence;
 
         setSavingFieldId(field.id);
@@ -362,11 +365,12 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
             setEditingFieldId(undefined);
             setRevealedFieldIds((prev) => prev.filter((id) => id !== field.id));
         } catch (err) {
-            if (isStale()) {
+            // Ahead of isStale: a save of another field doesn't make this refusal stale.
+            if (isLoweredBelowPostsError(err)) {
+                explainLowering(field, value, requestVisitToken, requestSequence);
                 return;
             }
-            if (isLoweredBelowPostsError(err)) {
-                explainLowering(field, value);
+            if (isStale()) {
                 return;
             }
 
@@ -408,8 +412,13 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                 return true;
             }
 
-            // A flush is a save too, so it supersedes an earlier refusal's explanation.
-            saveSequenceRef.current += 1;
+            // A flush is a save too, so it supersedes an earlier refusal's explanation
+            // for each field it writes.
+            const visitToken = visitTokenRef.current;
+            const sequence = ++saveSequenceRef.current;
+            for (const fieldId of pendingValues.keys()) {
+                fieldSaveSequenceRef.current.set(fieldId, sequence);
+            }
             for (const [fieldId, value] of pendingValues) {
                 try {
                     // eslint-disable-next-line no-await-in-loop
@@ -417,7 +426,7 @@ const ChannelInfoAttributes = forwardRef<ChannelInfoAttributesHandle, Props>(({c
                 } catch (err) {
                     const field = allAttributes.find((attribute) => attribute.field.id === fieldId)?.field;
                     if (field && isLoweredBelowPostsError(err)) {
-                        explainLowering(field, value);
+                        explainLowering(field, value, visitToken, sequence);
                     } else {
                         setFailedFieldId(fieldId);
                         setFailedAsRequired(isRequiredValueError(err));
