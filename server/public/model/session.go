@@ -47,6 +47,15 @@ const SessionPropMfaSetUpOwed = "mfa_set_up_owed"
 // admitted. Its length is fixed and no session policy applies to it.
 const SessionPropEmergencyAccess = "emergency_access"
 
+// The sign-in facts an authentication policy's extra conditions read, kept on
+// the session it decided so re-evaluating the session reads the same ones.
+// Only the server sets them.
+const (
+	SessionPropSignInIPAddress = "sign_in_ip_address"
+	SessionPropSignInClient    = "sign_in_client"
+	SessionPropSignInBrowser   = "sign_in_browser"
+)
+
 //msgp:tuple StringMap
 type StringMap map[string]string
 

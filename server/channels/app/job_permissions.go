@@ -101,6 +101,7 @@ var jobPermissions = map[string]jobTypePermissions{
 	model.JobTypeS3PathMigration:               internalJobPermissions,
 	model.JobTypeCleanupDesktopTokens:          internalJobPermissions,
 	model.JobTypeCleanupSignInEvents:           internalJobPermissions,
+	model.JobTypeAuthSessionReevaluation:       internalJobPermissions,
 	model.JobTypeDeleteEmptyDraftsMigration:    internalJobPermissions,
 	model.JobTypeRefreshMaterializedViews:      internalJobPermissions,
 	model.JobTypeDeleteOrphanDraftsMigration:   internalJobPermissions,

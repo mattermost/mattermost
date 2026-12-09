@@ -23,6 +23,8 @@ func setupCopiedSettingsAPI(t *testing.T) *TestHelper {
 			_, err := mainHelper.GetSQLStore().GetMaster().Exec("DELETE FROM " + table)
 			require.NoError(t, err)
 		}
+		_, err := mainHelper.GetSQLStore().GetMaster().Exec("DELETE FROM Jobs WHERE Type = $1", model.JobTypeAuthSessionReevaluation)
+		require.NoError(t, err)
 	}
 	clearTables()
 	t.Setenv("MM_FEATUREFLAGS_MULTIAUTHPOLICY", "true")

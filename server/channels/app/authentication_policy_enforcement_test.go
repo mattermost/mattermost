@@ -45,7 +45,7 @@ func createAppTestPolicy(t *testing.T, th *TestHelper, name string, providers ..
 	if len(providers) > 0 {
 		policy.AllowedProviderIds = providers
 	}
-	saved, err := th.App.CreateAuthenticationPolicy(policy)
+	saved, err := th.App.CreateAuthenticationPolicy(th.Context, policy)
 	require.NoError(t, err)
 	return saved
 }
@@ -187,11 +187,11 @@ func TestDecideSignIn(t *testing.T) {
 
 		off := custom.Clone()
 		off.Mode = model.AuthenticationPolicyModeOff
-		_, err := th.App.UpdateAuthenticationPolicy(off)
+		_, err := th.App.UpdateAuthenticationPolicy(th.Context, off)
 		require.NoError(t, err, "turning a policy off needs no evaluator")
 		t.Cleanup(func() {
 			th.App.Srv().AuthenticationPolicy = checker
-			_, restoreErr := th.App.UpdateAuthenticationPolicy(custom)
+			_, restoreErr := th.App.UpdateAuthenticationPolicy(th.Context, custom)
 			require.NoError(t, restoreErr)
 		})
 
@@ -673,7 +673,7 @@ func TestMfaSetUpByAuthenticationPolicy(t *testing.T) {
 		conditional.MfaRequired = false
 		conditional.MfaMethods = nil
 		conditional.ExtraConditions = []model.AuthenticationPolicyCondition{{Expression: `signin.client == "mobile"`, Outcome: model.AuthenticationPolicyOutcomeRequireMfa}}
-		saved, err := th.App.CreateAuthenticationPolicy(conditional)
+		saved, err := th.App.CreateAuthenticationPolicy(th.Context, conditional)
 		require.NoError(t, err)
 		checker.simVerdict = decidedBy(saved.Id, nil)
 		_, appErr := th.App.GenerateMfaSecret(th.Context, ssoUser(t).Id)

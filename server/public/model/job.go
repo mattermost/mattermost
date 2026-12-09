@@ -36,6 +36,7 @@ const (
 	JobTypeS3PathMigration               = "s3_path_migration"
 	JobTypeCleanupDesktopTokens          = "cleanup_desktop_tokens"
 	JobTypeCleanupSignInEvents           = "cleanup_sign_in_events"
+	JobTypeAuthSessionReevaluation       = "auth_session_reevaluation"
 	JobTypeDeleteEmptyDraftsMigration    = "delete_empty_drafts_migration"
 	JobTypeRefreshMaterializedViews      = "refresh_materialized_views"
 	JobTypeDeleteOrphanDraftsMigration   = "delete_orphan_drafts_migration"
@@ -96,6 +97,7 @@ var AllJobTypes = [...]string{
 	JobTypeS3PathMigration,
 	JobTypeCleanupDesktopTokens,
 	JobTypeCleanupSignInEvents,
+	JobTypeAuthSessionReevaluation,
 	JobTypeDeleteEmptyDraftsMigration,
 	JobTypeRefreshMaterializedViews,
 	JobTypeDeleteOrphanDraftsMigration,

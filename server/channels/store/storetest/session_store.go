@@ -43,6 +43,8 @@ func TestSessionStore(t *testing.T, rctx request.CTX, ss store.Store) {
 	t.Run("GetAllSessionsWithActiveDeviceIds", func(t *testing.T) { testGetAllSessionsWithActiveDeviceIds(t, rctx, ss) })
 	t.Run("GetMobileSessionMetadata", func(t *testing.T) { testGetMobileSessionMetadata(t, rctx, ss) })
 	t.Run("SessionGetDoesNotLeakToken", func(t *testing.T) { testSessionGetDoesNotLeakToken(t, rctx, ss) })
+	t.Run("GetForReevaluation", func(t *testing.T) { testSessionGetForReevaluation(t, rctx, ss) })
+	t.Run("UpdateAuthPolicies", func(t *testing.T) { testSessionUpdateAuthPolicies(t, rctx, ss) })
 }
 
 // Session().Get accepts either a session id or a session token and cannot tell them
@@ -740,4 +742,79 @@ func testGetMobileSessionMetadata(t *testing.T, rctx request.CTX, ss store.Store
 		}
 	}
 	require.True(t, found)
+}
+
+func testSessionGetForReevaluation(t *testing.T, rctx request.CTX, ss store.Store) {
+	now := model.GetMillis()
+	policyID := model.NewId()
+	userID := model.NewId()
+	otherUserID := model.NewId()
+	save := func(userID, authPolicyID string, expiresAt int64) *model.Session {
+		t.Helper()
+		session := &model.Session{UserId: userID, ExpiresAt: expiresAt, AuthPolicyId: authPolicyID}
+		if authPolicyID != "" {
+			session.SetSignInRecord(model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword})
+		}
+		saved, err := ss.Session().Save(rctx, session)
+		require.NoError(t, err)
+		return saved
+	}
+	decided := save(userID, policyID, now+TenMinutes)
+	neverExpires := save(userID, policyID, 0)
+	other := save(otherUserID, policyID, now+TenMinutes)
+	save(userID, "", now+TenMinutes)
+	save(userID, policyID, now-1)
+
+	ids := func(sessions []*model.Session) []string {
+		out := make([]string, 0, len(sessions))
+		for _, session := range sessions {
+			out = append(out, session.Id)
+		}
+		return out
+	}
+
+	sessions, err := ss.Session().GetForReevaluation("", []string{userID}, now, 10)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{decided.Id, neverExpires.Id}, ids(sessions), "only live sessions a policy decided")
+	for _, session := range sessions {
+		assert.Equal(t, policyID, session.AuthPolicyId)
+		assert.Equal(t, model.SignInProviderEmail, session.ProviderId)
+	}
+
+	sessions, err = ss.Session().GetForReevaluation("", []string{userID, otherUserID}, now, 10)
+	require.NoError(t, err)
+	assert.ElementsMatch(t, []string{decided.Id, neverExpires.Id, other.Id}, ids(sessions))
+
+	first, err := ss.Session().GetForReevaluation("", []string{userID, otherUserID}, now, 1)
+	require.NoError(t, err)
+	require.Len(t, first, 1)
+	rest, err := ss.Session().GetForReevaluation(first[0].Id, []string{userID, otherUserID}, now, 10)
+	require.NoError(t, err)
+	assert.Len(t, rest, 2, "pages by id")
+	assert.NotContains(t, ids(rest), first[0].Id)
+
+	all, err := ss.Session().GetForReevaluation("", nil, now, 10000)
+	require.NoError(t, err)
+	assert.Subset(t, ids(all), []string{decided.Id, neverExpires.Id, other.Id}, "no user filter reads everyone")
+}
+
+func testSessionUpdateAuthPolicies(t *testing.T, rctx request.CTX, ss store.Store) {
+	session := &model.Session{UserId: model.NewId(), AuthPolicyId: model.NewId(), SessionPolicyId: model.NewId()}
+	session.SetSignInRecord(model.SignInRecord{ProviderId: model.SignInProviderEmail, CredentialType: model.SignInCredentialPassword})
+	session, err := ss.Session().Save(rctx, session)
+	require.NoError(t, err)
+
+	authPolicyID := model.NewId()
+	require.NoError(t, ss.Session().UpdateAuthPolicies(session.Id, authPolicyID, ""))
+	updated, err := ss.Session().Get(rctx, session.Id)
+	require.NoError(t, err)
+	assert.Equal(t, authPolicyID, updated.AuthPolicyId)
+	assert.Empty(t, updated.SessionPolicyId)
+	assert.Equal(t, model.SignInProviderEmail, updated.ProviderId, "the sign-in record is kept")
+
+	sessionPolicyID := model.NewId()
+	require.NoError(t, ss.Session().UpdateAuthPolicies(session.Id, authPolicyID, sessionPolicyID))
+	updated, err = ss.Session().Get(rctx, session.Id)
+	require.NoError(t, err)
+	assert.Equal(t, sessionPolicyID, updated.SessionPolicyId)
 }

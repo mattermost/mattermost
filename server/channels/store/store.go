@@ -642,6 +642,8 @@ type SessionStore interface {
 	UpdateRoles(userID string, roles string) (string, error)
 	UpdateDeviceId(id string, deviceId string, voIPDeviceId string, expiresAt int64) error
 	UpdateProps(session *model.Session) error
+	GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error)
+	UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID string) error
 	AnalyticsSessionCount() (int64, error)
 	Cleanup(expiryTime int64, batchSize int64) error
 }

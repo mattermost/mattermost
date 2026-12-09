@@ -329,7 +329,7 @@ func TestEmergencySignIn(t *testing.T) {
 	t.Run("a policy nobody can meet does not apply to it", func(t *testing.T) {
 		user, password, secret := emergencyAccount(t, th)
 		strict := createAppTestPolicy(t, th, "Nobody", model.SignInProviderSaml)
-		defer func() { require.NoError(t, th.App.DeleteAuthenticationPolicy(strict.Id)) }()
+		defer func() { require.NoError(t, th.App.DeleteAuthenticationPolicy(th.Context, strict.Id)) }()
 		emergencyEvaluator(checker, decidedBy(strict.Id, func(o *model.AuthenticationPolicyOutcome) {
 			o.Refusal = model.AuthenticationPolicyRefusalProviderNotAllowed
 		}))

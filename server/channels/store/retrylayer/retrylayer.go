@@ -15432,6 +15432,27 @@ func (s *RetryLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 
 }
 
+func (s *RetryLayerSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+
+	tries := 0
+	for {
+		result, err := s.SessionStore.GetForReevaluation(afterID, userIDs, now, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerSessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 
 	tries := 0
@@ -15615,6 +15636,27 @@ func (s *RetryLayerSessionStore) Save(rctx request.CTX, session *model.Session) 
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerSessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {
+
+	tries := 0
+	for {
+		err := s.SessionStore.UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}

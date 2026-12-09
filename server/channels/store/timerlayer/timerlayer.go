@@ -12238,6 +12238,22 @@ func (s *TimerLayerSessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.S
 	return result, err
 }
 
+func (s *TimerLayerSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+	start := time.Now()
+
+	result, err := s.SessionStore.GetForReevaluation(afterID, userIDs, now, limit)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.GetForReevaluation", success, elapsed)
+	}
+	return result, err
+}
+
 func (s *TimerLayerSessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 	start := time.Now()
 
@@ -12380,6 +12396,22 @@ func (s *TimerLayerSessionStore) Save(rctx request.CTX, session *model.Session) 
 		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.Save", success, elapsed)
 	}
 	return result, err
+}
+
+func (s *TimerLayerSessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {
+	start := time.Now()
+
+	err := s.SessionStore.UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID)
+
+	elapsed := float64(time.Since(start)) / float64(time.Second)
+	if s.Root.Metrics != nil {
+		success := "false"
+		if err == nil {
+			success = "true"
+		}
+		s.Root.Metrics.ObserveStoreMethodDuration("SessionStore.UpdateAuthPolicies", success, elapsed)
+	}
+	return err
 }
 
 func (s *TimerLayerSessionStore) UpdateDeviceId(id string, deviceId string, voIPDeviceId string, expiresAt int64) error {

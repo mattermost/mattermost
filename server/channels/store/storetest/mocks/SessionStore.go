@@ -121,6 +121,36 @@ func (_m *SessionStore) GetAllSessionsWithActiveDeviceIds() ([]*model.Session, e
 	return r0, r1
 }
 
+// GetForReevaluation provides a mock function with given fields: afterID, userIDs, now, limit
+func (_m *SessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+	ret := _m.Called(afterID, userIDs, now, limit)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GetForReevaluation")
+	}
+
+	var r0 []*model.Session
+	var r1 error
+	if rf, ok := ret.Get(0).(func(string, []string, int64, int) ([]*model.Session, error)); ok {
+		return rf(afterID, userIDs, now, limit)
+	}
+	if rf, ok := ret.Get(0).(func(string, []string, int64, int) []*model.Session); ok {
+		r0 = rf(afterID, userIDs, now, limit)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]*model.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(string, []string, int64, int) error); ok {
+		r1 = rf(afterID, userIDs, now, limit)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
 // GetLRUSessions provides a mock function with given fields: rctx, userID, limit, offset
 func (_m *SessionStore) GetLRUSessions(rctx request.CTX, userID string, limit uint64, offset uint64) ([]*model.Session, error) {
 	ret := _m.Called(rctx, userID, limit, offset)
@@ -353,6 +383,24 @@ func (_m *SessionStore) Save(rctx request.CTX, session *model.Session) (*model.S
 	}
 
 	return r0, r1
+}
+
+// UpdateAuthPolicies provides a mock function with given fields: sessionID, authPolicyID, sessionPolicyID
+func (_m *SessionStore) UpdateAuthPolicies(sessionID string, authPolicyID string, sessionPolicyID string) error {
+	ret := _m.Called(sessionID, authPolicyID, sessionPolicyID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateAuthPolicies")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(string, string, string) error); ok {
+		r0 = rf(sessionID, authPolicyID, sessionPolicyID)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
 }
 
 // UpdateDeviceId provides a mock function with given fields: id, deviceId, voIPDeviceId, expiresAt

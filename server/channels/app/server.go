@@ -42,6 +42,7 @@ import (
 	"github.com/mattermost/mattermost/server/v8/channels/audit"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/active_users"
+	"github.com/mattermost/mattermost/server/v8/channels/jobs/auth_session_reevaluation"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_desktop_tokens"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_expired_access_tokens"
 	"github.com/mattermost/mattermost/server/v8/channels/jobs/cleanup_sign_in_events"
@@ -164,6 +165,7 @@ type Server struct {
 
 	authPolicies            authPolicyCache
 	emergencyAttempts       emergencyAttempts
+	sessionReevaluations    reevaluationQueue
 	OutgoingOAuthConnection einterfaces.OutgoingOAuthConnectionInterface
 	PushProxy               einterfaces.PushProxyInterface
 	AutoTranslation         einterfaces.AutoTranslationInterface
@@ -432,7 +434,7 @@ func NewServer(options ...Option) (*Server, error) {
 	// the bounds hook, which audits the bounds breaks it finds through it;
 	// it is added after, so its write records follow the validation.
 	valueAuditHook := properties.NewPropertyValueAuditHook()
-	valueAuditHook.RegisterGroup(cpaGroup.ID, app.auditCPAValueChange)
+	valueAuditHook.RegisterGroup(cpaGroup.ID, app.cpaValueChanged)
 
 	attrValidationHook := properties.NewAccessControlAttributeValidationHook(s.propertyService,
 		properties.AccessControlAttributeValidationHookConfig{
@@ -1010,6 +1012,8 @@ func (s *Server) Shutdown() {
 	// Stopping email service after HTTP server has stopped to prevent
 	// any stray notifications from being queued.
 	s.EmailService.Stop()
+
+	s.sessionReevaluations.stop()
 
 	// This must be done after the cluster is stopped.
 	if s.Jobs != nil {
@@ -1997,6 +2001,12 @@ func (s *Server) initJobs() {
 		model.JobTypeCleanupSignInEvents,
 		cleanup_sign_in_events.MakeWorker(s.Jobs, s.platform.MultiAuthPolicyEnabled, time.Now),
 		cleanup_sign_in_events.MakeScheduler(s.Jobs, s.platform.MultiAuthPolicyEnabled),
+	)
+
+	s.Jobs.RegisterJobType(
+		model.JobTypeAuthSessionReevaluation,
+		auth_session_reevaluation.MakeWorker(s.Jobs, s.sessionReevaluationEnabled, New(ServerConnector(s.Channels()))),
+		nil,
 	)
 
 	s.Jobs.RegisterJobType(

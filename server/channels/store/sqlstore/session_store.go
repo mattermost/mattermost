@@ -385,6 +385,48 @@ func (me SqlSessionStore) UpdateDeviceId(id string, deviceId string, voIPDeviceI
 	return nil
 }
 
+// GetForReevaluation returns, by Id after afterID, the live sessions an
+// authentication policy decided, of userIDs when it is not empty. It reads
+// the primary, so a session just changed is seen as it is now.
+func (me SqlSessionStore) GetForReevaluation(afterID string, userIDs []string, now int64, limit int) ([]*model.Session, error) {
+	query := me.sessionSelectQuery.
+		Where(sq.Gt{"Id": afterID}).
+		Where(sq.And{sq.NotEq{"AuthPolicyId": nil}, sq.NotEq{"AuthPolicyId": ""}}).
+		Where(sq.Or{sq.Eq{"ExpiresAt": 0}, sq.Gt{"ExpiresAt": now}}).
+		OrderBy("Id").
+		Limit(uint64(limit))
+	if len(userIDs) > 0 {
+		query = query.Where(sq.Eq{"UserId": userIDs})
+	}
+	queryString, args, err := query.ToSql()
+	if err != nil {
+		return nil, errors.Wrap(err, "sessions_for_reevaluation_tosql")
+	}
+	sessions := []*model.Session{}
+	if err := me.GetMaster().Select(&sessions, queryString, args...); err != nil {
+		return nil, errors.Wrap(err, "failed to find sessions to re-evaluate")
+	}
+	return sessions, nil
+}
+
+// UpdateAuthPolicies sets the authentication and session policies that now
+// decide a session.
+func (me SqlSessionStore) UpdateAuthPolicies(sessionID, authPolicyID, sessionPolicyID string) error {
+	query, args, err := me.getQueryBuilder().
+		Update("Sessions").
+		Set("AuthPolicyId", nullIfEmpty(authPolicyID)).
+		Set("SessionPolicyId", nullIfEmpty(sessionPolicyID)).
+		Where(sq.Eq{"Id": sessionID}).
+		ToSql()
+	if err != nil {
+		return errors.Wrap(err, "sessions_update_auth_policies_tosql")
+	}
+	if _, err := me.GetMaster().Exec(query, args...); err != nil {
+		return errors.Wrapf(err, "failed to update the policies of Session with id=%s", sessionID)
+	}
+	return nil
+}
+
 func (me SqlSessionStore) UpdateProps(session *model.Session) error {
 	jsonProps, err := json.Marshal(session.Props)
 	if err != nil {

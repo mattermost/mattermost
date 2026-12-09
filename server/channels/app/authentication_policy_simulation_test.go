@@ -28,7 +28,7 @@ func TestSimulateAuthenticationPolicies(t *testing.T) {
 	th := Setup(t).InitBasic(t)
 	checker := setupAuthenticationPolicies(t, th)
 
-	saved, err := th.App.CreateAuthenticationPolicy(newAppTestPolicy("Saved"))
+	saved, err := th.App.CreateAuthenticationPolicy(th.Context, newAppTestPolicy("Saved"))
 	require.NoError(t, err)
 
 	t.Run("named people, with what who reads", func(t *testing.T) {
