@@ -55,7 +55,8 @@ const ConvertRequiredAttributes = ({channelId, active, pendingValues, children}:
     const fields = useMemo(() => (active ? toAsk.fields.filter((field) => !hasValue(pendingValues?.[field.id])) : []), [active, toAsk.fields, pendingValues]);
 
     // Making a channel private can't give these a value here, so they're named rather than asked for.
-    const createOnly = active ? toAsk.createOnly : NONE;
+    // A pending one is a restore filling it, which the caller saves before the privacy change.
+    const createOnly = active ? toAsk.createOnly.filter((field) => !hasValue(pendingValues?.[field.id])) : NONE;
 
     const handleChange = useCallback((fieldId: string, value: string | string[] | undefined) => {
         setSelection((current) => {
