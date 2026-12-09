@@ -794,12 +794,24 @@ export default class ChannelDetails extends React.PureComponent<ChannelDetailsPr
                 }
             }
         } else {
-            await actions.deleteAccessControlPolicy(channelID).catch((error) => {
-                if (error.message && !error.message.includes('not found')) {
-                    serverError = <FormError error={error.message}/>;
-                    saveNeeded = true;
-                }
-            });
+            // DELETE keeps parent assignments, so unassign them first.
+            const results = await Promise.all(
+                (this.state.accessControlPolicy?.imports ?? []).map((policyId) =>
+                    actions.unassignChannelsFromAccessControlPolicy(policyId, [channelID]),
+                ),
+            );
+            const unassignError = results.find((result) => result.error)?.error;
+            if (unassignError) {
+                serverError = <FormError error={unassignError.message}/>;
+                saveNeeded = true;
+            } else {
+                await actions.deleteAccessControlPolicy(channelID).catch((error) => {
+                    if (error.message && !error.message.includes('not found')) {
+                        serverError = <FormError error={error.message}/>;
+                        saveNeeded = true;
+                    }
+                });
+            }
         }
 
         // Handle channel-level access rules saving
