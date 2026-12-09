@@ -21,6 +21,7 @@ export const eventBusMessages = defineMessages({
     subtitle: {id: 'admin.plugins.eventBus.subtitle', defaultMessage: 'Control how plugins exchange events and call each other\'s actions.'},
     actOnBehalf: {id: 'admin.plugins.eventBus.actOnBehalf', defaultMessage: 'Act on behalf of users'},
     actOnBehalfDesc: {id: 'admin.plugins.eventBus.actOnBehalfDesc', defaultMessage: 'Plugins that may call actions and emit events on behalf of a user.'},
+    actOnBehalfPlaceholder: {id: 'admin.plugins.eventBus.actOnBehalfPlaceholder', defaultMessage: 'Select plugins or type a plugin ID'},
     actOnBehalfEmpty: {id: 'admin.plugins.eventBus.actOnBehalfEmpty', defaultMessage: 'No installed plugins match. Type a plugin ID to add it.'},
     maxQueueSize: {id: 'admin.plugins.eventBus.maxQueueSize', defaultMessage: 'Max queue size'},
     maxQueueSizeDesc: {id: 'admin.plugins.eventBus.maxQueueSizeDesc', defaultMessage: 'The maximum number of action calls being processed at any given time.'},
@@ -138,6 +139,7 @@ const EventBusSettings = ({actOnBehalfPluginIds, numbers, plugins, disabled, isS
                             value={actOnBehalfPluginIds}
                             onChange={(value) => onChange('eventBusActOnBehalfPluginIds', Array.isArray(value) ? value : [])}
                             disabled={disabled || actOnBehalfSetByEnv}
+                            placeholder={intl.formatMessage(eventBusMessages.actOnBehalfPlaceholder)}
                             listboxLabel={actOnBehalfLabel}
                             selectionsLabel={actOnBehalfLabel}
                             emptyMessage={<FormattedMessage {...eventBusMessages.actOnBehalfEmpty}/>}

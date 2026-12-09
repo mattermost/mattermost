@@ -13255,6 +13255,10 @@
     "defaultMessage": "No installed plugins match. Type a plugin ID to add it.",
     "description": ""
   },
+  "admin.plugins.eventBus.actOnBehalfPlaceholder": {
+    "defaultMessage": "Select plugins or type a plugin ID",
+    "description": "Placeholder text for the Act on behalf of users plugin selector in System Console > Plugin Management."
+  },
   "admin.plugins.eventBus.maxQueueSize": {
     "defaultMessage": "Max queue size",
     "description": ""
