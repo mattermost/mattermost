@@ -1,11 +1,13 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import {waitFor} from '@testing-library/react';
+import {act, waitFor} from '@testing-library/react';
 import {createElement} from 'react';
+import {useStore} from 'react-redux';
 
 import type {PropertyField, PropertyValue} from '@mattermost/types/properties';
 
+import {GeneralTypes} from 'mattermost-redux/action_types';
 import PropertyTypes from 'mattermost-redux/action_types/properties';
 import {fetchPropertyFields, fetchPropertyValues, fetchSystemPropertyValues} from 'mattermost-redux/actions/properties';
 import {ACCESS_CONTROL_PROPERTY_GROUP, CHANNEL_OBJECT_TYPE, POST_OBJECT_TYPE} from 'mattermost-redux/constants/properties';
@@ -63,7 +65,7 @@ const channelValue = {
     value: 'opt_secret',
 } as PropertyValue<unknown>;
 
-function state(fields: PropertyField[] = [channelField], loadedValueTargets: Record<string, boolean> = {}): PartialState {
+function state(fields: PropertyField[] = [channelField], loadedValueTargets: Record<string, boolean> = {}, channelValues: Array<PropertyValue<unknown>> = []): PartialState {
     const byObjectType: Record<string, Record<string, Record<string, PropertyField>>> = {};
     for (const f of fields) {
         byObjectType[f.object_type] = {[GROUP_ID]: {...byObjectType[f.object_type]?.[GROUP_ID], [f.id]: f}};
@@ -84,7 +86,10 @@ function state(fields: PropertyField[] = [channelField], loadedValueTargets: Rec
                     byId: Object.fromEntries(fields.map((f) => [f.id, f])),
                     byObjectType,
                 },
-                values: {byTargetId: {}, byFieldId: {}},
+                values: {
+                    byTargetId: channelValues.length === 0 ? {} : {[CHANNEL_ID]: Object.fromEntries(channelValues.map((v) => [v.field_id, v]))},
+                    byFieldId: {},
+                },
                 loadedValueTargets,
             },
         },
@@ -123,6 +128,30 @@ describe('useChannelBoundsParents', () => {
         rerender();
         rerender();
 
+        expect(mockedFetchValues).toHaveBeenCalledTimes(1);
+    });
+
+    test('reloads a channel\'s cached values once after a reconnect', async () => {
+        const raised = {...channelValue, value: 'opt_top_secret'};
+        mockedFetchValues.mockReturnValue(((dispatch: (action: unknown) => void) => {
+            dispatch({type: PropertyTypes.RECEIVED_PROPERTY_VALUES, data: {values: [raised]}});
+            dispatch({type: PropertyTypes.PROPERTY_VALUES_LOADED_FOR_TARGET, data: {targetId: CHANNEL_ID}});
+            return Promise.resolve({data: [raised]});
+        }) as unknown as ReturnType<typeof fetchPropertyValues>);
+
+        const {result, rerender} = renderHookWithContext(
+            () => ({store: useStore(), parents: useChannelBoundsParents([postField], CHANNEL_ID)}),
+            state([channelField], {[CHANNEL_ID]: true}, [channelValue]),
+        );
+        expect(result.current.parents.valueOf(channelField)).toBe('opt_secret');
+        expect(mockedFetchValues).not.toHaveBeenCalled();
+
+        act(() => {
+            result.current.store.dispatch({type: GeneralTypes.WEBSOCKET_SUCCESS, timestamp: 100});
+        });
+
+        await waitFor(() => expect(result.current.parents.valueOf(channelField)).toBe('opt_top_secret'));
+        rerender();
         expect(mockedFetchValues).toHaveBeenCalledTimes(1);
     });
 
