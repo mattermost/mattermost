@@ -93,6 +93,7 @@ import {invalidateRenderDecisionsForChannel, clearRenderDecisions} from 'matterm
 import {loadRolesIfNeeded} from 'mattermost-redux/actions/roles';
 import {fetchTeamScheduledPosts} from 'mattermost-redux/actions/scheduled_posts';
 import {fetchChannelRemotes} from 'mattermost-redux/actions/shared_channels';
+import {fetchSpaces, fetchSpacesForMyTeams} from 'mattermost-redux/actions/spaces';
 import {batchFetchStatusesProfilesGroupsFromPosts} from 'mattermost-redux/actions/status_profile_polling';
 import * as TeamActions from 'mattermost-redux/actions/teams';
 import {
@@ -134,6 +135,7 @@ import {isCollapsedThreadsEnabled} from 'mattermost-redux/selectors/entities/pre
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
 import {haveISystemPermission, haveITeamPermission} from 'mattermost-redux/selectors/entities/roles';
 import {getScheduledPostTeamId, isScheduledPostsEnabled} from 'mattermost-redux/selectors/entities/scheduled_posts';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {
     getTeamIdByChannelId,
     getMyTeams,
@@ -319,6 +321,7 @@ export function reconnect() {
         }
         dispatch(fetchAllMyChannelMembers());
         dispatch(fetchMyCategories(currentTeamId));
+        dispatch(fetchSpacesForMyTeams());
         loadProfilesForSidebar();
 
         if (mostRecentPost) {
@@ -555,6 +558,10 @@ export function handleEvent(msg: WebSocketMessage) {
 
     case WebSocketEvents.ChannelUpdated:
         dispatch(handleChannelUpdatedEvent(msg));
+        break;
+
+    case WebSocketEvents.SpaceUpdated:
+        dispatch(handleSpaceUpdatedEvent(msg));
         break;
 
     case WebSocketEvents.ChannelMemberUpdated:
@@ -860,6 +867,15 @@ function handleChannelConvertedEvent(msg: WebSocketMessages.ChannelConverted) {
     }
 }
 
+export function handleSpaceUpdatedEvent(msg?: WebSocketMessages.SpaceUpdated): ThunkActionFunc<void> {
+    return (doDispatch, doGetState) => {
+        const teamId = msg?.broadcast?.team_id || getCurrentTeamId(doGetState());
+        if (teamId) {
+            doDispatch(fetchSpaces(teamId));
+        }
+    };
+}
+
 export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated): ThunkActionFunc<void> {
     return (doDispatch, doGetState) => {
         if (!msg.data.channel) {
@@ -896,7 +912,7 @@ export function handleChannelUpdatedEvent(msg: WebSocketMessages.ChannelUpdated)
             // using channel's team_id to ensure we always redirect to current channel even if channel's team changes.
             const teamId = channel.team_id || getCurrentTeamId(state);
             const teamUrl = getRelativeTeamUrl(state, teamId);
-            let channelPath = `${teamUrl}/channels/${channel.name}`;
+            let channelPath = isSpaceChannel(state, channel.id) ? `${teamUrl}/spaces/${channel.name}` : `${teamUrl}/channels/${channel.name}`;
 
             // For the popout we make an exception and redirect to the popout path instead of the channel path.
             // DM/GM names never change, so we only need to handle regular channels here.
@@ -1314,6 +1330,7 @@ async function handleTeamAddedEvent(msg: WebSocketMessages.UserAddedToTeam) {
     const state = getState();
     await dispatch(TeamActions.getMyTeamUnreads(isCollapsedThreadsEnabled(state)));
     await dispatch(fetchChannelsAndMembers(msg.data.team_id));
+    dispatch(fetchSpaces(msg.data.team_id));
     const license = getLicense(state);
     if (license.Cloud === 'true') {
         dispatch(getTeamsUsage());
@@ -2357,7 +2374,7 @@ function handleSidebarCategoryDeleted(msg: WebSocketMessages.SidebarCategoryDele
 }
 
 function handleSidebarCategoryOrderUpdated(msg: WebSocketMessages.SidebarCategoryOrderUpdated) {
-    return receivedCategoryOrder(msg.broadcast.team_id, msg.data.order);
+    return receivedCategoryOrder(msg.broadcast.team_id, msg.data.order_with_spaces ?? msg.data.order);
 }
 
 export function handleUserActivationStatusChange(): ThunkActionFunc<void> {

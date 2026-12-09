@@ -51,6 +51,10 @@ const messages = {
             id: 'channel_members_rhs.list.channel_admin_title.board',
             defaultMessage: 'BOARD ADMINS',
         }),
+        space: defineMessage({
+            id: 'channel_members_rhs.list.channel_admin_title.space',
+            defaultMessage: 'SPACE ADMINS',
+        }),
     },
     policyRecommended: {
         channel: defineMessage({
@@ -61,6 +65,10 @@ const messages = {
             id: 'channel_members_rhs.policy_recommended_description.board',
             defaultMessage: 'This board has recommended members based on user attributes',
         }),
+        space: defineMessage({
+            id: 'channel_members_rhs.policy_recommended_description.space',
+            defaultMessage: 'This space has recommended members based on user attributes',
+        }),
     },
     policyRestricted: {
         channel: defineMessage({
@@ -70,6 +78,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_members_rhs.policy_enforced_restrictions.board',
             defaultMessage: 'Board access is restricted by user attributes',
+        }),
+        space: defineMessage({
+            id: 'channel_members_rhs.policy_enforced_restrictions.space',
+            defaultMessage: 'Space access is restricted by user attributes',
         }),
     },
 } satisfies Record<string, KindMessages>;

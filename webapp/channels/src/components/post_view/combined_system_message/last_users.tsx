@@ -27,6 +27,10 @@ const channelTypeMessage = {
             id: 'last_users_message.added_to_channel.type.board',
             defaultMessage: 'were **added to the board** by {actor}.',
         }),
+        space: defineMessage({
+            id: 'last_users_message.added_to_channel.type.space',
+            defaultMessage: 'were **added to the space** by {actor}.',
+        }),
     },
     [Posts.POST_TYPES.JOIN_CHANNEL]: {
         channel: defineMessage({
@@ -36,6 +40,10 @@ const channelTypeMessage = {
         board: defineMessage({
             id: 'last_users_message.joined_channel.type.board',
             defaultMessage: '**joined the board**.',
+        }),
+        space: defineMessage({
+            id: 'last_users_message.joined_channel.type.space',
+            defaultMessage: '**joined the space**.',
         }),
     },
     [Posts.POST_TYPES.LEAVE_CHANNEL]: {
@@ -47,6 +55,10 @@ const channelTypeMessage = {
             id: 'last_users_message.left_channel.type.board',
             defaultMessage: '**left the board**.',
         }),
+        space: defineMessage({
+            id: 'last_users_message.left_channel.type.space',
+            defaultMessage: '**left the space**.',
+        }),
     },
     [Posts.POST_TYPES.JOIN_LEAVE_CHANNEL]: {
         channel: defineMessage({
@@ -57,6 +69,10 @@ const channelTypeMessage = {
             id: 'last_users_message.joined_left_channel.type.board',
             defaultMessage: '**joined and left the board**.',
         }),
+        space: defineMessage({
+            id: 'last_users_message.joined_left_channel.type.space',
+            defaultMessage: '**joined and left the space**.',
+        }),
     },
     [Posts.POST_TYPES.REMOVE_FROM_CHANNEL]: {
         channel: defineMessage({
@@ -66,6 +82,10 @@ const channelTypeMessage = {
         board: defineMessage({
             id: 'last_users_message.removed_from_channel.type.board',
             defaultMessage: 'were **removed from the board**.',
+        }),
+        space: defineMessage({
+            id: 'last_users_message.removed_from_channel.type.space',
+            defaultMessage: 'were **removed from the space**.',
         }),
     },
 } satisfies Record<string, KindMessages>;

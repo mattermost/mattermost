@@ -116,7 +116,7 @@ const messages = defineMessages({
     },
 });
 
-const channelRoutePath = `/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier`;
+const channelRoutePath = `/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages|spaces)/:identifier`;
 const threadsRoutePath = `/:team(${TEAM_NAME_PATH_PATTERN})/threads`;
 const boardsRoutePath = `/:team(${TEAM_NAME_PATH_PATTERN})/boards`;
 

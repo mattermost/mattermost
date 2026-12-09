@@ -182,6 +182,7 @@ func channelSliceColumns(isSelect bool, prefix ...string) []string {
 		p + "DefaultCategoryName",
 		p + "Discoverable",
 		p + "DisableJoinLeaveMessages",
+		p + "SpaceId",
 	}
 
 	if isSelect {
@@ -224,6 +225,7 @@ func channelToSlice(channel *model.Channel) []any {
 		channel.DefaultCategoryName,
 		channel.Discoverable,
 		channel.DisableJoinLeaveMessages,
+		channel.SpaceId,
 	}
 }
 
@@ -851,6 +853,46 @@ func (s SqlChannelStore) Update(rctx request.CTX, channel *model.Channel) (_ *mo
 	return updatedChannel, nil
 }
 
+// UpdateAndRemoveFromSpace is Update that also takes the channel out of the space it is in, in the same
+// transaction, and returns the ID of that space, or an empty one when the channel was in none. It is
+// for a channel that changes team, as a space only holds channels of its own team. A failed update
+// leaves the channel in its space. Writing the channel first locks its row, so the space read next is
+// the one that is cleared, and a request that sets the space of the channel meanwhile waits for the
+// commit and then fails its check of the team.
+func (s SqlChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (_ *model.Channel, previousSpaceID string, err error) {
+	transaction, err := s.GetMaster().Begin()
+	if err != nil {
+		return nil, "", errors.Wrap(err, "begin_transaction")
+	}
+	defer finalizeTransactionX(transaction, &err)
+
+	updatedChannel, err := s.updateChannelT(transaction, channel)
+	if err != nil {
+		return nil, "", err
+	}
+
+	if err = s.upsertPublicChannelT(transaction, updatedChannel); err != nil {
+		return nil, "", errors.Wrap(err, "upsertPublicChannelT: failed to upsert channel")
+	}
+
+	if err = transaction.Get(&previousSpaceID, "SELECT SpaceId FROM Channels WHERE Id = ?", channel.Id); err != nil {
+		return nil, "", errors.Wrapf(err, "failed to get the space of channel with id=%s", channel.Id)
+	}
+
+	if previousSpaceID != "" {
+		if _, err = transaction.Exec("UPDATE Channels SET SpaceId = '' WHERE Id = ?", channel.Id); err != nil {
+			return nil, "", errors.Wrapf(err, "failed to remove channel with id=%s from its space", channel.Id)
+		}
+	}
+
+	if err = transaction.Commit(); err != nil {
+		return nil, "", errors.Wrap(err, "commit_transaction")
+	}
+
+	updatedChannel.SpaceId = ""
+	return updatedChannel, previousSpaceID, nil
+}
+
 func (s SqlChannelStore) updateChannelT(transaction *sqlxTxWrapper, channel *model.Channel) (*model.Channel, error) {
 	channel.PreUpdate()
 
@@ -1040,6 +1082,128 @@ func (s SqlChannelStore) GetMany(ids []string, allowFromCache bool) (model.Chann
 	}
 
 	return channels, nil
+}
+
+// GetChildrenOfSpace returns the non-deleted channels that belong to the given space, ordered by
+// display name.
+func (s SqlChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+	query := s.getQueryBuilder().
+		Select(channelSliceColumns(true)...).
+		From("Channels").
+		Where(sq.Eq{"Channels.SpaceId": spaceID, "Channels.DeleteAt": 0}).
+		OrderBy("Channels.DisplayName ASC", "Channels.Id ASC")
+
+	channels := []*model.Channel{}
+	if err := s.GetReplica().SelectBuilder(&channels, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to get children of space with id=%s", spaceID)
+	}
+
+	return channels, nil
+}
+
+// SetSpaceId makes the given channels children of the space, or removes them from their space when
+// spaceID is empty, and bumps their UpdateAt. Only open and private channels can belong to a space,
+// and a channel cannot be its own space, so other channels are left untouched when setting.
+func (s SqlChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	if spaceID != "" && !model.IsValidId(spaceID) {
+		return store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+	if len(channelIDs) == 0 {
+		return nil
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", spaceID).
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"Id": channelIDs})
+	if spaceID != "" {
+		query = query.Where(sq.And{
+			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
+			sq.NotEq{"Id": spaceID},
+		})
+	}
+
+	if _, err := s.GetMaster().ExecBuilder(query); err != nil {
+		return errors.Wrapf(err, "failed to set space id=%s on %d channels", spaceID, len(channelIDs))
+	}
+
+	return nil
+}
+
+// SetSpaceIdIfCurrent is SetSpaceId restricted to the channels whose SpaceId is still
+// expectedSpaceID, and returns the IDs it changed. Checking and writing happen in one statement, so a
+// channel that another request moved in between is left where it is. A channel is only put in a space
+// that exists, is not archived and is in the team of the channel, which is checked in the same
+// statement, so that a channel that changed team meanwhile is not attached to a space of its old team.
+func (s SqlChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
+	if spaceID != "" && !model.IsValidId(spaceID) {
+		return nil, store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+	if expectedSpaceID != "" && !model.IsValidId(expectedSpaceID) {
+		return nil, store.NewErrInvalidInput("Channel", "SpaceId", expectedSpaceID)
+	}
+	if len(channelIDs) == 0 {
+		return []string{}, nil
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", spaceID).
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"Id": channelIDs}).
+		Where(sq.Eq{"SpaceId": expectedSpaceID}).
+		Suffix("RETURNING Id")
+	if spaceID != "" {
+		// The target has to be live and in the team of the channel in the same statement, so that a
+		// space archived, or a channel moved to another team, after the caller looked at them does not
+		// end up with a child that belongs to another team. Taking a channel out of a space needs no such check.
+		query = query.Where(sq.And{
+			sq.Eq{"Type": []model.ChannelType{model.ChannelTypeOpen, model.ChannelTypePrivate}},
+			sq.NotEq{"Id": spaceID},
+			sq.Expr("EXISTS (SELECT 1 FROM Channels AS TargetSpace WHERE TargetSpace.Id = ? AND TargetSpace.DeleteAt = 0 AND TargetSpace.TeamId = Channels.TeamId)", spaceID),
+		})
+	}
+
+	changed := []string{}
+	if err := s.GetMaster().SelectBuilder(&changed, query); err != nil {
+		return nil, errors.Wrapf(err, "failed to set space id=%s on %d channels", spaceID, len(channelIDs))
+	}
+
+	return changed, nil
+}
+
+// ClearSpaceIdForChannel takes the channel out of the space expectedSpaceID, and does nothing when the
+// channel is in another space or in none.
+func (s SqlChannelStore) ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error) {
+	if expectedSpaceID == "" || !model.IsValidId(expectedSpaceID) {
+		return false, store.NewErrInvalidInput("Channel", "SpaceId", expectedSpaceID)
+	}
+
+	changed, err := s.SetSpaceIdIfCurrent([]string{channelID}, expectedSpaceID, "")
+	if err != nil {
+		return false, err
+	}
+	return len(changed) == 1, nil
+}
+
+// ClearSpaceId removes every channel, deleted or not, from the given space and bumps their UpdateAt.
+func (s SqlChannelStore) ClearSpaceId(spaceID string) error {
+	if spaceID == "" {
+		return store.NewErrInvalidInput("Channel", "SpaceId", spaceID)
+	}
+
+	query := s.getQueryBuilder().
+		Update("Channels").
+		Set("SpaceId", "").
+		Set("UpdateAt", model.GetMillis()).
+		Where(sq.Eq{"SpaceId": spaceID})
+
+	if _, err := s.GetMaster().ExecBuilder(query); err != nil {
+		return errors.Wrapf(err, "failed to clear space id=%s from channels", spaceID)
+	}
+
+	return nil
 }
 
 // Delete records the given deleted timestamp to the channel in question.
@@ -1465,6 +1629,10 @@ func (s SqlChannelStore) getAllChannelsQuery(opts store.ChannelSearchOpts, forCo
 
 	if len(opts.ExcludeChannelNames) > 0 {
 		query = query.Where(sq.NotEq{"c.Name": opts.ExcludeChannelNames})
+	}
+
+	if len(opts.ExcludeChannelIds) > 0 {
+		query = query.Where(sq.NotEq{"c.Id": opts.ExcludeChannelIds})
 	}
 
 	if opts.ExcludePolicyConstrained || opts.IncludePolicyID {
@@ -3849,6 +4017,10 @@ func (s SqlChannelStore) channelSearchQuery(opts *store.ChannelSearchOpts) sq.Se
 
 	if len(opts.ExcludeChannelNames) > 0 {
 		query = query.Where(sq.NotEq{"c.Name": opts.ExcludeChannelNames})
+	}
+
+	if len(opts.ExcludeChannelIds) > 0 {
+		query = query.Where(sq.NotEq{"c.Id": opts.ExcludeChannelIds})
 	}
 
 	if opts.NotAssociatedToGroup != "" {

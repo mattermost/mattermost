@@ -44,18 +44,22 @@ const messages = {
     favorite: {
         channel: defineMessage({id: 'channel_info_rhs.top_buttons.favorite.tooltip', defaultMessage: 'Add this channel to favorites'}),
         board: defineMessage({id: 'channel_info_rhs.top_buttons.favorite.tooltip.board', defaultMessage: 'Add this board to favorites'}),
+        space: defineMessage({id: 'channel_info_rhs.top_buttons.favorite.tooltip.space', defaultMessage: 'Add this space to favorites'}),
     },
     mute: {
         channel: defineMessage({id: 'channel_info_rhs.top_buttons.mute.tooltip', defaultMessage: 'Mute notifications for this channel'}),
         board: defineMessage({id: 'channel_info_rhs.top_buttons.mute.tooltip.board', defaultMessage: 'Mute notifications for this board'}),
+        space: defineMessage({id: 'channel_info_rhs.top_buttons.mute.tooltip.space', defaultMessage: 'Mute notifications for this space'}),
     },
     addPeople: {
         channel: defineMessage({id: 'channel_info_rhs.top_buttons.add_people.tooltip', defaultMessage: 'Add team members to this channel'}),
         board: defineMessage({id: 'channel_info_rhs.top_buttons.add_people.tooltip.board', defaultMessage: 'Add team members to this board'}),
+        space: defineMessage({id: 'channel_info_rhs.top_buttons.add_people.tooltip.space', defaultMessage: 'Add team members to this space'}),
     },
     copyLink: {
         channel: defineMessage({id: 'channel_info_rhs.top_buttons.copy_link.tooltip', defaultMessage: 'Copy link to this channel'}),
         board: defineMessage({id: 'channel_info_rhs.top_buttons.copy_link.tooltip.board', defaultMessage: 'Copy link to this board'}),
+        space: defineMessage({id: 'channel_info_rhs.top_buttons.copy_link.tooltip.space', defaultMessage: 'Copy link to this space'}),
     },
 } satisfies Record<string, KindMessages>;
 
@@ -125,19 +129,21 @@ export default function TopButtons({
 
     return (
         <ChannelInfoRhsTopButtons>
-            <WithTooltip
-                title={favoriteTooltip}
-            >
-                <TileButton
-                    onClick={actions.toggleFavorite}
-                    toggled={isFavorite}
-                    disabled={isInManagedCategory}
-                    aria-label={favoriteText}
-                    id='channelInfoRHSAddFavoriteButton'
-                    icon={<Icon glyph={favoriteIcon}/>}
-                    label={favoriteText}
-                />
-            </WithTooltip>
+            {channelKind !== 'space' && (
+                <WithTooltip
+                    title={favoriteTooltip}
+                >
+                    <TileButton
+                        onClick={actions.toggleFavorite}
+                        toggled={isFavorite}
+                        disabled={isInManagedCategory}
+                        aria-label={favoriteText}
+                        id='channelInfoRHSAddFavoriteButton'
+                        icon={<Icon glyph={favoriteIcon}/>}
+                        label={favoriteText}
+                    />
+                </WithTooltip>
+            )}
             <WithTooltip
                 title={<FormattedMessage {...messages.mute[channelKind]}/>}
             >

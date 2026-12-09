@@ -92,6 +92,10 @@ const addHeaderMessages: KindMessages = {
         id: 'channel_header.headerText.addNewButton.board',
         defaultMessage: 'Add a board header',
     }),
+    space: defineMessage({
+        id: 'channel_header.headerText.addNewButton.space',
+        defaultMessage: 'Add a space header',
+    }),
 };
 
 function AddChannelHeaderTextButton({channel}: {channel: Channel}) {

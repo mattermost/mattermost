@@ -13,6 +13,7 @@ import './sidebar_header.scss';
 
 export type Props = {
     showNewChannelModal: () => void;
+    showNewSpaceModal: () => void;
     showMoreChannelsModal: () => void;
     showCreateUserGroupModal: () => void;
     invitePeopleModal: () => void;
@@ -38,6 +39,7 @@ const SidebarHeader = (props: Props) => {
                 <SidebarBrowseOrAddChannelMenu
                     canCreateChannel={props.canCreateChannel}
                     onCreateNewChannelClick={props.showNewChannelModal}
+                    onCreateNewSpaceClick={props.showNewSpaceModal}
                     canJoinPublicChannel={props.canJoinPublicChannel}
                     onBrowseChannelClick={props.showMoreChannelsModal}
                     onOpenDirectMessageClick={props.handleOpenDirectMessagesModal}

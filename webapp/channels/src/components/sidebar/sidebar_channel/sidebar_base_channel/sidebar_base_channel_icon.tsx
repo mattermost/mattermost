@@ -11,9 +11,13 @@ import Constants from 'utils/constants';
 
 type Props = {
     channel: Channel;
+    isSpace?: boolean;
 };
 
-const SidebarBaseChannelIcon = ({channel}: Props) => {
+const SidebarBaseChannelIcon = ({channel, isSpace}: Props) => {
+    if (isSpace) {
+        return <i className='icon icon-layers-outline'/>;
+    }
     if (channel.type !== Constants.OPEN_CHANNEL && channel.type !== Constants.PRIVATE_CHANNEL) {
         return null;
     }

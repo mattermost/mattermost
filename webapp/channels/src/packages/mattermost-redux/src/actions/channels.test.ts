@@ -1722,6 +1722,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${user.id}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, channel.id));
@@ -1769,6 +1770,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${user.id}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [{...channelsCategory, channel_ids: []}]);
 
         await store.dispatch(Actions.joinChannel(user.id, team.id, '', channel.name));
@@ -1812,6 +1814,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: [channel.id]},
                 {...channelsCategory, channel_ids: []},
@@ -1861,6 +1864,7 @@ describe('Actions.Channels', () => {
 
         nock(Client4.getBaseRoute()).
             put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
             reply(200, [
                 {...favoritesCategory, channel_ids: []},
                 {...channelsCategory, channel_ids: [channel.id]},
@@ -1873,6 +1877,62 @@ describe('Actions.Channels', () => {
         // Should unfavorite the channel in channel categories
         expect(state.entities.channelCategories.byId.favoritesCategory.channel_ids).toEqual([]);
         expect(state.entities.channelCategories.byId.channelsCategory.channel_ids).toEqual([channel.id]);
+    });
+
+    it('unfavoriteChannel puts a space back in the Spaces category', async () => {
+        const space = TestHelper.basicChannel!;
+        const team = TestHelper.basicTeam!;
+        const currentUserId = TestHelper.generateId();
+
+        const favoritesCategory = {id: 'favoritesCategory', team_id: team.id, type: CategoryTypes.FAVORITES, channel_ids: [space.id]};
+        const spacesCategory = {id: 'spacesCategory', team_id: team.id, type: CategoryTypes.SPACES, channel_ids: []};
+        const channelsCategory = {id: 'channelsCategory', team_id: team.id, type: CategoryTypes.CHANNELS, channel_ids: []};
+
+        store = configureStore({
+            entities: {
+                channels: {
+                    channels: {
+                        [space.id]: space,
+                    },
+                },
+                channelCategories: {
+                    byId: {
+                        favoritesCategory,
+                        spacesCategory,
+                        channelsCategory,
+                    },
+                    orderByTeam: {
+                        [team.id]: ['favoritesCategory', 'spacesCategory', 'channelsCategory'],
+                    },
+                },
+                general: {
+                    config: {FeatureFlagSpaces: 'true'},
+                },
+                spaces: {
+                    byTeam: {
+                        [team.id]: [{id: space.id, team_id: team.id, is_member: true}],
+                    },
+                },
+                users: {
+                    currentUserId,
+                },
+            },
+        });
+
+        nock(Client4.getBaseRoute()).
+            put(`/users/${currentUserId}/teams/${team.id}/channels/categories`).
+            query({include_spaces: 'true'}).
+            reply(200, [
+                {...favoritesCategory, channel_ids: []},
+                {...spacesCategory, channel_ids: [space.id]},
+            ]);
+
+        await store.dispatch(Actions.unfavoriteChannel(space.id));
+
+        const categories = store.getState().entities.channelCategories.byId;
+        expect(categories.favoritesCategory.channel_ids).toEqual([]);
+        expect(categories.spacesCategory.channel_ids).toEqual([space.id]);
+        expect(categories.channelsCategory.channel_ids).toEqual([]);
     });
 
     it('autocompleteChannels', async () => {
@@ -2128,7 +2188,7 @@ describe('Actions.Channels', () => {
         });
 
         nock(Client4.getBaseRoute()).get(
-            '/users/some-user-id/channel_members?page=-1&per_page=60').
+            '/users/some-user-id/channel_members?page=-1&per_page=60&include_spaces=true').
             reply(200, [...Array(500).keys()].map((index) => (
                 {
                     channel_id: `channel-${index}`,

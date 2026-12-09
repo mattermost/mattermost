@@ -107,6 +107,10 @@ const messages = {
             id: 'channel_settings.archive.warning.board',
             defaultMessage: "Archiving a board removes it from the user interface, but doesn't permanently delete the board. New messages can't be posted to archived boards.",
         }),
+        space: defineMessage({
+            id: 'channel_settings.archive.warning.space',
+            defaultMessage: "Archiving a space removes it from the user interface, but doesn't permanently delete the space. New messages can't be posted to archived spaces.",
+        }),
     },
     button: {
         channel: defineMessage({
@@ -116,6 +120,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.archive.button.board',
             defaultMessage: 'Archive this board',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.archive.button.space',
+            defaultMessage: 'Archive this space',
         }),
     },
     buttonAriaLabel: {
@@ -127,6 +135,10 @@ const messages = {
             id: 'channel_settings.archive.button.aria_label.board',
             defaultMessage: 'Archive board {displayName}',
         }),
+        space: defineMessage({
+            id: 'channel_settings.archive.button.aria_label.space',
+            defaultMessage: 'Archive space {displayName}',
+        }),
     },
     confirmTitle: {
         channel: defineMessage({
@@ -136,6 +148,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_settings.modal.archiveTitle.board',
             defaultMessage: 'Archive board?',
+        }),
+        space: defineMessage({
+            id: 'channel_settings.modal.archiveTitle.space',
+            defaultMessage: 'Archive space?',
         }),
     },
 } satisfies Record<string, KindMessages>;

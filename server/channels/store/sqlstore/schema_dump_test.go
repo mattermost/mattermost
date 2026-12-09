@@ -72,7 +72,7 @@ func TestGetSchemaDefinition(t *testing.T) {
 				if table.Name == "channels" {
 					// Check that indexes are present
 					assert.NotEmpty(t, table.Indexes, "channels table should have indexes")
-					assert.Equal(t, 14, len(table.Indexes), "channels table should have 14 indexes")
+					assert.Equal(t, 15, len(table.Indexes), "channels table should have 15 indexes")
 
 					// Expected index definitions
 					expectedIndexDefs := map[string]string{
@@ -90,6 +90,7 @@ func TestGetSchemaDefinition(t *testing.T) {
 						"idx_channels_autotranslation_enabled": "CREATE INDEX idx_channels_autotranslation_enabled ON public.channels USING btree (id) WHERE (autotranslation = true)",
 						"idx_channels_discoverable_team":       "CREATE INDEX idx_channels_discoverable_team ON public.channels USING btree (teamid) WHERE ((discoverable = true) AND (type = 'P'::channel_type) AND (deleteat = 0))",
 						"idx_channels_create_at_id":            "CREATE INDEX idx_channels_create_at_id ON public.channels USING btree (createat, id)",
+						"idx_channels_spaceid":                 "CREATE INDEX idx_channels_spaceid ON public.channels USING btree (spaceid) WHERE ((spaceid)::text <> ''::text)",
 					}
 
 					// Verify all expected indexes are present with correct definitions

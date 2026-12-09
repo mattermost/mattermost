@@ -173,10 +173,14 @@ func (es *Service) GenerateHyperlinkForChannels(postMessage, teamName, landingUR
 		return "", err
 	}
 
+	spaceIDs := es.spaceIDSet()
 	visited := make(map[string]bool)
 	for _, ch := range channels {
 		if !visited[ch.Id] && ch.Type == model.ChannelTypeOpen {
 			channelURL := landingURL + "/channels/" + ch.Name
+			if spaceIDs[ch.Id] {
+				channelURL = landingURL + "/spaces/" + ch.Name
+			}
 			channelHyperLink := fmt.Sprintf("<a href='%s'>%s</a>", channelURL, "~"+ch.Name)
 			postMessage = strings.Replace(postMessage, "~"+ch.Name, channelHyperLink, -1)
 			visited[ch.Id] = true

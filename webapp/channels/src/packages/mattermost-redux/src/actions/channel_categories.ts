@@ -7,6 +7,7 @@ import type {OrderedChannelCategories, ChannelCategory} from '@mattermost/types/
 import {CategorySorting} from '@mattermost/types/channel_categories';
 import type {Channel} from '@mattermost/types/channels';
 import type {PropertyValuesUpdated} from '@mattermost/types/properties';
+import type {GlobalState} from '@mattermost/types/store';
 import type {Team} from '@mattermost/types/teams';
 
 import {ChannelCategoryTypes, ChannelTypes, PropertyTypes} from 'mattermost-redux/action_types';
@@ -24,6 +25,7 @@ import {
 } from 'mattermost-redux/selectors/entities/channel_categories';
 import {getChannel} from 'mattermost-redux/selectors/entities/channels';
 import {getPropertyFieldById, getPropertyGroupById, getPropertyGroupByName} from 'mattermost-redux/selectors/entities/properties';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import type {
     ActionFuncAsync,
@@ -163,12 +165,16 @@ function fetchNonManagedCategories(teamId: string, isWebSocket?: boolean): Thunk
 }
 
 // addChannelToInitialCategory returns an action that can be dispatched to add a newly-joined or newly-created channel
-// to its either the Channels or Direct Messages category based on the type of channel. New DM and GM channels are
-// added to the Direct Messages category on each team.
+// to its either the Channels, Spaces or Direct Messages category based on the type of channel. New DM and GM channels are
+// added to the Direct Messages category on each team, and spaces to the Spaces category (or to Channels when the team
+// has none).
 //
 // Unless setOnServer is true, this only affects the categories on this client. If it is set to true, this updates
 // categories on the server too.
-export function addChannelToInitialCategory(channel: Channel, setOnServer = false): ActionFuncAsync {
+//
+// A space is told from a channel by its summary, which a space that was only just created does not have yet, so the
+// creator passes isSpace.
+export function addChannelToInitialCategory(channel: Channel, setOnServer = false, isSpace?: boolean): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
         const categories = Object.values(getAllCategoriesByIds(state));
@@ -204,10 +210,16 @@ export function addChannelToInitialCategory(channel: Channel, setOnServer = fals
         }
 
         // Add the new channel to the Channels category on the channel's team
-        if (categories.some((category) => category.channel_ids.some((channelId) => channelId === channel.id))) {
+        const currentCategory = categories.find((category) => category.channel_ids.includes(channel.id));
+        if (currentCategory) {
+            // The event that a space was created can arrive before the response of the request that created it, when the
+            // space is not known yet and it was put in Channels. The creator knows better and moves it to Spaces.
+            if (isSpace === true && currentCategory?.type === CategoryTypes.CHANNELS) {
+                return dispatch(moveSpaceFromChannelsToSpaces(channel, currentCategory, setOnServer));
+            }
             return {data: false};
         }
-        const channelsCategory = getCategoryInTeamByType(state, channel.team_id, CategoryTypes.CHANNELS);
+        const channelsCategory = getInitialCategoryForChannel(state, channel, isSpace ?? isSpaceChannel(state, channel.id));
 
         if (!channelsCategory) {
             // No categories were found for this team, so the categories for this team haven't been loaded yet.
@@ -228,6 +240,38 @@ export function addChannelToInitialCategory(channel: Channel, setOnServer = fals
             },
         });
     };
+}
+
+function moveSpaceFromChannelsToSpaces(channel: Channel, channelsCategory: ChannelCategory, setOnServer: boolean): ActionFuncAsync {
+    return async (dispatch, getState) => {
+        const spacesCategory = getCategoryInTeamByType(getState(), channel.team_id, CategoryTypes.SPACES);
+        if (!spacesCategory) {
+            return {data: false};
+        }
+
+        if (setOnServer) {
+            return dispatch(addChannelToCategory(spacesCategory.id, channel.id));
+        }
+
+        return dispatch({
+            type: ChannelCategoryTypes.RECEIVED_CATEGORIES,
+            data: [
+                {...spacesCategory, channel_ids: insertWithoutDuplicates(spacesCategory.channel_ids, channel.id, 0)},
+                {...channelsCategory, channel_ids: removeItem(channelsCategory.channel_ids, channel.id)},
+            ],
+        });
+    };
+}
+
+function getInitialCategoryForChannel(state: GlobalState, channel: Channel, isSpace: boolean) {
+    if (isSpace) {
+        const spacesCategory = getCategoryInTeamByType(state, channel.team_id, CategoryTypes.SPACES);
+        if (spacesCategory) {
+            return spacesCategory;
+        }
+    }
+
+    return getCategoryInTeamByType(state, channel.team_id, CategoryTypes.CHANNELS);
 }
 
 // addChannelToCategory returns an action that can be dispatched to add a channel to a given category without specifying

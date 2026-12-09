@@ -54,6 +54,8 @@ export type WebSocketMessage = (
     Messages.ChannelJoinRequestCreated |
     Messages.ChannelJoinRequestUpdated |
 
+    Messages.SpaceUpdated |
+
     Messages.Team |
     Messages.UpdateTeamScheme |
     Messages.UserAddedToTeam |

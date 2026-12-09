@@ -59,7 +59,7 @@ const PopoutController: React.FC<RouteComponentProps> = (routeProps) => {
                     component={ThreadPopout}
                 />
                 <Route
-                    path={`/_popout/channel/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages)/:identifier(${IDENTIFIER_PATH_PATTERN})/:postid(${ID_PATH_PATTERN})?`}
+                    path={`/_popout/channel/:team(${TEAM_NAME_PATH_PATTERN})/:path(channels|messages|spaces)/:identifier(${IDENTIFIER_PATH_PATTERN})/:postid(${ID_PATH_PATTERN})?`}
                     component={ChannelPopout}
                 />
                 <Route

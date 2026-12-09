@@ -124,6 +124,9 @@ type Channel struct {
 	ManagedCategoryName      string `json:"managed_category_name"`
 	Discoverable             bool   `json:"discoverable"`
 	DisableJoinLeaveMessages bool   `json:"disable_join_leave_messages"`
+	// SpaceId is the ID of the space channel this channel belongs to, or empty
+	// when it belongs to none. A channel belongs to at most one space.
+	SpaceId string `json:"space_id"`
 }
 
 // HasPolicyAction reports whether the channel's policy declares the given
@@ -169,6 +172,7 @@ func (o *Channel) Auditable() map[string]any {
 		"policy_auto_add":             o.PolicyAutoAdd, // this field is only for logging purposes
 		"discoverable":                o.Discoverable,
 		"disable_join_leave_messages": o.DisableJoinLeaveMessages,
+		"space_id":                    o.SpaceId,
 	}
 }
 
@@ -209,6 +213,7 @@ type ChannelPatch struct {
 	DefaultCategoryName      *string            `json:"default_category_name"`
 	Discoverable             *bool              `json:"discoverable"`
 	DisableJoinLeaveMessages *bool              `json:"disable_join_leave_messages"`
+	SpaceId                  *string            `json:"space_id,omitempty"`
 }
 
 func (c *ChannelPatch) Auditable() map[string]any {
@@ -220,6 +225,7 @@ func (c *ChannelPatch) Auditable() map[string]any {
 		"managed_category_name":       c.ManagedCategoryName,
 		"discoverable":                c.Discoverable,
 		"disable_join_leave_messages": c.DisableJoinLeaveMessages,
+		"space_id":                    c.SpaceId,
 	}
 }
 
@@ -277,12 +283,15 @@ type ChannelModeratedRolesPatch struct {
 // Page page requested, if results are paginated.
 // PerPage number of results per page, if paginated.
 // ExcludeAccessPolicyEnforced will exclude channels that are enforced by an access policy.
+// ExcludeSpaces will exclude the channels that are spaces. A space is not shown as a channel unless
+// the caller asks for it.
 type ChannelSearchOpts struct {
 	NotAssociatedToGroup               string
 	ExcludeDefaultChannels             bool
 	IncludeDeleted                     bool // If true, deleted channels will be included in the results.
 	Deleted                            bool
 	ExcludeChannelNames                []string
+	ExcludeSpaces                      bool
 	TeamIds                            []string
 	GroupConstrained                   bool
 	ExcludeGroupConstrained            bool
@@ -398,6 +407,12 @@ func (o *Channel) IsValid() *AppError {
 		return NewAppError("Channel.IsValid", "model.channel.is_valid.group_constrained.app_error", nil, "id="+o.Id, http.StatusBadRequest)
 	}
 
+	if o.SpaceId != "" {
+		if !IsValidId(o.SpaceId) || o.SpaceId == o.Id || (o.Type != ChannelTypeOpen && o.Type != ChannelTypePrivate) {
+			return NewAppError("Channel.IsValid", "model.channel.is_valid.space_id.app_error", nil, "id="+o.Id, http.StatusBadRequest)
+		}
+	}
+
 	return nil
 }
 
@@ -507,6 +522,10 @@ func (o *Channel) Patch(patch *ChannelPatch) {
 
 	if patch.DisableJoinLeaveMessages != nil {
 		o.DisableJoinLeaveMessages = *patch.DisableJoinLeaveMessages
+	}
+
+	if patch.SpaceId != nil {
+		o.SpaceId = *patch.SpaceId
 	}
 }
 

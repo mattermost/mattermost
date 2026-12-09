@@ -21,7 +21,7 @@ import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 
 import {switchToChannelById} from 'actions/views/channel';
 import {
-    moveChannelsInSidebar,
+    dropInSidebar,
     setDraggingState,
     stopDragging,
     clearChannelSelection,
@@ -34,6 +34,7 @@ import {
     getDraggingState,
     getCategoriesForCurrentTeam,
     getCategoryIdsHiddenByProductRail,
+    getSidebarItemsByCategoryForCurrentTeam,
     isUnreadFilterEnabled,
 } from 'selectors/views/channel_sidebar';
 import {getFirstBoardInCurrentTeam, getProductRailFilter} from 'selectors/views/product_rail';
@@ -61,6 +62,7 @@ function mapStateToProps(state: GlobalState) {
         isUnreadFilterEnabled: isUnreadFilterEnabled(state),
         unreadChannelIds: getUnreadChannelIds(state),
         displayedChannels: getDisplayedChannels(state),
+        itemsByCategory: getSidebarItemsByCategoryForCurrentTeam(state),
         draggingState: getDraggingState(state),
         newCategoryIds: state.views.channelSidebar.newCategoryIds,
         multiSelectedChannelIds: state.views.channelSidebar.multiSelectedChannelIds,
@@ -91,7 +93,7 @@ function mapDispatchToProps(dispatch: Dispatch) {
         actions: bindActionCreators({
             close,
             switchToChannelById,
-            moveChannelsInSidebar,
+            dropInSidebar,
             moveCategory,
             setDraggingState,
             stopDragging,

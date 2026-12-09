@@ -3,9 +3,9 @@
 
 import {defineMessage} from 'react-intl';
 
-import type {KindMessages} from 'utils/channel_kind';
+import type {KindMessages, ListKindMessages} from 'utils/channel_kind';
 
-/** Channel/board message pairs that more than one component shows, defined once. */
+/** Channel/board/space messages that more than one component shows, defined once. */
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
 export const channelKindMessages = {
     nameLabel: {
@@ -17,6 +17,10 @@ export const channelKindMessages = {
             id: 'channel_modal.name.label.board',
             defaultMessage: 'Board name',
         }),
+        space: defineMessage({
+            id: 'channel_modal.name.label.space',
+            defaultMessage: 'Space name',
+        }),
     },
     closeChannel: {
         channel: defineMessage({
@@ -26,6 +30,10 @@ export const channelKindMessages = {
         board: defineMessage({
             id: 'center_panel.archived.closeChannel.board',
             defaultMessage: 'Close Board',
+        }),
+        space: defineMessage({
+            id: 'center_panel.archived.closeChannel.space',
+            defaultMessage: 'Close space',
         }),
     },
     channelSettings: {
@@ -37,6 +45,10 @@ export const channelKindMessages = {
             id: 'channel_header.channel_settings.board',
             defaultMessage: 'Board Settings',
         }),
+        space: defineMessage({
+            id: 'channel_header.channel_settings.space',
+            defaultMessage: 'Space settings',
+        }),
     },
     bannerTextPlaceholder: {
         channel: defineMessage({
@@ -46,6 +58,10 @@ export const channelKindMessages = {
         board: defineMessage({
             id: 'channel_banner.banner_text.placeholder.board',
             defaultMessage: 'Board banner text',
+        }),
+        space: defineMessage({
+            id: 'channel_banner.banner_text.placeholder.space',
+            defaultMessage: 'Space banner text',
         }),
     },
     archivedChannelsWarning: {
@@ -57,6 +73,10 @@ export const channelKindMessages = {
             id: 'deleteChannelModal.canViewArchivedChannelsWarning.board',
             defaultMessage: 'This will archive the board from the team. Board contents will still be accessible by board members.',
         }),
+        space: defineMessage({
+            id: 'deleteChannelModal.canViewArchivedChannelsWarning.space',
+            defaultMessage: 'This will archive the space from the team. Space contents will still be accessible by space members.',
+        }),
     },
     confirmArchive: {
         channel: defineMessage({
@@ -67,6 +87,10 @@ export const channelKindMessages = {
             id: 'deleteChannelModal.confirmArchive.board',
             defaultMessage: 'Are you sure you wish to archive the <strong>{display_name}</strong> board?',
         }),
+        space: defineMessage({
+            id: 'deleteChannelModal.confirmArchive.space',
+            defaultMessage: 'Are you sure you wish to archive the <strong>{display_name}</strong> space?',
+        }),
     },
     headerLengthError: {
         channel: defineMessage({
@@ -76,6 +100,10 @@ export const channelKindMessages = {
         board: defineMessage({
             id: 'edit_channel_header_modal.error.board',
             defaultMessage: 'The text entered exceeds the character limit. The board header is limited to {maxLength} characters.',
+        }),
+        space: defineMessage({
+            id: 'edit_channel_header_modal.error.space',
+            defaultMessage: 'The text entered exceeds the character limit. The space header is limited to {maxLength} characters.',
         }),
     },
     addChannelsCta: {
@@ -118,5 +146,5 @@ export const channelKindMessages = {
             defaultMessage: 'Find Boards',
         }),
     },
-} satisfies Record<string, KindMessages>;
+} satisfies Record<string, KindMessages | ListKindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */

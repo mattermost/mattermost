@@ -2884,6 +2884,48 @@ func (c *Client4) PatchChannel(ctx context.Context, channelId string, patch *Cha
 	return DecodeJSONFromResponse[*Channel](r)
 }
 
+// CreateSpace creates an open or private channel that is marked as a space in the team.
+func (c *Client4) CreateSpace(ctx context.Context, teamId string, channel *Channel) (*Channel, *Response, error) {
+	r, err := c.doAPIPostJSON(ctx, c.teamRoute(teamId).Join("spaces"), channel)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[*Channel](r)
+}
+
+// GetSpaces returns the spaces of the team that the user can see.
+func (c *Client4) GetSpaces(ctx context.Context, teamId string) ([]*SpaceSummary, *Response, error) {
+	r, err := c.doAPIGet(ctx, c.teamRoute(teamId).Join("spaces"), "")
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*SpaceSummary](r)
+}
+
+// AddSpaceChildren adds channels to a space. The results are in the order of channelIds, and a
+// result with an empty error means that the channel was added.
+func (c *Client4) AddSpaceChildren(ctx context.Context, spaceId string, channelIds []string) ([]*SpaceChildResult, *Response, error) {
+	body := map[string][]string{"channel_ids": channelIds}
+	r, err := c.doAPIPostJSON(ctx, c.channelRoute(spaceId).Join("space", "children"), body)
+	if err != nil {
+		return nil, BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return DecodeJSONFromResponse[[]*SpaceChildResult](r)
+}
+
+// RemoveSpaceChild takes a channel out of a space.
+func (c *Client4) RemoveSpaceChild(ctx context.Context, spaceId, childId string) (*Response, error) {
+	r, err := c.doAPIDelete(ctx, c.channelRoute(spaceId).Join("space", "children", childId))
+	if err != nil {
+		return BuildResponse(r), err
+	}
+	defer closeBody(r)
+	return BuildResponse(r), nil
+}
+
 // UpdateChannelPrivacy updates channel privacy
 func (c *Client4) UpdateChannelPrivacy(ctx context.Context, channelId string, privacy ChannelType) (*Channel, *Response, error) {
 	requestBody := map[string]string{"privacy": string(privacy)}

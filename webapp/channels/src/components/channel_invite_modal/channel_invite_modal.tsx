@@ -962,6 +962,10 @@ const messages = {
             id: 'channel_invite.already_member.board',
             defaultMessage: 'Already in board',
         }),
+        space: defineMessage({
+            id: 'channel_invite.already_member.space',
+            defaultMessage: 'Already in space',
+        }),
     },
     recommendedTagTooltip: {
         channel: defineMessage({
@@ -971,6 +975,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_invite.recommended_tag.tooltip.board',
             defaultMessage: 'Matches the suggested membership for this board',
+        }),
+        space: defineMessage({
+            id: 'channel_invite.recommended_tag.tooltip.space',
+            defaultMessage: 'Matches the suggested membership for this space',
         }),
     },
     policyRecommendedTitle: {
@@ -982,6 +990,10 @@ const messages = {
             id: 'channel_invite.policy_recommended.title.board',
             defaultMessage: 'This board has recommended members based on user attributes',
         }),
+        space: defineMessage({
+            id: 'channel_invite.policy_recommended.title.space',
+            defaultMessage: 'This space has recommended members based on user attributes',
+        }),
     },
     policyRecommendedDescription: {
         channel: defineMessage({
@@ -991,6 +1003,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_invite.policy_recommended.description.board',
             defaultMessage: 'A membership policy suggests who should be members of this board. You can still add anyone who can join a public board.',
+        }),
+        space: defineMessage({
+            id: 'channel_invite.policy_recommended.description.space',
+            defaultMessage: 'A membership policy suggests who should be members of this space. You can still add anyone who can join a public space.',
         }),
     },
     policyEnforcedTitle: {
@@ -1002,6 +1018,10 @@ const messages = {
             id: 'channel_invite.policy_enforced.title.board',
             defaultMessage: 'Board access is restricted by user attributes',
         }),
+        space: defineMessage({
+            id: 'channel_invite.policy_enforced.title.space',
+            defaultMessage: 'Space access is restricted by user attributes',
+        }),
     },
     policyEnforcedDescription: {
         channel: defineMessage({
@@ -1011,6 +1031,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_invite.policy_enforced.description.board',
             defaultMessage: 'Only people who match the specified access rules can be selected and added to this board.',
+        }),
+        space: defineMessage({
+            id: 'channel_invite.policy_enforced.description.space',
+            defaultMessage: 'Only people who match the specified access rules can be selected and added to this space.',
         }),
     },
 } satisfies Record<string, KindMessages>;

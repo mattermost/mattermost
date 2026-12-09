@@ -79,6 +79,9 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
             if (category.type === CategoryTypes.CHANNELS) {
                 text = formatMessage({id: 'sidebar_left.sidebar_channel_menu.channels', defaultMessage: 'Channels'});
             }
+            if (category.type === CategoryTypes.SPACES) {
+                text = formatMessage({id: 'sidebar_left.sidebar_channel_menu.spaces', defaultMessage: 'Spaces'});
+            }
 
             return {
                 id: `moveToCategory-${props.channel.id}-${category.id}`,
@@ -108,7 +111,7 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
 
     function filterCategoriesBasedOnChannelType(categories: ChannelCategory[], isDmOrGm = false) {
         if (isDmOrGm) {
-            return categories.filter((category) => category.type !== CategoryTypes.CHANNELS);
+            return categories.filter((category) => category.type !== CategoryTypes.CHANNELS && category.type !== CategoryTypes.SPACES);
         }
 
         return categories.filter((category) => category.type !== CategoryTypes.DIRECT_MESSAGES);
@@ -137,7 +140,7 @@ const ChannelMoveToSubMenuOld = (props: Props) => {
         }
 
         // If we have a mix of channel types, we need to filter out both the DM and Channel categories
-        const filteredCategories = categories.filter((category) => category.type !== CategoryTypes.CHANNELS && category.type !== CategoryTypes.DIRECT_MESSAGES);
+        const filteredCategories = categories.filter((category) => category.type !== CategoryTypes.CHANNELS && category.type !== CategoryTypes.SPACES && category.type !== CategoryTypes.DIRECT_MESSAGES);
         return createSubmenuItemsForCategoryArray(filteredCategories);
     }
 

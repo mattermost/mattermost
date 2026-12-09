@@ -122,6 +122,10 @@ const messages = {
             id: 'channel_attributes.banner.insert_attribute_menu.board',
             defaultMessage: 'Board attributes',
         }),
+        space: defineMessage({
+            id: 'channel_attributes.banner.insert_attribute_menu.space',
+            defaultMessage: 'Space attributes',
+        }),
     },
     valueSet: {
         channel: defineMessage({
@@ -131,6 +135,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_attributes.banner.token_value_set.board',
             defaultMessage: 'Value on this board: {value}',
+        }),
+        space: defineMessage({
+            id: 'channel_attributes.banner.token_value_set.space',
+            defaultMessage: 'Value on this space: {value}',
         }),
     },
 } satisfies Record<string, KindMessages>;

@@ -647,86 +647,107 @@ const messages = {
     joined: {
         channel: defineMessage({id: 'api.channel.join_channel.post_and_forget', defaultMessage: '{username} joined the channel.'}),
         board: defineMessage({id: 'api.channel.join_channel.post_and_forget.board', defaultMessage: '{username} joined the board.'}),
+        space: defineMessage({id: 'api.channel.join_channel.post_and_forget.space', defaultMessage: '{username} joined the space.'}),
     },
     guestJoined: {
         channel: defineMessage({id: 'api.channel.guest_join_channel.post_and_forget', defaultMessage: '{username} joined the channel as a guest.'}),
         board: defineMessage({id: 'api.channel.guest_join_channel.post_and_forget.board', defaultMessage: '{username} joined the board as a guest.'}),
+        space: defineMessage({id: 'api.channel.guest_join_channel.post_and_forget.space', defaultMessage: '{username} joined the space as a guest.'}),
     },
     left: {
         channel: defineMessage({id: 'api.channel.leave.left', defaultMessage: '{username} left the channel.'}),
         board: defineMessage({id: 'api.channel.leave.left.board', defaultMessage: '{username} left the board.'}),
+        space: defineMessage({id: 'api.channel.leave.left.space', defaultMessage: '{username} left the space.'}),
     },
     added: {
         channel: defineMessage({id: 'api.channel.add_member.added', defaultMessage: '{addedUsername} added to the channel by {username}.'}),
         board: defineMessage({id: 'api.channel.add_member.added.board', defaultMessage: '{addedUsername} added to the board by {username}.'}),
+        space: defineMessage({id: 'api.channel.add_member.added.space', defaultMessage: '{addedUsername} added to the space by {username}.'}),
     },
     guestAdded: {
         channel: defineMessage({id: 'api.channel.add_guest.added', defaultMessage: '{addedUsername} added to the channel as a guest by {username}.'}),
         board: defineMessage({id: 'api.channel.add_guest.added.board', defaultMessage: '{addedUsername} added to the board as a guest by {username}.'}),
+        space: defineMessage({id: 'api.channel.add_guest.added.space', defaultMessage: '{addedUsername} added to the space as a guest by {username}.'}),
     },
     removed: {
         channel: defineMessage({id: 'api.channel.remove_member.removed', defaultMessage: '{removedUsername} was removed from the channel'}),
         board: defineMessage({id: 'api.channel.remove_member.removed.board', defaultMessage: '{removedUsername} was removed from the board'}),
+        space: defineMessage({id: 'api.channel.remove_member.removed.space', defaultMessage: '{removedUsername} was removed from the space'}),
     },
     headerUpdatedFrom: {
         channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from', defaultMessage: '{username} updated the channel header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
         board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
+        space: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_from.space', defaultMessage: '{username} updated the space header <br></br><strong>From:</strong> {old} <br></br><strong>To:</strong> {new}'}),
     },
     headerUpdatedTo: {
         channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to', defaultMessage: '{username} updated the channel header to: {new}'}),
         board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.board', defaultMessage: '{username} updated the board header to: {new}'}),
+        space: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.updated_to.space', defaultMessage: '{username} updated the space header to: {new}'}),
     },
     headerRemoved: {
         channel: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed', defaultMessage: '{username} removed the channel header (was: {old})'}),
         board: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed.board', defaultMessage: '{username} removed the board header (was: {old})'}),
+        space: defineMessage({id: 'api.channel.post_update_channel_header_message_and_forget.removed.space', defaultMessage: '{username} removed the space header (was: {old})'}),
     },
     displayNameUpdated: {
         channel: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from', defaultMessage: '{username} updated the channel display name from: {old} to: {new}'}),
         board: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.board', defaultMessage: '{username} updated the board display name from: {old} to: {new}'}),
+        space: defineMessage({id: 'api.channel.post_update_channel_displayname_message_and_forget.updated_from.space', defaultMessage: '{username} updated the space display name from: {old} to: {new}'}),
     },
     convertedToPrivate: {
         channel: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from', defaultMessage: '{username} converted the channel from public to private'}),
         board: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from.board', defaultMessage: '{username} converted the board from public to private'}),
+        space: defineMessage({id: 'api.channel.post_convert_channel_to_private.updated_from.space', defaultMessage: '{username} converted the space from public to private'}),
     },
     purposeUpdatedFrom: {
         channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from', defaultMessage: '{username} updated the channel purpose from: {old} to: {new}'}),
         board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from.board', defaultMessage: '{username} updated the board purpose from: {old} to: {new}'}),
+        space: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_from.space', defaultMessage: '{username} updated the space purpose from: {old} to: {new}'}),
     },
     purposeUpdatedTo: {
         channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to', defaultMessage: '{username} updated the channel purpose to: {new}'}),
         board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to.board', defaultMessage: '{username} updated the board purpose to: {new}'}),
+        space: defineMessage({id: 'app.channel.post_update_channel_purpose_message.updated_to.space', defaultMessage: '{username} updated the space purpose to: {new}'}),
     },
     purposeRemoved: {
         channel: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed', defaultMessage: '{username} removed the channel purpose (was: {old})'}),
         board: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed.board', defaultMessage: '{username} removed the board purpose (was: {old})'}),
+        space: defineMessage({id: 'app.channel.post_update_channel_purpose_message.removed.space', defaultMessage: '{username} removed the space purpose (was: {old})'}),
     },
     archived: {
         channel: defineMessage({id: 'api.channel.delete_channel.archived', defaultMessage: '{username} archived the channel.'}),
         board: defineMessage({id: 'api.channel.delete_channel.archived.board', defaultMessage: '{username} archived the board.'}),
+        space: defineMessage({id: 'api.channel.delete_channel.archived.space', defaultMessage: '{username} archived the space.'}),
     },
     unarchived: {
         channel: defineMessage({id: 'api.channel.restore_channel.unarchived', defaultMessage: '{username} unarchived the channel.'}),
         board: defineMessage({id: 'api.channel.restore_channel.unarchived.board', defaultMessage: '{username} unarchived the board.'}),
+        space: defineMessage({id: 'api.channel.restore_channel.unarchived.space', defaultMessage: '{username} unarchived the space.'}),
     },
     autoTranslationEnabled: {
         channel: defineMessage({id: 'api.channel.auto_translation_change.message.enabled', defaultMessage: '{username} enabled Auto-translation for this channel. All new messages will appear in your preferred language.'}),
         board: defineMessage({id: 'api.channel.auto_translation_change.message.enabled.board', defaultMessage: '{username} enabled Auto-translation for this board. All new messages will appear in your preferred language.'}),
+        space: defineMessage({id: 'api.channel.auto_translation_change.message.enabled.space', defaultMessage: '{username} enabled Auto-translation for this space. All new messages will appear in your preferred language.'}),
     },
     autoTranslationDisabled: {
         channel: defineMessage({id: 'api.channel.auto_translation_change.message.disabled', defaultMessage: '{username} disabled Auto-translation for this channel. All messages will appear in the original language.'}),
         board: defineMessage({id: 'api.channel.auto_translation_change.message.disabled.board', defaultMessage: '{username} disabled Auto-translation for this board. All messages will appear in the original language.'}),
+        space: defineMessage({id: 'api.channel.auto_translation_change.message.disabled.space', defaultMessage: '{username} disabled Auto-translation for this space. All messages will appear in the original language.'}),
     },
     nowShared: {
         channel: defineMessage({id: 'shared_channel.system_message.now_shared', defaultMessage: 'This channel is now shared with {workspaceName}.'}),
         board: defineMessage({id: 'shared_channel.system_message.now_shared.board', defaultMessage: 'This board is now shared with {workspaceName}.'}),
+        space: defineMessage({id: 'shared_channel.system_message.now_shared.space', defaultMessage: 'This space is now shared with {workspaceName}.'}),
     },
     noLongerSharedUnknown: {
         channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown', defaultMessage: 'This channel is no longer shared with another workspace.'}),
         board: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown.board', defaultMessage: 'This board is no longer shared with another workspace.'}),
+        space: defineMessage({id: 'shared_channel.system_message.no_longer_shared_unknown.space', defaultMessage: 'This space is no longer shared with another workspace.'}),
     },
     noLongerShared: {
         channel: defineMessage({id: 'shared_channel.system_message.no_longer_shared', defaultMessage: 'This channel is no longer shared with {workspaceName}.'}),
         board: defineMessage({id: 'shared_channel.system_message.no_longer_shared.board', defaultMessage: 'This board is no longer shared with {workspaceName}.'}),
+        space: defineMessage({id: 'shared_channel.system_message.no_longer_shared.space', defaultMessage: 'This space is no longer shared with {workspaceName}.'}),
     },
 } satisfies Record<string, KindMessages>;
 /* eslint-enable formatjs/enforce-placeholders */

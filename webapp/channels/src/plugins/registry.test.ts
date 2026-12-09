@@ -148,6 +148,52 @@ describe('PluginRegistry — registerChannelTypeOption', () => {
     });
 });
 
+describe('PluginRegistry — registerAddToSpaceCreateAction', () => {
+    const PLUGIN_ID = 'test_plugin';
+
+    beforeEach(() => {
+        mockCurrentStore = createStore(pluginsReducer);
+    });
+
+    function getActions() {
+        return mockCurrentStore.getState().components.AddToSpaceCreateAction;
+    }
+
+    it('stores the text, icon and action under AddToSpaceCreateAction and returns the id', () => {
+        const action = jest.fn();
+        const id = new PluginRegistry(PLUGIN_ID).registerAddToSpaceCreateAction({text: 'New board', icon: 'icon', action});
+
+        expect(typeof id).toBe('string');
+        expect(getActions()).toEqual([expect.objectContaining({id, pluginId: PLUGIN_ID, text: 'New board', icon: 'icon', action})]);
+    });
+
+    it('accepts positional arguments', () => {
+        const action = jest.fn();
+        new PluginRegistry(PLUGIN_ID).registerAddToSpaceCreateAction('New board', action, 'icon');
+
+        expect(getActions()).toEqual([expect.objectContaining({text: 'New board', icon: 'icon', action})]);
+    });
+
+    it('is removed by unregisterComponent', () => {
+        const registry = new PluginRegistry(PLUGIN_ID);
+        const id = registry.registerAddToSpaceCreateAction({text: 'New board', icon: 'icon', action: jest.fn()});
+        registry.registerAddToSpaceCreateAction({text: 'Other', icon: 'icon', action: jest.fn()});
+
+        registry.unregisterComponent(id);
+
+        expect(getActions().map((entry: {text: string}) => entry.text)).toEqual(['Other']);
+    });
+
+    it('is removed when the plugin is removed', () => {
+        new PluginRegistry(PLUGIN_ID).registerAddToSpaceCreateAction({text: 'New board', icon: 'icon', action: jest.fn()});
+        new PluginRegistry('other_plugin').registerAddToSpaceCreateAction({text: 'Other', icon: 'icon', action: jest.fn()});
+
+        mockCurrentStore.dispatch({type: ActionTypes.REMOVED_WEBAPP_PLUGIN, data: {id: PLUGIN_ID}});
+
+        expect(getActions().map((entry: {pluginId: string}) => entry.pluginId)).toEqual(['other_plugin']);
+    });
+});
+
 describe('PluginRegistry — registerChannelKind', () => {
     const PLUGIN_ID = 'test_plugin';
 

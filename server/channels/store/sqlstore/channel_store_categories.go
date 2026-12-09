@@ -41,27 +41,33 @@ func (s SqlChannelStore) CreateInitialSidebarCategories(rctx request.CTX, userId
 
 func (s SqlChannelStore) createInitialSidebarCategoriesT(transaction *sqlxTxWrapper, userId, teamId string) error {
 	query := s.getQueryBuilder().
-		Select("SidebarCategories.Type").
+		Select("SidebarCategories.Type", "SidebarCategories.SortOrder").
 		From("SidebarCategories").
 		Where(sq.Eq{
 			"SidebarCategories.UserId": userId,
 			"SidebarCategories.Type": []model.SidebarCategoryType{
 				model.SidebarCategoryFavorites,
+				model.SidebarCategorySpaces,
 				model.SidebarCategoryChannels,
 				model.SidebarCategoryDirectMessages,
 			},
 			"SidebarCategories.TeamId": teamId,
 		})
 
-	existingTypes := []model.SidebarCategoryType{}
-	err := transaction.SelectBuilder(&existingTypes, query)
+	existing := []struct {
+		Type      model.SidebarCategoryType
+		SortOrder int64
+	}{}
+	err := transaction.SelectBuilder(&existing, query)
 	if err != nil {
 		return errors.Wrap(err, "createInitialSidebarCategoriesT: failed to select existing categories")
 	}
 
-	hasCategoryOfType := make(map[model.SidebarCategoryType]bool, len(existingTypes))
-	for _, existingType := range existingTypes {
-		hasCategoryOfType[existingType] = true
+	hasCategoryOfType := make(map[model.SidebarCategoryType]bool, len(existing))
+	sortOrderOfType := make(map[model.SidebarCategoryType]int64, len(existing))
+	for _, category := range existing {
+		hasCategoryOfType[category.Type] = true
+		sortOrderOfType[category.Type] = category.SortOrder
 	}
 
 	insertBuilder := s.getQueryBuilder().Insert("SidebarCategories").
@@ -82,6 +88,17 @@ func (s SqlChannelStore) createInitialSidebarCategoriesT(transaction *sqlxTxWrap
 		hasInsert = true
 	}
 
+	if !hasCategoryOfType[model.SidebarCategorySpaces] {
+		// A Spaces category that is added to a user who already has a Channels category goes right above it, wherever
+		// the user has moved it to, and the default sort order is only used when the Channels category is created too.
+		spacesSortOrder := int64(model.DefaultSidebarSortOrderSpaces)
+		if hasCategoryOfType[model.SidebarCategoryChannels] {
+			spacesSortOrder = sortOrderOfType[model.SidebarCategoryChannels] - 1
+		}
+		insertBuilder = insertBuilder.Values(model.SpacesCategoryId(userId, teamId), userId, teamId, spacesSortOrder, model.SidebarCategorySortDefault, model.SidebarCategorySpaces, "Spaces" /* This will be retranslated by the client into the user's locale */, false, false)
+		hasInsert = true
+	}
+
 	if !hasCategoryOfType[model.SidebarCategoryChannels] {
 		channelsCategoryId := fmt.Sprintf("%s_%s_%s", model.SidebarCategoryChannels, userId, teamId)
 		insertBuilder = insertBuilder.Values(channelsCategoryId, userId, teamId, model.DefaultSidebarSortOrderChannels, model.SidebarCategorySortDefault, model.SidebarCategoryChannels, "Channels" /* This will be retranslated by the client into the user's locale */, false, false)
@@ -95,6 +112,8 @@ func (s SqlChannelStore) createInitialSidebarCategoriesT(transaction *sqlxTxWrap
 	}
 
 	if hasInsert {
+		// The IDs are deterministic, so a category that a concurrent call has created in the meantime is not an error.
+		insertBuilder = insertBuilder.Suffix("ON CONFLICT (Id) DO NOTHING")
 		_, err = transaction.ExecBuilder(insertBuilder)
 		if err != nil {
 			return errors.Wrap(err, "createInitialSidebarCategoriesT: failed to insert categories")
@@ -448,6 +467,24 @@ func (s SqlChannelStore) getOrphanedSidebarChannels(db sqlxExecutor, userId stri
 	}
 
 	return channels, nil
+}
+
+// GetOrphanedSidebarChannelIDs returns the IDs of the user's open and private channels on a team that aren't explicitly in
+// any category, which are the channels that the Channels category shows on top of its own.
+//
+// It reads from the master, as it is used to settle where the channels that a request has just placed in a category
+// are shown.
+func (s SqlChannelStore) GetOrphanedSidebarChannelIDs(userId, teamId string) ([]string, error) {
+	orphans, err := s.getOrphanedSidebarChannels(s.GetMaster(), userId, teamId, true, false)
+	if err != nil {
+		return nil, errors.Wrap(err, "failed to get orphaned sidebar channels")
+	}
+
+	ids := make([]string, 0, len(orphans))
+	for _, orphan := range orphans {
+		ids = append(ids, orphan.Id)
+	}
+	return ids, nil
 }
 
 func (s SqlChannelStore) GetSidebarCategory(categoryId string) (*model.SidebarCategoryWithChannels, error) {

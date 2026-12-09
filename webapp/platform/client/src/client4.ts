@@ -132,6 +132,7 @@ import type {Scheme} from '@mattermost/types/schemes';
 import type {Session} from '@mattermost/types/sessions';
 import type {CompleteOnboardingRequest} from '@mattermost/types/setup';
 import type {RemoteClusterInfo, SharedChannelRemote} from '@mattermost/types/shared_channels';
+import type {SpaceChildResult, SpaceSummary} from '@mattermost/types/spaces';
 import type {
     GetTeamMembersOpts,
     MemberInviteProfile,
@@ -1833,6 +1834,34 @@ export default class Client4 {
         );
     };
 
+    createSpace = (teamId: string, channel: PartialExcept<Channel, 'name' | 'display_name' | 'type'>) => {
+        return this.doFetch<ServerChannel>(
+            `${this.getTeamRoute(teamId)}/spaces`,
+            {method: 'post', body: JSON.stringify(channel)},
+        );
+    };
+
+    getSpaces = (teamId: string) => {
+        return this.doFetch<SpaceSummary[]>(
+            `${this.getTeamRoute(teamId)}/spaces`,
+            {method: 'get'},
+        );
+    };
+
+    addSpaceChildren = (spaceId: string, channelIds: string[]) => {
+        return this.doFetch<SpaceChildResult[]>(
+            `${this.getChannelRoute(spaceId)}/space/children`,
+            {method: 'post', body: JSON.stringify({channel_ids: channelIds})},
+        );
+    };
+
+    removeSpaceChild = (spaceId: string, childId: string) => {
+        return this.doFetch<StatusOK>(
+            `${this.getChannelRoute(spaceId)}/space/children/${childId}`,
+            {method: 'delete'},
+        );
+    };
+
     createDirectChannel = (userIds: string[]) => {
         return this.doFetch<ServerChannel>(
             `${this.getChannelsRoute()}/direct`,
@@ -1945,7 +1974,7 @@ export default class Client4 {
 
     getAllTeamsChannels = () => {
         return this.doFetch<ServerChannel[]>(
-            `${this.getUsersRoute()}/me/channels`,
+            `${this.getUsersRoute()}/me/channels${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -1966,14 +1995,14 @@ export default class Client4 {
 
     getMyChannels = (teamId: string, includeDeleted = false) => {
         return this.doFetch<ServerChannel[]>(
-            `${this.getUserRoute('me')}/teams/${teamId}/channels${buildQueryString({include_deleted: includeDeleted})}`,
+            `${this.getUserRoute('me')}/teams/${teamId}/channels${buildQueryString({include_deleted: includeDeleted, include_spaces: true})}`,
             {method: 'get'},
         );
     };
 
     getAllChannelsMembers = (userId: string, page = 0, perPage = PER_PAGE_DEFAULT) => {
         return this.doFetch<ChannelMembership[]>(
-            `${this.getUserRoute(userId)}/channel_members${buildQueryString({page, per_page: perPage})}`,
+            `${this.getUserRoute(userId)}/channel_members${buildQueryString({page, per_page: perPage, include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -1987,7 +2016,7 @@ export default class Client4 {
 
     getMyChannelMembers = (teamId: string) => {
         return this.doFetch<ChannelMembership[]>(
-            `${this.getUserRoute('me')}/teams/${teamId}/channels/members`,
+            `${this.getUserRoute('me')}/teams/${teamId}/channels/members${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
@@ -2225,11 +2254,17 @@ export default class Client4 {
         const includeDeleted = Boolean(opts.include_deleted);
         const nonAdminSearch = Boolean(opts.nonAdminSearch);
         const excludeRemote = Boolean(opts.exclude_remote);
-        let queryParams: {include_deleted?: boolean; system_console?: boolean; exclude_remote?: boolean} = {include_deleted: includeDeleted, exclude_remote: excludeRemote};
+        let queryParams: {include_deleted?: boolean; system_console?: boolean; exclude_remote?: boolean; include_spaces?: boolean} = {include_deleted: includeDeleted, exclude_remote: excludeRemote};
         if (nonAdminSearch) {
             queryParams = {system_console: false};
             delete body.nonAdminSearch;
         }
+
+        // The server leaves spaces out of channel searches unless asked, and the body never carries the flag.
+        if (opts.includeSpaces) {
+            queryParams.include_spaces = true;
+        }
+        delete body.includeSpaces;
         return this.doFetch<ChannelWithTeamData[] | ChannelsWithTotalCount>(
             `${this.getChannelsRoute()}/search${buildQueryString(queryParams)}`,
             {method: 'post', body: JSON.stringify(body), signal: opts.signal},
@@ -2292,21 +2327,21 @@ export default class Client4 {
 
     getChannelCategories = (userId: string, teamId: string) => {
         return this.doFetch<OrderedChannelCategories>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
 
     createChannelCategory = (userId: string, teamId: string, category: Partial<ChannelCategory>) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'post', body: JSON.stringify(category)},
         );
     };
 
     updateChannelCategories = (userId: string, teamId: string, categories: ChannelCategory[]) => {
         return this.doFetch<ChannelCategory[]>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}${buildQueryString({include_spaces: true})}`,
             {method: 'put', body: JSON.stringify(categories)},
         );
     };
@@ -2327,14 +2362,14 @@ export default class Client4 {
 
     getChannelCategory = (userId: string, teamId: string, categoryId: string) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}/${categoryId}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}/${categoryId}${buildQueryString({include_spaces: true})}`,
             {method: 'get'},
         );
     };
 
     updateChannelCategory = (userId: string, teamId: string, category: ChannelCategory) => {
         return this.doFetch<ChannelCategory>(
-            `${this.getChannelCategoriesRoute(userId, teamId)}/${category.id}`,
+            `${this.getChannelCategoriesRoute(userId, teamId)}/${category.id}${buildQueryString({include_spaces: true})}`,
             {method: 'put', body: JSON.stringify(category)},
         );
     };

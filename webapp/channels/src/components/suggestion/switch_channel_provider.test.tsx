@@ -1922,6 +1922,39 @@ describe('SwitchChannelSuggestion', () => {
         expect(suggestion).toHaveAccessibleDescription(`~${channel2.name} Private channel`);
     });
 
+    test('should show a space with the space icon and label, and no channel handle', () => {
+        const space = TestHelper.getChannelMock({id: 'space1', team_id: 'team1', name: 'roadmap_space', display_name: 'Roadmap', type: General.PRIVATE_CHANNEL});
+
+        const {container} = renderWithContext(
+            <ConnectedSwitchChannelSuggestion
+                {...baseProps}
+                term={space.name}
+                item={{
+                    channel: space,
+                    name: space.name,
+                    deactivated: false,
+                }}
+            />,
+            {
+                ...getBaseState([team1], [space]),
+                entities: {
+                    ...getBaseState([team1], [space]).entities,
+                    general: {config: {FeatureFlagSpaces: 'true'}},
+                    spaces: {byTeam: {team1: [{id: 'space1', team_id: 'team1', name: space.name, display_name: space.display_name}]}},
+                },
+            },
+        );
+
+        const suggestion = document.getElementById(baseProps.id);
+
+        expect(screen.getByLabelText('Space')).toBeInTheDocument();
+        expect(container.querySelector('.icon-layers-outline')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Private channel')).not.toBeInTheDocument();
+        expect(screen.queryByText(`~${space.name}`)).not.toBeInTheDocument();
+        expect(suggestion).toHaveAccessibleName(space.display_name);
+        expect(suggestion).toHaveAccessibleDescription('Space');
+    });
+
     test('should show if the channel has a draft instead of the channel type', () => {
         const channel1 = TestHelper.getChannelMock({id: 'channel1', team_id: 'team1', name: 'channel_one', display_name: 'Channel One'});
         const channel2 = TestHelper.getChannelMock({id: 'channel2', team_id: 'team1', name: 'channel_two', display_name: 'Channel Two'});

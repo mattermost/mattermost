@@ -1,0 +1,62 @@
+#SidebarContainer {
+    .SidebarSpaceRow {
+        .SidebarChannelLinkLabel {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        &.SidebarSpaceRow--combineTarget {
+            border-radius: 4px;
+            background: rgba(var(--sidebar-text-rgb), 0.16);
+            box-shadow: inset 0 0 0 1px rgba(var(--sidebar-text-rgb), 0.64);
+
+            .SidebarLink,
+            .SidebarSpaceRow__static {
+                background: transparent;
+                color: var(--sidebar-text);
+            }
+        }
+    }
+
+    .SidebarSpaceRow__static {
+        position: relative;
+        display: flex;
+        width: 100%;
+        height: 32px;
+        align-items: center;
+        padding: 0 var(--spacing-l) 0 19px;
+        color: rgba(var(--sidebar-text-rgb), 0.72);
+        cursor: default;
+        font-size: 14px;
+        user-select: none;
+
+        > i {
+            display: flex;
+            margin: 0 6px 0 -2px;
+            font-size: 18px;
+        }
+
+        .SidebarChannelLinkLabel_wrapper {
+            min-width: 0;
+        }
+    }
+
+    .SidebarSpaceRow__description {
+        position: absolute;
+        overflow: hidden;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+        white-space: nowrap;
+    }
+
+    .SidebarChannel.SidebarChannel--nested .SidebarLink {
+        padding-left: calc(19px + var(--spacing-xl));
+    }
+
+    .SidebarChannel.SidebarChannel--hiddenForDrag {
+        height: 0 !important;
+        transition: none;
+    }
+}

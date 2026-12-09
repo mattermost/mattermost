@@ -30,6 +30,7 @@ import scheduledPosts from './scheduled_posts';
 import schemes from './schemes';
 import search from './search';
 import sharedChannels from './shared_channels';
+import spaces from './spaces';
 import teams from './teams';
 import threads from './threads';
 import typing from './typing';
@@ -69,4 +70,5 @@ export default combineReducers({
     properties,
     renderPermissions,
     health,
+    spaces,
 });

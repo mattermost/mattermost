@@ -38,6 +38,7 @@ import {
     hasAutotranslationBecomeEnabled,
     isManuallyUnread,
 } from 'mattermost-redux/selectors/entities/channels';
+import {isSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import type {GetStateFunc, ActionFunc, ActionFuncAsync} from 'mattermost-redux/types/actions';
 import {DelayedDataLoader} from 'mattermost-redux/utils/data_loader';
@@ -60,21 +61,10 @@ export function selectChannel(channelId: string) {
     };
 }
 
-export function createChannel(channel: Channel, userId: string): ActionFuncAsync<Channel> {
+// addCreatedChannelToStore adds a channel that the current user just created, and their membership of it, to the store.
+// A space has no summary yet, so the caller says when it is one.
+export function addCreatedChannelToStore(created: ServerChannel, userId: string, isSpace = false): ActionFuncAsync<Channel> {
     return async (dispatch, getState) => {
-        let created;
-        try {
-            created = await Client4.createChannel(channel);
-        } catch (error) {
-            forceLogoutIfNecessary(error, dispatch, getState);
-            dispatch({
-                type: ChannelTypes.CREATE_CHANNEL_FAILURE,
-                error,
-            });
-            dispatch(logError(error));
-            return {error};
-        }
-
         const member = {
             channel_id: created.id,
             user_id: userId,
@@ -105,9 +95,28 @@ export function createChannel(channel: Channel, userId: string): ActionFuncAsync
             },
         ]));
 
-        dispatch(addChannelToInitialCategory(created, true));
+        dispatch(addChannelToInitialCategory(created, true, isSpace || undefined));
 
         return {data: created};
+    };
+}
+
+export function createChannel(channel: Channel, userId: string): ActionFuncAsync<Channel> {
+    return async (dispatch, getState) => {
+        let created;
+        try {
+            created = await Client4.createChannel(channel);
+        } catch (error) {
+            forceLogoutIfNecessary(error, dispatch, getState);
+            dispatch({
+                type: ChannelTypes.CREATE_CHANNEL_FAILURE,
+                error,
+            });
+            dispatch(logError(error));
+            return {error};
+        }
+
+        return dispatch(addCreatedChannelToStore(created, userId));
     };
 }
 
@@ -1410,7 +1419,7 @@ export function favoriteChannel(channelId: string): ActionFuncAsync {
     };
 }
 
-// unfavoriteChannel moves the provided channel into the current team's Channels/DMs category.
+// unfavoriteChannel moves the provided channel into the current team's Channels, Spaces or DMs category.
 export function unfavoriteChannel(channelId: string): ActionFuncAsync {
     return async (dispatch, getState) => {
         const state = getState();
@@ -1419,11 +1428,16 @@ export function unfavoriteChannel(channelId: string): ActionFuncAsync {
             return {data: false};
         }
 
-        const category = getCategoryInTeamByType(
-            state,
-            channel.team_id || getCurrentTeamId(state),
-            channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL ? CategoryTypes.DIRECT_MESSAGES : CategoryTypes.CHANNELS,
-        );
+        const teamId = channel.team_id || getCurrentTeamId(state);
+        let category;
+        if (channel.type === General.DM_CHANNEL || channel.type === General.GM_CHANNEL) {
+            category = getCategoryInTeamByType(state, teamId, CategoryTypes.DIRECT_MESSAGES);
+        } else {
+            if (isSpaceChannel(state, channel.id)) {
+                category = getCategoryInTeamByType(state, teamId, CategoryTypes.SPACES);
+            }
+            category ||= getCategoryInTeamByType(state, teamId, CategoryTypes.CHANNELS);
+        }
 
         if (!category) {
             return {data: false};

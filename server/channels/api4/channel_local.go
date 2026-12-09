@@ -50,6 +50,11 @@ func localCreateChannel(c *Context, w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if channel.SpaceId != "" {
+		c.SetInvalidParamWithDetails("space_id", "cannot create a channel inside a space via the local /channels endpoint")
+		return
+	}
+
 	auditRec := c.MakeAuditRecord(model.AuditEventLocalCreateChannel, model.AuditStatusFail)
 	defer c.LogAuditRec(auditRec)
 	model.AddEventParameterAuditableToAuditRec(auditRec, "channel", channel)

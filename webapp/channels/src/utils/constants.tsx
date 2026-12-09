@@ -150,6 +150,8 @@ export const Preferences = {
     // In CATEGORY_SIDEBAR_SETTINGS: a JSON array of the product rail items the user moved into its More menu.
     PRODUCT_RAIL_HIDDEN_ITEMS: 'product_rail_hidden_items',
 
+    // In CATEGORY_SIDEBAR_SETTINGS: whether the user collapsed the Spaces section of the sidebar.
+
     // In CATEGORY_SIDEBAR_SETTINGS: a JSON array of product rail item ids in the order the user dragged them into.
     PRODUCT_RAIL_ORDER: 'product_rail_order',
     CLOUD_UPGRADE_BANNER: 'cloud_upgrade_banner',
@@ -427,6 +429,8 @@ export const ModalIdentifiers = {
     REMOVE_NEXT_STEPS_MODAL: 'remove_next_steps_modal',
     MORE_CHANNELS: 'more_channels',
     NEW_CHANNEL_MODAL: 'new_channel_modal',
+    NEW_SPACE_MODAL: 'new_space_modal',
+    ADD_TO_SPACE: 'add_to_space',
     DND_CUSTOM_TIME_PICKER: 'dnd_custom_time_picker',
     POST_REMINDER_CUSTOM_TIME_PICKER: 'post_reminder_custom_time_picker',
     POST_ATTRIBUTES: 'post_attributes',

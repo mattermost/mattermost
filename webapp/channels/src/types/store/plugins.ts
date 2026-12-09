@@ -74,6 +74,7 @@ export type PluginsState = {
         ChannelToast: ChannelToastComponent[];
         SidebarChannelLinkLabel: SidebarChannelLinkLabelComponent[];
         SidebarBrowseOrAddChannelMenu: SidebarBrowseOrAddChannelMenuAction[];
+        AddToSpaceCreateAction: AddToSpaceCreateAction[];
         ChannelTypeOption: ChannelTypeOptionComponent[];
         ChannelIconOverride: ChannelIconOverrideRegistration[];
         ChannelKind: ChannelKindRegistration[];
@@ -496,6 +497,12 @@ export type SidebarBrowseOrAddChannelMenuAction = PluginComponent & {
     placement?: 'default' | 'afterCreateChannel';
 };
 
+export type AddToSpaceCreateAction = PluginComponent & {
+    text: PluggableText;
+    action: (spaceId: string, teamId: string) => void;
+    icon: React.ReactNode;
+};
+
 export type ChannelIconOverrideRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;
     iconName: IconGlyphTypes;
@@ -505,8 +512,11 @@ export type ChannelIconOverrideRegistration = PluginComponent & {
 export const CHANNEL_KINDS = ['board'] as const;
 export type RegisteredChannelKind = typeof CHANNEL_KINDS[number];
 
-/** The kind of a channel, which picks the words the webapp names it with: a registered kind, or 'channel'. */
-export type ChannelKind = 'channel' | RegisteredChannelKind;
+/**
+ * The kind of a channel, which picks the words the webapp names it with: 'space' for a space (never
+ * registered by a plugin; the server marks it), a registered kind, or 'channel'.
+ */
+export type ChannelKind = 'channel' | 'space' | RegisteredChannelKind;
 
 export type ChannelKindRegistration = PluginComponent & {
     matcher: (state: GlobalState, channel: Channel) => boolean;

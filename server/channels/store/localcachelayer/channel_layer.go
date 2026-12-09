@@ -255,6 +255,80 @@ func (s LocalCacheChannelStore) Update(rctx request.CTX, channel *model.Channel)
 	return updatedChannel, err
 }
 
+func (s LocalCacheChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error) {
+	// The by-name entry of the team the channel is leaving is only known from the stored channel.
+	var previous *model.Channel
+	if channels, getErr := s.ChannelStore.GetMany([]string{channel.Id}, false); getErr == nil && len(channels) == 1 {
+		previous = channels[0]
+	}
+
+	updatedChannel, previousSpaceID, err := s.ChannelStore.UpdateAndRemoveFromSpace(rctx, channel)
+	if err == nil {
+		if previous != nil {
+			s.InvalidateChannelByName(previous.TeamId, previous.Name)
+		}
+		s.InvalidateChannelByName(channel.TeamId, channel.Name)
+		s.rootStore.doInvalidateCacheCluster(s.rootStore.channelByIdCache, channel.Id, nil)
+	}
+	return updatedChannel, previousSpaceID, err
+}
+
+func (s LocalCacheChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+	err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
+	s.invalidateChannelsAfterSpaceChange(channelIDs)
+	return err
+}
+
+func (s LocalCacheChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error) {
+	changed, err := s.ChannelStore.SetSpaceIdIfCurrent(channelIDs, expectedSpaceID, spaceID)
+	s.invalidateChannelsAfterSpaceChange(channelIDs)
+	return changed, err
+}
+
+func (s LocalCacheChannelStore) ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error) {
+	changed, err := s.ChannelStore.ClearSpaceIdForChannel(channelID, expectedSpaceID)
+	s.invalidateChannelsAfterSpaceChange([]string{channelID})
+	return changed, err
+}
+
+// invalidateChannelsAfterSpaceChange drops the cached copies of channels whose space was written. The
+// by-name cache holds whole channels too, so the channels are looked up to find their names. A failed
+// write may still have changed rows, so whatever the lookup finds is invalidated regardless. When the
+// lookup fails the names are not known, so the whole by-name cache is cleared on every node instead of
+// leaving entries that still carry the old space.
+func (s LocalCacheChannelStore) invalidateChannelsAfterSpaceChange(channelIDs []string) {
+	if len(channelIDs) > 0 {
+		channels, getErr := s.ChannelStore.GetMany(channelIDs, false)
+		if getErr != nil {
+			s.rootStore.doClearCacheCluster(s.rootStore.channelByNameCache)
+			if s.rootStore.metrics != nil {
+				s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByNameCache.Name())
+			}
+		} else {
+			for _, channel := range channels {
+				s.InvalidateChannelByName(channel.TeamId, channel.Name)
+			}
+		}
+	}
+	for _, channelID := range channelIDs {
+		s.InvalidateChannel(channelID)
+	}
+}
+
+func (s LocalCacheChannelStore) ClearSpaceId(spaceID string) error {
+	err := s.ChannelStore.ClearSpaceId(spaceID)
+
+	// The affected channels are not known to the caller, and may include deleted ones that the
+	// by-name caches can still serve, so drop both caches entirely.
+	s.rootStore.doClearCacheCluster(s.rootStore.channelByIdCache)
+	s.rootStore.doClearCacheCluster(s.rootStore.channelByNameCache)
+	if s.rootStore.metrics != nil {
+		s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByIdCache.Name())
+		s.rootStore.metrics.IncrementMemCacheInvalidationCounter(s.rootStore.channelByNameCache.Name())
+	}
+	return err
+}
+
 func (s LocalCacheChannelStore) Get(id string, allowFromCache bool) (*model.Channel, error) {
 	if allowFromCache {
 		var cacheItem *model.Channel

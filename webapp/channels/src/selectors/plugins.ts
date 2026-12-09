@@ -164,6 +164,14 @@ export const getSidebarBrowseOrAddChannelMenuPluginComponents = createSelector(
     },
 );
 
+export const getAddToSpaceCreateActionPluginComponents = createSelector(
+    'getAddToSpaceCreateActionPluginComponents',
+    (state: GlobalState) => state.plugins.components.AddToSpaceCreateAction,
+    (components = []) => {
+        return components;
+    },
+);
+
 export const getMainMenuPluginComponents = createSelector(
     'getMainMenuPluginComponents',
     (state: GlobalState) => state.plugins.components.MainMenu,

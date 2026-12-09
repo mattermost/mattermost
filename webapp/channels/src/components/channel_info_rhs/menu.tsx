@@ -123,6 +123,10 @@ const messages = {
             id: 'channel_info_rhs.menu.title.board',
             defaultMessage: 'Board Info Actions',
         }),
+        space: defineMessage({
+            id: 'channel_info_rhs.menu.title.space',
+            defaultMessage: 'Space info actions',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 
@@ -156,7 +160,8 @@ export default function Menu(props: MenuProps) {
     const channelKind = useChannelKind(channel);
     const [loadingStats, setLoadingStats] = useState(true);
 
-    const showNotificationPreferences = channel.type !== Constants.DM_CHANNEL && !isArchived;
+    const isSpace = channelKind === 'space';
+    const showNotificationPreferences = channel.type !== Constants.DM_CHANNEL && !isArchived && !isSpace;
     const showMembers = channel.type !== Constants.DM_CHANNEL;
     const showChannelSettings = channel.type !== Constants.DM_CHANNEL && channel.type !== Constants.GM_CHANNEL && !isArchived;
     const fileCount = channelStats?.files_count >= 0 ? channelStats?.files_count : 0;
@@ -224,17 +229,19 @@ export default function Menu(props: MenuProps) {
                     onClick={() => actions.showChannelMembers(channel.id)}
                 />
             )}
-            <MenuItem
-                icon={<i className='icon icon-pin-outline'/>}
-                text={formatMessage({
-                    id: 'channel_info_rhs.menu.pinned',
-                    defaultMessage: 'Pinned messages',
-                })}
-                opensSubpanel={true}
-                badge={channelStats?.pinnedpost_count}
-                onClick={() => actions.showPinnedPosts(channel.id)}
-            />
-            {showFiles && (
+            {!isSpace && (
+                <MenuItem
+                    icon={<i className='icon icon-pin-outline'/>}
+                    text={formatMessage({
+                        id: 'channel_info_rhs.menu.pinned',
+                        defaultMessage: 'Pinned messages',
+                    })}
+                    opensSubpanel={true}
+                    badge={channelStats?.pinnedpost_count}
+                    onClick={() => actions.showPinnedPosts(channel.id)}
+                />
+            )}
+            {showFiles && !isSpace && (
                 <MenuItem
                     icon={<i className='icon icon-file-text-outline'/>}
                     text={formatMessage({
@@ -246,7 +253,7 @@ export default function Menu(props: MenuProps) {
                     onClick={() => actions.showChannelFiles(channel.id)}
                 />
             )}
-            {pluginItems.map((item) => (
+            {!isSpace && pluginItems.map((item) => (
                 <MenuItem
                     key={item.id}
                     id={`channelInfoRHSPlugin_${item.id}`}

@@ -22,7 +22,7 @@ import QuickInput from 'components/quick_input';
 import SharedChannelIndicator from 'components/shared_channel_indicator';
 import CheckboxCheckedIcon from 'components/widgets/icons/checkbox_checked_icon';
 
-import {getChannelKind, type KindMessages} from 'utils/channel_kind';
+import {getChannelKind, type KindMessages, type ListKind, type ListKindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 import {isKeyPressed} from 'utils/keyboard';
 
@@ -36,7 +36,7 @@ const NEXT_BUTTON_TIMEOUT_MILLISECONDS = 500;
 
 // The words that name the list as a whole, for a list of channels or of boards (Browse Boards).
 /* eslint-disable formatjs/enforce-placeholders -- values are passed where each message is rendered */
-const listMessages: Record<string, KindMessages> = {
+const listMessages: Record<string, ListKindMessages> = {
     noArchived: {
         channel: defineMessage({id: 'more_channels.noArchived', defaultMessage: 'No archived channels'}),
         board: defineMessage({id: 'more_channels.noArchived.board', defaultMessage: 'No archived boards'}),
@@ -143,7 +143,7 @@ interface Props extends WrappedComponentProps {
     channelKinds?: Record<string, ChannelKind>;
 
     // What the list holds as a whole ('board' for Browse Boards), which picks the words naming it.
-    kind?: ChannelKind;
+    kind?: ListKind;
 }
 
 type State = {
@@ -545,7 +545,7 @@ export class SearchableChannelList extends React.PureComponent<Props, State> {
     handleArchivedChecked = () => {
         this.props.hideArchivedChannelsPreference(!this.props.rememberHideArchivedChannelsChecked);
     };
-    listKind = (): ChannelKind => this.props.kind ?? 'channel';
+    listKind = (): ListKind => this.props.kind ?? 'channel';
 
     getEmptyStateMessage = () => {
         if (this.state.channelSearchValue.length > 0) {
@@ -1042,6 +1042,10 @@ const kindMessages = {
             id: 'more_channels.discoverable.aria.board',
             defaultMessage: 'Discoverable private board',
         }),
+        space: defineMessage({
+            id: 'more_channels.discoverable.aria.space',
+            defaultMessage: 'Discoverable private space',
+        }),
     },
     channelPurpose: {
         channel: defineMessage({
@@ -1052,6 +1056,10 @@ const kindMessages = {
             id: 'more_channels.channel_purpose.board',
             defaultMessage: 'Board Information: Membership Indicator: Joined, Member count {memberCount}, Purpose: {channelPurpose}',
         }),
+        space: defineMessage({
+            id: 'more_channels.channel_purpose.space',
+            defaultMessage: 'Space information: Membership Indicator: Joined, Member count {memberCount}, Purpose: {channelPurpose}',
+        }),
     },
     joinedChannel: {
         channel: defineMessage({
@@ -1061,6 +1069,10 @@ const kindMessages = {
         board: defineMessage({
             id: 'more_channels.joinedChannel.board',
             defaultMessage: 'Joined board {channelName}',
+        }),
+        space: defineMessage({
+            id: 'more_channels.joinedChannel.space',
+            defaultMessage: 'Joined space {channelName}',
         }),
     },
 } satisfies Record<string, KindMessages>;

@@ -15,7 +15,7 @@ import {
     userEvent,
     fireEvent,
 } from 'tests/react_testing_utils';
-import {boardChannelsState} from 'utils/channel_kind_test_utils';
+import {boardChannelsState, spaceChannelsState} from 'utils/channel_kind_test_utils';
 import Constants, {ModalIdentifiers} from 'utils/constants';
 
 jest.mock('selectors/views/channel_settings', () => ({
@@ -335,6 +335,30 @@ describe('channel_info_rhs/menu', () => {
         expect(screen.getByText('Board Settings')).toBeInTheDocument();
         expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
         expect(screen.getByLabelText('Board Info Actions')).toBeInTheDocument();
+    });
+
+    test('should display Space settings for a space and leave out what a space has no use for', async () => {
+        mockedCanAccessChannelSettings.mockReturnValue(true);
+        const props = {
+            ...defaultProps,
+            channel: {id: 'space1', type: Constants.OPEN_CHANNEL} as Channel,
+        };
+
+        renderWithContext(
+            <Menu
+                {...props}
+            />,
+            spaceChannelsState('team1', 'space1'),
+        );
+        await act(async () => props.actions.getChannelStats());
+
+        expect(screen.getByText('Space settings')).toBeInTheDocument();
+        expect(screen.queryByText('Channel Settings')).not.toBeInTheDocument();
+        expect(screen.getByLabelText('Space info actions')).toBeInTheDocument();
+        expect(screen.getByText('Members')).toBeInTheDocument();
+        expect(screen.queryByText('Notification Preferences')).not.toBeInTheDocument();
+        expect(screen.queryByText('Pinned messages')).not.toBeInTheDocument();
+        expect(screen.queryByText('Files')).not.toBeInTheDocument();
     });
 
     test('should display and invoke plugin Channel Info menu items', async () => {

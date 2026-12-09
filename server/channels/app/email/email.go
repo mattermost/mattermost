@@ -747,40 +747,55 @@ func (es *Service) SendMagicLinkEmailSelfService(
 	return nil
 }
 
+// teamAndChannelsInviteWording returns the subject and the title of the invitation to a team and
+// to channels. A channel that is a space is worded as a space, so an invitation to only spaces, or to
+// both, does not call them channels.
+func (es *Service) teamAndChannelsInviteWording(inviteData InviteEmailData) (string, string) {
+	channelsLen := len(inviteData.Channels)
+	spaceIDs := es.spaceIDSet()
+
+	spacesLen := 0
+	for _, channel := range inviteData.Channels {
+		if spaceIDs[channel.Id] {
+			spacesLen++
+		}
+	}
+
+	params := map[string]any{
+		"SenderName":      inviteData.SenderName,
+		"TeamDisplayName": inviteData.Team.DisplayName,
+		"ChannelsLen":     channelsLen,
+		"SiteName":        es.config().TeamSettings.SiteName,
+	}
+	if channelsLen == 1 {
+		params["ChannelName"] = inviteData.Channels[0].DisplayName
+	}
+
+	switch {
+	case channelsLen == 1 && spacesLen == 1:
+		return i18n.T("api.templates.invite_team_and_space_subject", params),
+			i18n.T("api.templates.invite_team_and_space_body.title", params)
+	case channelsLen == 1:
+		return i18n.T("api.templates.invite_team_and_channel_subject", params),
+			i18n.T("api.templates.invite_team_and_channel_body.title", params)
+	case spacesLen == channelsLen && channelsLen > 1:
+		return i18n.T("api.templates.invite_team_and_spaces_subject", params),
+			i18n.T("api.templates.invite_team_and_spaces_body.title", params)
+	case spacesLen > 0:
+		return i18n.T("api.templates.invite_team_and_channels_and_spaces_subject", params),
+			i18n.T("api.templates.invite_team_and_channels_and_spaces_body.title", params)
+	default:
+		return i18n.T("api.templates.invite_team_and_channels_subject", params),
+			i18n.T("api.templates.invite_team_and_channels_body.title", params)
+	}
+}
+
 func (es *Service) SendInviteEmailsToTeamAndChannels(rctx request.CTX, inviteData InviteEmailData) ([]*model.EmailInviteWithError, error) {
 	if err := es.checkInviteRateLimit(rctx, inviteData); err != nil {
 		return nil, err
 	}
 
-	channelsLen := len(inviteData.Channels)
-
-	subject := i18n.T("api.templates.invite_team_and_channels_subject", map[string]any{
-		"SenderName":      inviteData.SenderName,
-		"TeamDisplayName": inviteData.Team.DisplayName,
-		"ChannelsLen":     channelsLen,
-		"SiteName":        es.config().TeamSettings.SiteName})
-
-	title := i18n.T("api.templates.invite_team_and_channels_body.title", map[string]any{
-		"SenderName":      inviteData.SenderName,
-		"ChannelsLen":     channelsLen,
-		"TeamDisplayName": inviteData.Team.DisplayName})
-
-	if channelsLen == 1 {
-		channelName := inviteData.Channels[0].DisplayName
-
-		subject = i18n.T("api.templates.invite_team_and_channel_subject",
-			map[string]any{"SenderName": inviteData.SenderName,
-				"TeamDisplayName": inviteData.Team.DisplayName,
-				"ChannelName":     channelName,
-				"SiteName":        es.config().TeamSettings.SiteName},
-		)
-
-		title = i18n.T("api.templates.invite_team_and_channel_body.title", map[string]any{
-			"SenderName":      inviteData.SenderName,
-			"ChannelName":     channelName,
-			"TeamDisplayName": inviteData.Team.DisplayName,
-		})
-	}
+	subject, title := es.teamAndChannelsInviteWording(inviteData)
 
 	var invitesWithErrors []*model.EmailInviteWithError
 	for _, invite := range inviteData.Invites {

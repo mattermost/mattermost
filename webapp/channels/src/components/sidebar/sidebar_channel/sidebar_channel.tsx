@@ -37,6 +37,8 @@ function SidebarChannel({
     channelIndex,
     isAutoSortedCategory,
     autoSortedCategoryIds,
+    isNested = false,
+    isHiddenForDrag = false,
 }: Props) {
     const [show, setShow] = useState(true);
     const childrenRegistrations = useSelector((state: GlobalState) => getSidebarChannelChildrenRegistrations(state, channel), shallowEqual);
@@ -146,6 +148,8 @@ function SidebarChannel({
                                 selectedDragging: isChannelSelected && draggingState.state && draggingState.id !== channel.id,
                                 fadeOnDrop: snapshot.isDropAnimating && snapshot.draggingOver && autoSortedCategoryIds.has(snapshot.draggingOver),
                                 noFloat: isAutoSortedCategory && !snapshot.isDragging,
+                                'SidebarChannel--nested': isNested,
+                                'SidebarChannel--hiddenForDrag': isHiddenForDrag,
                             })}
                             {...provided.draggableProps}
                             {...provided.dragHandleProps}
@@ -173,6 +177,7 @@ function SidebarChannel({
                 unread: isUnread,
                 active: isCurrentChannel,
                 hasChildren,
+                'SidebarChannel--nested': isNested,
             })}
             onAnimationStart={handleAnimationStart}
             onAnimationEnd={handleAnimationEnd}

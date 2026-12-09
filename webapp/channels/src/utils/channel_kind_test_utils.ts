@@ -23,3 +23,20 @@ export function boardChannelsState(...channelIds: string[]): DeepPartial<GlobalS
         },
     } as DeepPartial<GlobalState>;
 }
+
+/**
+ * Test state in which the Spaces feature is on and the given channels are spaces of the team, so
+ * components show their space wording for them. Merge it into the initial state passed to renderWithContext.
+ */
+export function spaceChannelsState(teamId: string, ...channelIds: string[]): DeepPartial<GlobalState> {
+    return {
+        entities: {
+            general: {config: {FeatureFlagSpaces: 'true'}},
+            spaces: {
+                byTeam: {
+                    [teamId]: channelIds.map((id) => ({id, team_id: teamId, name: id, display_name: id})),
+                },
+            },
+        },
+    } as unknown as DeepPartial<GlobalState>;
+}

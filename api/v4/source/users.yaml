@@ -3188,6 +3188,13 @@
           schema:
             type: integer
             default: 60
+        - name: include_spaces
+          in: query
+          description: >-
+            Whether to include spaces in the results. A space is a channel that holds other channels and is opened from the spaces list, so by default it is left out of every list of channels. Set to `true` to include them.
+          schema:
+            type: boolean
+            default: false
       responses:
         "200":
           description: User's uploads retrieval successful

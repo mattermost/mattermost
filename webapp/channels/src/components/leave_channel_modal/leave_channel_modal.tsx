@@ -200,6 +200,10 @@ const messages = {
             id: 'leave_policy_channel_modal.title.board',
             defaultMessage: 'Leave {channel} board',
         }),
+        space: defineMessage({
+            id: 'leave_policy_channel_modal.title.space',
+            defaultMessage: 'Leave space {channel}',
+        }),
     },
     policyMuteHint: {
         channel: defineMessage({
@@ -209,6 +213,10 @@ const messages = {
         board: defineMessage({
             id: 'leave_policy_channel_modal.mute_hint.board',
             defaultMessage: 'To stay a member without notifications, you can mute this board instead.',
+        }),
+        space: defineMessage({
+            id: 'leave_policy_channel_modal.mute_hint.space',
+            defaultMessage: 'To stay a member without notifications, you can mute this space instead.',
         }),
     },
     policyLeave: {
@@ -220,6 +228,10 @@ const messages = {
             id: 'leave_policy_channel_modal.leave.board',
             defaultMessage: 'Leave board',
         }),
+        space: defineMessage({
+            id: 'leave_policy_channel_modal.leave.space',
+            defaultMessage: 'Leave space',
+        }),
     },
     policyMessage: {
         channel: defineMessage({
@@ -229,6 +241,10 @@ const messages = {
         board: defineMessage({
             id: 'leave_policy_channel_modal.message.board',
             defaultMessage: "You're part of this board's membership policy. If you leave, you will not be automatically re-added.",
+        }),
+        space: defineMessage({
+            id: 'leave_policy_channel_modal.message.space',
+            defaultMessage: "You're part of this space's membership policy. If you leave, you will not be automatically re-added.",
         }),
     },
     privateTitle: {
@@ -240,6 +256,10 @@ const messages = {
             id: 'leave_private_channel_modal.title.board',
             defaultMessage: 'Leave Private Board {channel}',
         }),
+        space: defineMessage({
+            id: 'leave_private_channel_modal.title.space',
+            defaultMessage: 'Leave private space {channel}',
+        }),
     },
     privateMessage: {
         channel: defineMessage({
@@ -249,6 +269,10 @@ const messages = {
         board: defineMessage({
             id: 'leave_private_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the private board {channel}? You must be re-invited in order to re-join this board in the future.',
+        }),
+        space: defineMessage({
+            id: 'leave_private_channel_modal.message.space',
+            defaultMessage: 'Are you sure you wish to leave the private space {channel}? You must be re-invited in order to re-join this space in the future.',
         }),
     },
     publicTitle: {
@@ -260,6 +284,10 @@ const messages = {
             id: 'leave_public_channel_modal.title.board',
             defaultMessage: 'Leave Board {channel}',
         }),
+        space: defineMessage({
+            id: 'leave_public_channel_modal.title.space',
+            defaultMessage: 'Leave space {channel}',
+        }),
     },
     publicMessage: {
         channel: defineMessage({
@@ -270,6 +298,10 @@ const messages = {
             id: 'leave_public_channel_modal.message.board',
             defaultMessage: 'Are you sure you wish to leave the board {channel}? You can re-join this board in the future if you change your mind.',
         }),
+        space: defineMessage({
+            id: 'leave_public_channel_modal.message.space',
+            defaultMessage: 'Are you sure you wish to leave the space {channel}? You can re-join this space in the future if you change your mind.',
+        }),
     },
     confirmLeave: {
         channel: defineMessage({
@@ -279,6 +311,10 @@ const messages = {
         board: defineMessage({
             id: 'leave_private_channel_modal.leave.board',
             defaultMessage: 'Yes, leave board',
+        }),
+        space: defineMessage({
+            id: 'leave_private_channel_modal.leave.space',
+            defaultMessage: 'Yes, leave space',
         }),
     },
 } satisfies Record<string, KindMessages>;

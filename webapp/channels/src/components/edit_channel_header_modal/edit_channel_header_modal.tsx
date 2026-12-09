@@ -311,6 +311,10 @@ const messages = {
             id: 'edit_channel_header_modal.description.board',
             defaultMessage: 'Edit the text appearing next to the board name in the header.',
         }),
+        space: defineMessage({
+            id: 'edit_channel_header_modal.description.space',
+            defaultMessage: 'Edit the text appearing next to the space name in the header.',
+        }),
     },
     placeholder: {
         channel: defineMessage({
@@ -320,6 +324,10 @@ const messages = {
         board: defineMessage({
             id: 'edit_channel_header_modal.placeholder.board',
             defaultMessage: 'Enter the Board Header',
+        }),
+        space: defineMessage({
+            id: 'edit_channel_header_modal.placeholder.space',
+            defaultMessage: 'Enter the space header',
         }),
     },
 } satisfies Record<string, KindMessages>;

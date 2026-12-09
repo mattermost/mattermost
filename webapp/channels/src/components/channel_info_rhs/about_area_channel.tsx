@@ -91,34 +91,42 @@ const messages = {
     rename: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_name', defaultMessage: 'Rename channel'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_name.board', defaultMessage: 'Rename board'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_name.space', defaultMessage: 'Rename space'}),
     },
     purposeHeading: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.channel_purpose.heading', defaultMessage: 'Channel Purpose'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.channel_purpose.heading.board', defaultMessage: 'Board Purpose'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.channel_purpose.heading.space', defaultMessage: 'Space purpose'}),
     },
     editPurpose: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_purpose', defaultMessage: 'Edit channel purpose'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_purpose.board', defaultMessage: 'Edit board purpose'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_purpose.space', defaultMessage: 'Edit space purpose'}),
     },
     addPurpose: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.add_channel_purpose', defaultMessage: 'Add a channel purpose'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.add_channel_purpose.board', defaultMessage: 'Add a board purpose'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.add_channel_purpose.space', defaultMessage: 'Add a space purpose'}),
     },
     headerHeading: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.channel_header.heading', defaultMessage: 'Channel Header'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.channel_header.heading.board', defaultMessage: 'Board Header'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.channel_header.heading.space', defaultMessage: 'Space header'}),
     },
     editHeader: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_header', defaultMessage: 'Edit channel header'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_header.board', defaultMessage: 'Edit board header'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.edit_channel_header.space', defaultMessage: 'Edit space header'}),
     },
     addHeader: {
         channel: defineMessage({id: 'channel_info_rhs.about_area.add_channel_header', defaultMessage: 'Add a channel header'}),
         board: defineMessage({id: 'channel_info_rhs.about_area.add_channel_header.board', defaultMessage: 'Add a board header'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area.add_channel_header.space', defaultMessage: 'Add a space header'}),
     },
     handle: {
         channel: defineMessage({id: 'channel_info_rhs.about_area_handle', defaultMessage: 'Channel handle:'}),
         board: defineMessage({id: 'channel_info_rhs.about_area_handle.board', defaultMessage: 'Board handle:'}),
+        space: defineMessage({id: 'channel_info_rhs.about_area_handle.space', defaultMessage: 'Space handle:'}),
     },
 } satisfies Record<string, KindMessages>;
 
@@ -166,7 +174,7 @@ const AboutAreaChannel = ({channel, canEditChannelProperties, actions}: Props) =
                 </ChannelPurpose>
             )}
 
-            {(channel.header || canEditChannelProperties) && (
+            {channelKind !== 'space' && (channel.header || canEditChannelProperties) && (
                 <ChannelHeader>
                     <ChannelDescriptionHeading>
                         {formatMessage(messages.headerHeading[channelKind])}

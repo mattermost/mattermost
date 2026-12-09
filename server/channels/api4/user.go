@@ -3754,6 +3754,7 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 		// dropped" from "end of the list", so one denial would truncate everything after
 		// it. The NDJSON branch below keeps its raw pages for the same reason.
 		page := c.Params.Page
+		var pageSpaces map[string]bool
 		members, _, truncated, err := putils.FetchUntil(page, c.Params.PerPage,
 			func(from int) ([]model.ChannelMemberWithTeamData, error) {
 				cursor := &model.ChannelMemberCursor{
@@ -3764,10 +3765,21 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 				if appErr != nil {
 					return nil, appErr
 				}
+				if !c.Params.IncludeSpaces {
+					var spacesErr error
+					pageSpaces, spacesErr = c.App.GetSpaceIDs(c.AppContext, channelIDsOfMembers(m))
+					if spacesErr != nil {
+						return nil, spacesErr
+					}
+				}
 				c.App.PrepareChannelReadAccessByIDs(c.AppContext, currentUserId, channelIDsOfMembers(m))
 				return m, nil
 			},
 			func(member model.ChannelMemberWithTeamData) bool {
+				// A space is not shown as a channel membership unless the request asks for it.
+				if pageSpaces[member.ChannelId] {
+					return false
+				}
 				// Evaluated for the session, not the queried user: a requester acting for
 				// someone else must not learn of a channel their own policy denies.
 				return c.App.HasChannelReadAccessByID(c.AppContext, currentUserId, member.ChannelId)
@@ -3834,7 +3846,21 @@ func getChannelMembersForUser(c *Context, w http.ResponseWriter, r *http.Request
 
 		currentUserId := c.AppContext.Session().UserId
 		c.App.PrepareChannelReadAccessByIDs(c.AppContext, currentUserId, channelIDsOfMembers(members))
+
+		var pageSpaces map[string]bool
+		if !c.Params.IncludeSpaces {
+			var spacesErr error
+			pageSpaces, spacesErr = c.App.GetSpaceIDs(c.AppContext, channelIDsOfMembers(members))
+			if spacesErr != nil {
+				c.Err = model.AsAppError(spacesErr)
+				return
+			}
+		}
+
 		for _, member := range members {
+			if pageSpaces[member.ChannelId] {
+				continue
+			}
 			// Filtered here, not in the app layer: the cursor advance and the
 			// short-page test below must see the raw page, or the whole list would
 			// truncate at the first denial. Evaluated for the session, not the

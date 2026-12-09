@@ -7,6 +7,7 @@ import {useIntl} from 'react-intl';
 import type {Channel} from '@mattermost/types/channels';
 
 import {logError} from 'mattermost-redux/actions/errors';
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {Permissions} from 'mattermost-redux/constants';
 import {
     getChannelsInCurrentTeam,
@@ -14,6 +15,7 @@ import {
 import {getMyChannelMemberships} from 'mattermost-redux/selectors/entities/common';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
 import {haveIChannelPermission} from 'mattermost-redux/selectors/entities/roles';
+import {filterOutSpaces} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentTeamId} from 'mattermost-redux/selectors/entities/teams';
 import type {ActionResult} from 'mattermost-redux/types/actions';
 import {sortChannelsByTypeAndDisplayName} from 'mattermost-redux/utils/channel_utils';
@@ -161,8 +163,11 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             this.startNewRequest(channelPrefix);
             const state = store.getState();
 
+            // Channels of a team are left out until its space summaries have loaded, so a failed load is retried here.
+            store.dispatch(fetchMissingSpaces());
+
             // Dispatch suggestions for local data
-            const channels = getChannelsInCurrentTeam(state);
+            const channels = filterOutSpaces(state, getChannelsInCurrentTeam(state));
             this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
 
             this.debounceServerRequest(() => this.fetchChannels(channelPrefix, resultsCallback));
@@ -194,7 +199,7 @@ export default class SearchChannelWithPermissionsProvider extends Provider {
             return;
         }
 
-        const channels = getChannelsInCurrentTeam(state).concat(channelsFromServer);
+        const channels = filterOutSpaces(state, getChannelsInCurrentTeam(state).concat(channelsFromServer));
         this.formatChannelsAndDispatch(channelPrefix, resultsCallback, channels);
     }
 

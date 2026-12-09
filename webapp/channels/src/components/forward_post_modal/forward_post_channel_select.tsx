@@ -1,12 +1,11 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
-import React, {useEffect, useRef} from 'react';
+import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {useIntl} from 'react-intl';
-import {useSelector} from 'react-redux';
-import {components} from 'react-select';
+import {useDispatch, useSelector} from 'react-redux';
+import Select, {components} from 'react-select';
 import type {OptionProps, SingleValueProps, OnChangeValue, DropdownIndicatorProps, OptionsOrGroups, GroupBase} from 'react-select';
-import AsyncSelect from 'react-select/async';
 
 import {
     ChevronDownIcon,
@@ -16,7 +15,9 @@ import {
 } from '@mattermost/compass-icons/components';
 import type {Channel} from '@mattermost/types/channels';
 
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {getDirectTeammate} from 'mattermost-redux/selectors/entities/channels';
+import {getSpaceChannelFilter, isHiddenAsSpaceChannel} from 'mattermost-redux/selectors/entities/spaces';
 import {getMyTeams, getTeam} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentUserId, getStatusForUserId, getUser} from 'mattermost-redux/selectors/entities/users';
 import {isGuest} from 'mattermost-redux/utils/user_utils';
@@ -231,19 +232,33 @@ type Props<O> = {
     validChannelTypes?: string[];
 };
 
-function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChannelTypes = ['O', 'P', 'D', 'G']}: Props<ChannelOption>) {
+const DEFAULT_VALID_CHANNEL_TYPES = ['O', 'P', 'D', 'G'];
+
+function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChannelTypes = DEFAULT_VALID_CHANNEL_TYPES}: Props<ChannelOption>) {
     const {formatMessage} = useIntl();
+    const dispatch = useDispatch();
     const {current: provider} = useRef<SwitchChannelProvider>(new SwitchChannelProvider());
+    const spaceFilter = useSelector(getSpaceChannelFilter);
 
     useEffect(() => {
         provider.forceDispatch = true;
     }, [provider]);
 
+    // Channels of a team are left out until its space summaries have loaded, so a team whose load failed is
+    // tried again when the modal opens.
+    useEffect(() => {
+        dispatch(fetchMissingSpaces());
+    }, [dispatch]);
+
     const baseStyles = getBaseStyles(currentBodyHeight);
 
-    const isValidChannelType = (channel: Channel) => validChannelTypes.includes(channel.type) && !channel.delete_at;
+    const isValidChannelType = useCallback((channel: Channel) => {
+        return validChannelTypes.includes(channel.type) && !channel.delete_at && !isHiddenAsSpaceChannel(channel, spaceFilter);
+    }, [validChannelTypes, spaceFilter]);
 
-    const getDefaultResults = () => {
+    // Built from the current space filter, so that the recent channels of a team whose summaries arrive after
+    // the modal opened appear once they have.
+    const defaultOptions = useMemo(() => {
         let options: OptionsOrGroups<ChannelOption, GroupBase<ChannelOption>> = [];
 
         const handleDefaultResults = (res: ProviderResults<any>) => {
@@ -260,13 +275,11 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
 
         provider.fetchAndFormatRecentlyViewedChannels(handleDefaultResults);
         return options;
-    };
+    }, [provider, formatMessage, isValidChannelType]);
 
-    const defaultOptions = useRef<OptionsOrGroups<ChannelOption, GroupBase<ChannelOption>>>(getDefaultResults());
-
-    const handleInputChange = (inputValue: string) => {
+    const searchChannels = useCallback((query: string) => {
         return new Promise<ChannelOption[]>((resolve) => {
-            let callCount = inputValue ? 0 : 1;
+            let callCount = query ? 0 : 1;
             const options: ChannelOption[] = [];
 
             /** we optimistically assume this callback gets invoked twice when we have a value to be passed into the provider.
@@ -290,16 +303,42 @@ function ForwardPostChannelSelect({onSelect, value, currentBodyHeight, validChan
                 }
             };
 
-            provider.handlePretextChanged(inputValue, handleResults);
+            provider.handlePretextChanged(query, handleResults);
         });
-    };
+    }, [provider, isValidChannelType]);
+
+    // The results of a query depend on the space filter, and AsyncSelect would keep showing the ones it loaded
+    // for the query until the query is edited, so the options are loaded here instead. A change of the filter
+    // loads them again, and the results of a search started before it are dropped.
+    const [inputValue, setInputValue] = useState('');
+    const [loaded, setLoaded] = useState<{query: string; options: ChannelOption[]}>();
+    const searchGeneration = useRef(0);
+
+    useEffect(() => {
+        const generation = ++searchGeneration.current;
+        if (!inputValue) {
+            setLoaded(undefined);
+            return;
+        }
+
+        searchChannels(inputValue).then((options) => {
+            if (generation === searchGeneration.current) {
+                setLoaded({query: inputValue, options});
+            }
+        });
+    }, [inputValue, searchChannels]);
+
+    const hasQuery = Boolean(inputValue);
 
     return (
-        <AsyncSelect
+        <Select
             value={value}
             onChange={onSelect}
-            loadOptions={handleInputChange}
-            defaultOptions={defaultOptions.current}
+            inputValue={inputValue}
+            onInputChange={setInputValue}
+            options={hasQuery ? loaded?.options ?? [] : defaultOptions}
+            isLoading={hasQuery && loaded?.query !== inputValue}
+            filterOption={null}
             components={{DropdownIndicator, Option, SingleValue}}
             styles={baseStyles}
             placeholder={formatMessage({id: 'forward_post_modal.channel_select.placeholder', defaultMessage: 'Select channel or people'})}

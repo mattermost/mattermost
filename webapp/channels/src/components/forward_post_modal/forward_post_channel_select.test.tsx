@@ -3,12 +3,16 @@
 
 import React from 'react';
 
-import {compassIconForName} from 'components/channel_type_icon';
+import {SpaceTypes} from 'mattermost-redux/action_types';
 
-import {renderWithContext, screen} from 'tests/react_testing_utils';
+import {compassIconForName} from 'components/channel_type_icon';
+import {flattenItems} from 'components/suggestion/suggestion_results';
+import SwitchChannelProvider from 'components/suggestion/switch_channel_provider';
+
+import {act, renderWithContext, screen, userEvent} from 'tests/react_testing_utils';
 import {TestHelper} from 'utils/test_helper';
 
-import {FormattedOption, makeSelectedChannelOption} from './forward_post_channel_select';
+import ForwardPostChannelSelect, {FormattedOption, makeSelectedChannelOption} from './forward_post_channel_select';
 
 jest.mock('components/channel_type_icon/compass_icon_resolver', () => ({
     compassIconForName: jest.fn().mockReturnValue(null),
@@ -281,5 +285,88 @@ describe('forward_post_channel_select/FormattedOption', () => {
 
         expect(screen.getByTestId('profile-picture')).toBeInTheDocument();
         expect(screen.queryByTestId('stub-override-icon')).not.toBeInTheDocument();
+    });
+});
+
+describe('forward_post_channel_select/ForwardPostChannelSelect recent channels', () => {
+    const regularChannel = TestHelper.getChannelMock({id: 'regular-id', team_id: 'team1', type: 'O', display_name: 'Regular channel', name: 'regular'});
+    const spaceChannel = TestHelper.getChannelMock({id: 'space-id', team_id: 'team1', type: 'O', display_name: 'The space', name: 'the-space'});
+
+    function makeSpacesState() {
+        const state = makeState();
+        state.entities.general.config = {FeatureFlagSpaces: 'true'};
+        state.entities.spaces = {byTeam: {}};
+        return state;
+    }
+
+    beforeEach(() => {
+        jest.mocked(SwitchChannelProvider).mockImplementation(() => ({
+            fetchAndFormatRecentlyViewedChannels: (callback: (results: unknown) => void) => callback({groups: []}),
+            handlePretextChanged: jest.fn(),
+        }) as any);
+        jest.mocked(flattenItems).mockReturnValue([{channel: regularChannel}, {channel: spaceChannel}] as any);
+    });
+
+    afterEach(() => {
+        jest.mocked(SwitchChannelProvider).mockReset();
+        jest.mocked(flattenItems).mockReturnValue([]);
+    });
+
+    it('offers the recent channels of a team whose space summaries load after the modal opened, without its spaces', async () => {
+        const {store} = renderWithContext(
+            <ForwardPostChannelSelect
+                onSelect={jest.fn()}
+                currentBodyHeight={400}
+            />,
+            makeSpacesState(),
+        );
+
+        await userEvent.click(screen.getByRole('combobox'));
+        expect(screen.queryByText('Regular channel')).not.toBeInTheDocument();
+        expect(screen.queryByText('The space')).not.toBeInTheDocument();
+
+        await act(async () => {
+            store.dispatch({
+                type: SpaceTypes.RECEIVED_SPACES,
+                data: {teamId: 'team1', spaces: [{id: spaceChannel.id, team_id: 'team1', name: 'the-space', display_name: 'The space', type: 'O', purpose: '', is_member: true}]},
+            });
+        });
+
+        expect(await screen.findByText('Regular channel')).toBeInTheDocument();
+        expect(screen.queryByText('The space')).not.toBeInTheDocument();
+    });
+
+    it('offers the matches of a query typed before the space summaries of their team loaded, without editing the query', async () => {
+        const handlePretextChanged = jest.fn((_query: string, callback: (results: unknown) => void) => {
+            callback({groups: []});
+            callback({groups: []});
+        });
+        jest.mocked(SwitchChannelProvider).mockImplementation(() => ({
+            fetchAndFormatRecentlyViewedChannels: (callback: (results: unknown) => void) => callback({groups: []}),
+            handlePretextChanged,
+        }) as any);
+
+        const {store} = renderWithContext(
+            <ForwardPostChannelSelect
+                onSelect={jest.fn()}
+                currentBodyHeight={400}
+            />,
+            makeSpacesState(),
+        );
+
+        await userEvent.type(screen.getByRole('combobox'), 'reg');
+        expect(await screen.findByText('No options')).toBeInTheDocument();
+        expect(handlePretextChanged).toHaveBeenCalledWith('reg', expect.any(Function));
+
+        await act(async () => {
+            store.dispatch({
+                type: SpaceTypes.RECEIVED_SPACES,
+                data: {teamId: 'team1', spaces: [{id: spaceChannel.id, team_id: 'team1', name: 'the-space', display_name: 'The space', type: 'O', purpose: '', is_member: true}]},
+            });
+        });
+
+        expect(await screen.findByText('Regular channel')).toBeInTheDocument();
+        expect(screen.queryByText('The space')).not.toBeInTheDocument();
+        expect(screen.getByRole('combobox')).toHaveValue('reg');
     });
 });

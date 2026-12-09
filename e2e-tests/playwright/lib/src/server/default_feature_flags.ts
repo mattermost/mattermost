@@ -51,6 +51,7 @@ export const defaultFeatureFlags: Record<string, string> = {
     ResourceAttributesInPolicies: 'true',
     SamlResponseXMLLimits: 'true',
     SessionAttributes: 'true',
+    Spaces: 'false',
     TeamMembershipAccessControl: 'true',
     TestBoolFeature: 'false',
     TestFeature: 'off',

@@ -30,6 +30,7 @@ func TestChannelStoreCategories(t *testing.T, rctx request.CTX, ss store.Store, 
 	t.Run("DeleteSidebarCategory", func(t *testing.T) { testDeleteSidebarCategory(t, rctx, ss, s) })
 	t.Run("UpdateSidebarChannelsByPreferences", func(t *testing.T) { testUpdateSidebarChannelsByPreferences(t, rctx, ss) })
 	t.Run("SidebarCategoryDeadlock", func(t *testing.T) { testSidebarCategoryDeadlock(t, rctx, ss) })
+	t.Run("SpacesSidebarCategory", func(t *testing.T) { testSpacesSidebarCategory(t, rctx, ss, s) })
 	t.Run("SidebarCategoryConcurrentAccess", func(t *testing.T) { testSidebarCategoryConcurrentAccess(t, rctx, ss, s) })
 }
 
@@ -65,10 +66,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 
 		res, nErr := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
 		assert.NoError(t, nErr)
-		require.Len(t, res.Categories, 3)
+		require.Len(t, res.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, res.Categories[0].Type)
-		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[1].Type)
-		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategorySpaces, res.Categories[1].Type)
+		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[3].Type)
 
 		res2, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		assert.NoError(t, err)
@@ -87,10 +89,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 
 		res, nErr = ss.Channel().CreateInitialSidebarCategories(rctx, userID2, team.Id)
 		assert.NoError(t, nErr)
-		assert.Len(t, res.Categories, 3)
+		assert.Len(t, res.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, res.Categories[0].Type)
-		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[1].Type)
-		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategorySpaces, res.Categories[1].Type)
+		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[3].Type)
 
 		res2, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID2, team.Id)
 		assert.NoError(t, err)
@@ -109,10 +112,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 
 		res, nErr = ss.Channel().CreateInitialSidebarCategories(rctx, userID, team2.Id)
 		assert.NoError(t, nErr)
-		assert.Len(t, res.Categories, 3)
+		assert.Len(t, res.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, res.Categories[0].Type)
-		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[1].Type)
-		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategorySpaces, res.Categories[1].Type)
+		assert.Equal(t, model.SidebarCategoryChannels, res.Categories[2].Type)
+		assert.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[3].Type)
 
 		res2, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team2.Id)
 		assert.NoError(t, err)
@@ -159,7 +163,7 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 
 		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		assert.NoError(t, err)
-		assert.Len(t, res.Categories, 3)
+		assert.Len(t, res.Categories, 4)
 	})
 
 	t.Run("should populate the Favorites category with regular channels", func(t *testing.T) {
@@ -208,11 +212,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 		// Create the categories
 		categories, nErr := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
 		require.NoError(t, nErr)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, categories.Categories[0].Type)
 		assert.Equal(t, []string{channel1.Id}, categories.Categories[0].Channels)
-		assert.Equal(t, model.SidebarCategoryChannels, categories.Categories[1].Type)
-		assert.Equal(t, []string{channel2.Id}, categories.Categories[1].Channels)
+		assert.Equal(t, model.SidebarCategoryChannels, categories.Categories[2].Type)
+		assert.Equal(t, []string{channel2.Id}, categories.Categories[2].Channels)
 
 		// Get and check the categories for channels
 		categories2, nErr := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
@@ -274,7 +278,7 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 		// Create the categories
 		categories, nErr := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
 		require.NoError(t, nErr)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, categories.Categories[0].Type)
 		assert.Equal(t, []string{channel2.Id, channel1.Id}, categories.Categories[0].Channels)
 
@@ -339,11 +343,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 		// Create the categories
 		categories, nErr := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
 		require.NoError(t, nErr)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, categories.Categories[0].Type)
 		assert.Equal(t, []string{dmChannel1.Id}, categories.Categories[0].Channels)
-		assert.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[2].Type)
-		assert.Equal(t, []string{dmChannel2.Id}, categories.Categories[2].Channels)
+		assert.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[3].Type)
+		assert.Equal(t, []string{dmChannel2.Id}, categories.Categories[3].Channels)
 
 		// Get and check the categories for channels
 		categories2, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
@@ -385,11 +389,11 @@ func testCreateInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store
 		// Create the categories
 		categories, nErr := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
 		require.NoError(t, nErr)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 		assert.Equal(t, model.SidebarCategoryFavorites, categories.Categories[0].Type)
 		assert.Equal(t, []string{}, categories.Categories[0].Channels)
-		assert.Equal(t, model.SidebarCategoryChannels, categories.Categories[1].Type)
-		assert.Equal(t, []string{}, categories.Categories[1].Channels)
+		assert.Equal(t, model.SidebarCategoryChannels, categories.Categories[2].Type)
+		assert.Equal(t, []string{}, categories.Categories[2].Channels)
 
 		// Get and check the categories for channels
 		categories2, nErr := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
@@ -435,7 +439,7 @@ func testCreateSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store) {
 		// Confirm that it comes second
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 		assert.Equal(t, model.SidebarCategoryFavorites, res.Categories[0].Type)
 		assert.Equal(t, model.SidebarCategoryCustom, res.Categories[1].Type)
 		assert.Equal(t, created.Id, res.Categories[1].Id)
@@ -453,12 +457,13 @@ func testCreateSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store) {
 		// Re-arrange the categories so that Favorites comes last
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 		require.Equal(t, model.SidebarCategoryFavorites, categories.Categories[0].Type)
 
 		err = ss.Channel().UpdateSidebarCategoryOrder(userID, team.Id, []string{
 			categories.Categories[1].Id,
 			categories.Categories[2].Id,
+			categories.Categories[3].Id,
 			categories.Categories[0].Id,
 		})
 		require.NoError(t, err)
@@ -474,7 +479,7 @@ func testCreateSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store) {
 		// Confirm that it comes first
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 		assert.Equal(t, model.SidebarCategoryCustom, res.Categories[0].Type)
 		assert.Equal(t, created.Id, res.Categories[0].Id)
 	})
@@ -527,11 +532,11 @@ func testCreateSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store) {
 
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, categories.Categories, 3)
+		require.Len(t, categories.Categories, 4)
 
 		favoritesCategory := categories.Categories[0]
 		require.Equal(t, model.SidebarCategoryFavorites, favoritesCategory.Type)
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory.Type)
 
 		// Create some channels
@@ -597,7 +602,7 @@ func testCreateSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store) {
 		// Confirm that sorting value is correct
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 		// first category will be favorites and second will be newly created
 		assert.Equal(t, model.SidebarCategoryCustom, res.Categories[1].Type)
 		assert.Equal(t, created.Id, res.Categories[1].Id)
@@ -653,7 +658,7 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
 
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory.Type)
 
 		// Join some channels
@@ -717,9 +722,9 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Equal(t, model.SidebarCategoryChannels, categories.Categories[1].Type)
+		require.Equal(t, model.SidebarCategoryChannels, categories.Categories[2].Type)
 
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 
 		// Join a channel on another team
 		channel1, nErr := ss.Channel().Save(rctx, &model.Channel{
@@ -759,7 +764,7 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 
 		favoritesCategory := categories.Categories[0]
 		require.Equal(t, model.SidebarCategoryFavorites, favoritesCategory.Type)
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory.Type)
 
 		// Join some channels
@@ -820,9 +825,9 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[2].Type)
+		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[3].Type)
 
-		dmsCategory := categories.Categories[2]
+		dmsCategory := categories.Categories[3]
 
 		// Create a DM
 		otherUserID := model.NewId()
@@ -862,9 +867,9 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[2].Type)
+		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[3].Type)
 
-		dmsCategory := categories.Categories[2]
+		dmsCategory := categories.Categories[3]
 
 		// Create a GM
 		gmChannel, nErr := ss.Channel().Save(rctx, &model.Channel{
@@ -901,9 +906,9 @@ func testGetSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s Sq
 
 		categories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[2].Type)
+		require.Equal(t, model.SidebarCategoryDirectMessages, categories.Categories[3].Type)
 
-		dmsCategory := categories.Categories[2]
+		dmsCategory := categories.Categories[3]
 
 		// Create a DM
 		otherUserID := model.NewId()
@@ -973,7 +978,7 @@ func testGetSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store) {
 
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 
 		require.Equal(t, model.SidebarCategoryCustom, res.Categories[1].Type)
 
@@ -999,8 +1004,8 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		require.NoError(t, err)
 
 		favoritesCategory := initialCategories.Categories[0]
-		channelsCategory := initialCategories.Categories[1]
-		dmsCategory := initialCategories.Categories[2]
+		channelsCategory := initialCategories.Categories[2]
+		dmsCategory := initialCategories.Categories[3]
 
 		// And then update one of them
 		updated, _, err := ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
@@ -1011,7 +1016,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		assert.Equal(t, "Channels", updated[0].DisplayName)
 
 		// And then reorder the categories
-		err = ss.Channel().UpdateSidebarCategoryOrder(userID, team.Id, []string{dmsCategory.Id, favoritesCategory.Id, channelsCategory.Id})
+		err = ss.Channel().UpdateSidebarCategoryOrder(userID, team.Id, []string{dmsCategory.Id, favoritesCategory.Id, initialCategories.Categories[1].Id, channelsCategory.Id})
 		require.NoError(t, err)
 
 		// Which somehow blanks out stuff because ???
@@ -1034,8 +1039,8 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		require.NoError(t, err)
 
 		favoritesCategory := initialCategories.Categories[0]
-		channelsCategory := initialCategories.Categories[1]
-		dmsCategory := initialCategories.Categories[2]
+		channelsCategory := initialCategories.Categories[2]
+		dmsCategory := initialCategories.Categories[3]
 
 		// And then update them
 		updatedCategories, _, err := ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
@@ -1061,8 +1066,8 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		require.NoError(t, err)
 
 		favoritesCategory := initialCategories.Categories[0]
-		channelsCategory := initialCategories.Categories[1]
-		dmsCategory := initialCategories.Categories[2]
+		channelsCategory := initialCategories.Categories[2]
+		dmsCategory := initialCategories.Categories[3]
 
 		customCategory, err := ss.Channel().CreateSidebarCategory(userID, team.Id, &model.SidebarCategoryWithChannels{})
 		require.NoError(t, err)
@@ -1160,7 +1165,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		assert.Equal(t, "true", res2.Value)
 
 		// And then remove it
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory.Type)
 
 		_, _, err = ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
@@ -1227,7 +1232,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		assert.Equal(t, "true", res2.Value)
 
 		// And then remove it
-		dmsCategory := categories.Categories[2]
+		dmsCategory := categories.Categories[3]
 		require.Equal(t, model.SidebarCategoryDirectMessages, dmsCategory.Type)
 
 		_, _, err = ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
@@ -1362,7 +1367,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 
 		favoritesCategory := categories.Categories[0]
 		require.Equal(t, model.SidebarCategoryFavorites, favoritesCategory.Type)
-		channelsCategory := categories.Categories[1]
+		channelsCategory := categories.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory.Type)
 
 		// Create the other users' categories
@@ -1375,7 +1380,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 
 		favoritesCategory2 := categories2.Categories[0]
 		require.Equal(t, model.SidebarCategoryFavorites, favoritesCategory2.Type)
-		channelsCategory2 := categories2.Categories[1]
+		channelsCategory2 := categories2.Categories[2]
 		require.Equal(t, model.SidebarCategoryChannels, channelsCategory2.Type)
 
 		// Have both users join a channel
@@ -1531,8 +1536,8 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		initialCategories, nErr := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, nErr)
 
-		channelsCategory := initialCategories.Categories[1]
-		dmsCategory := initialCategories.Categories[2]
+		channelsCategory := initialCategories.Categories[2]
+		dmsCategory := initialCategories.Categories[3]
 
 		require.Equal(t, []string{channel.Id}, channelsCategory.Channels)
 		require.Equal(t, []string{dmChannel.Id}, dmsCategory.Channels)
@@ -1586,7 +1591,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		initialCategories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, err)
 
-		dmsCategory := initialCategories.Categories[2]
+		dmsCategory := initialCategories.Categories[3]
 		require.Equal(t, []string{dmChannel.Id}, dmsCategory.Channels)
 
 		// Now move the DM into a custom category
@@ -1674,7 +1679,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		initialCategories, nErr := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, nErr)
 
-		channelsCategory := initialCategories.Categories[1]
+		channelsCategory := initialCategories.Categories[2]
 		require.Equal(t, []string{channel.Id}, channelsCategory.Channels)
 
 		customCategory, nErr := ss.Channel().CreateSidebarCategory(userID, team.Id, &model.SidebarCategoryWithChannels{})
@@ -1739,7 +1744,7 @@ func testUpdateSidebarCategories(t *testing.T, rctx request.CTX, ss store.Store)
 		initialCategories, nErr := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 		require.NoError(t, nErr)
 
-		channelsCategory := initialCategories.Categories[1]
+		channelsCategory := initialCategories.Categories[2]
 		require.Equal(t, []string{channel.Id}, channelsCategory.Channels)
 
 		customCategory, nErr := ss.Channel().CreateSidebarCategory(userID, team.Id, &model.SidebarCategoryWithChannels{
@@ -1796,7 +1801,7 @@ func setupInitialSidebarCategories(t *testing.T, rctx request.CTX, ss store.Stor
 
 	res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 	require.NoError(t, err)
-	require.Len(t, res.Categories, 3)
+	require.Len(t, res.Categories, 4)
 
 	return userID, team.Id
 }
@@ -1831,7 +1836,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		var count int64
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarCategories WHERE UserId = ?", userID)
 		require.NoError(t, err)
-		require.Equal(t, int64(4), count)
+		require.Equal(t, int64(5), count)
 
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarChannels WHERE UserId = ?", userID)
 		require.NoError(t, err)
@@ -1880,7 +1885,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		var count int64
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarCategories WHERE UserId = ?", userID)
 		require.NoError(t, err)
-		require.Equal(t, int64(4), count)
+		require.Equal(t, int64(5), count)
 
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarChannels WHERE UserId = ?", userID)
 		require.NoError(t, err)
@@ -1893,7 +1898,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		// Confirm that nothing has been deleted
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarCategories WHERE UserId = ?", userID)
 		require.NoError(t, err)
-		assert.Equal(t, int64(4), count)
+		assert.Equal(t, int64(5), count)
 
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarChannels WHERE UserId = ?", userID)
 		require.NoError(t, err)
@@ -1919,7 +1924,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team2.Id)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 3)
+		require.Len(t, res.Categories, 4)
 
 		// On the first team, create some channels and assign them to a custom category
 		channel1, nErr := ss.Channel().Save(rctx, &model.Channel{
@@ -1954,7 +1959,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		var count int64
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarCategories WHERE UserId = ?", userID)
 		require.NoError(t, err)
-		require.Equal(t, int64(8), count)
+		require.Equal(t, int64(10), count)
 
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarChannels WHERE UserId = ?", userID)
 		require.NoError(t, err)
@@ -1967,7 +1972,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		// Confirm that we have the correct number of categories and SidebarChannels entries left over
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarCategories WHERE UserId = ?", userID)
 		require.NoError(t, err)
-		assert.Equal(t, int64(4), count)
+		assert.Equal(t, int64(5), count)
 
 		err = s.GetMaster().Get(&count, "SELECT COUNT(*) FROM SidebarChannels WHERE UserId = ?", userID)
 		require.NoError(t, err)
@@ -1976,7 +1981,7 @@ func testClearSidebarOnTeamLeave(t *testing.T, rctx request.CTX, ss store.Store,
 		// Confirm that the categories on the second team are unchanged
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team2.Id)
 		require.NoError(t, err)
-		assert.Len(t, res.Categories, 4)
+		assert.Len(t, res.Categories, 5)
 
 		assert.Equal(t, model.SidebarCategoryCustom, res.Categories[1].Type)
 		assert.Equal(t, []string{channel2.Id, dmChannel1.Id}, res.Categories[1].Channels)
@@ -1995,7 +2000,7 @@ func testDeleteSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s
 		// Ensure that the category was created properly
 		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 
 		// Then delete it and confirm that was done correctly
 		err = ss.Channel().DeleteSidebarCategory(newCategory.Id)
@@ -2003,7 +2008,7 @@ func testDeleteSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s
 
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 3)
+		require.Len(t, res.Categories, 4)
 	})
 
 	t.Run("should correctly remove a category and its channels", func(t *testing.T) {
@@ -2047,7 +2052,7 @@ func testDeleteSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s
 		// Ensure that the categories are set up correctly
 		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 4)
+		require.Len(t, res.Categories, 5)
 
 		require.Equal(t, model.SidebarCategoryCustom, res.Categories[1].Type)
 		require.Equal(t, []string{channel1.Id, channel2.Id, dmChannel1.Id}, res.Categories[1].Channels)
@@ -2059,7 +2064,7 @@ func testDeleteSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s
 		// Confirm that the category was deleted...
 		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
 		assert.NoError(t, err)
-		assert.Len(t, res.Categories, 3)
+		assert.Len(t, res.Categories, 4)
 
 		// ...and that the corresponding SidebarChannel entries were deleted
 		var count int64
@@ -2079,19 +2084,21 @@ func testDeleteSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s
 		defer ss.User().PermanentDelete(rctx, userID)
 		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
 		require.NoError(t, err)
-		require.Len(t, res.Categories, 3)
+		require.Len(t, res.Categories, 4)
 		require.Equal(t, model.SidebarCategoryFavorites, res.Categories[0].Type)
-		require.Equal(t, model.SidebarCategoryChannels, res.Categories[1].Type)
-		require.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[2].Type)
+		require.Equal(t, model.SidebarCategorySpaces, res.Categories[1].Type)
+		require.Equal(t, model.SidebarCategoryChannels, res.Categories[2].Type)
+		require.Equal(t, model.SidebarCategoryDirectMessages, res.Categories[3].Type)
 
-		err = ss.Channel().DeleteSidebarCategory(res.Categories[0].Id)
-		assert.Error(t, err)
+		for _, category := range res.Categories {
+			err = ss.Channel().DeleteSidebarCategory(category.Id)
+			var invalidInputErr *store.ErrInvalidInput
+			require.ErrorAs(t, err, &invalidInputErr, "category of type %s", category.Type)
+		}
 
-		err = ss.Channel().DeleteSidebarCategory(res.Categories[1].Id)
-		assert.Error(t, err)
-
-		err = ss.Channel().DeleteSidebarCategory(res.Categories[2].Id)
-		assert.Error(t, err)
+		res, err = ss.Channel().GetSidebarCategoriesForTeamForUser(userID, teamID)
+		require.NoError(t, err)
+		assert.Len(t, res.Categories, 4)
 	})
 }
 
@@ -2171,7 +2178,7 @@ func testSidebarCategoryDeadlock(t *testing.T, rctx request.CTX, ss store.Store)
 	initialCategories, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
 	require.NoError(t, err)
 
-	channelsCategory := initialCategories.Categories[1]
+	channelsCategory := initialCategories.Categories[2]
 	require.Equal(t, []string{channel.Id}, channelsCategory.Channels)
 
 	customCategory, err := ss.Channel().CreateSidebarCategory(userID, team.Id, &model.SidebarCategoryWithChannels{})
@@ -2309,7 +2316,7 @@ func doTestSidebarCategoryConcurrentAccess(t *testing.T, rctx request.CTX, ss st
 				// Move a regular channel to a custom category
 				updatedCategories = []*model.SidebarCategoryWithChannels{
 					{
-						SidebarCategory: initialCategories.Categories[1].SidebarCategory, // Channels category
+						SidebarCategory: initialCategories.Categories[2].SidebarCategory, // Channels category
 						Channels:        []string{},
 					},
 					{
@@ -2321,7 +2328,7 @@ func doTestSidebarCategoryConcurrentAccess(t *testing.T, rctx request.CTX, ss st
 				// Move a regular channel back from a custom category
 				updatedCategories = []*model.SidebarCategoryWithChannels{
 					{
-						SidebarCategory: initialCategories.Categories[1].SidebarCategory, // Channels category
+						SidebarCategory: initialCategories.Categories[2].SidebarCategory, // Channels category
 						Channels:        []string{<-channelChan, <-channelChan, <-channelChan},
 					},
 					{
@@ -2333,7 +2340,7 @@ func doTestSidebarCategoryConcurrentAccess(t *testing.T, rctx request.CTX, ss st
 				// Move a DM channel to a custom category
 				updatedCategories = []*model.SidebarCategoryWithChannels{
 					{
-						SidebarCategory: initialCategories.Categories[2].SidebarCategory, // DMs category
+						SidebarCategory: initialCategories.Categories[3].SidebarCategory, // DMs category
 						Channels:        []string{},
 					},
 					{
@@ -2345,7 +2352,7 @@ func doTestSidebarCategoryConcurrentAccess(t *testing.T, rctx request.CTX, ss st
 				// Move a DM channel back from to a custom category
 				updatedCategories = []*model.SidebarCategoryWithChannels{
 					{
-						SidebarCategory: initialCategories.Categories[2].SidebarCategory, // DMs category
+						SidebarCategory: initialCategories.Categories[3].SidebarCategory, // DMs category
 						Channels:        []string{<-dmChannelChan},
 					},
 					{
@@ -2454,4 +2461,233 @@ func doTestSidebarCategoryConcurrentAccess(t *testing.T, rctx request.CTX, ss st
 	for channelId, found := range channelFound {
 		require.True(t, found, "Channel %s should be assigned to at least one category", channelId)
 	}
+}
+
+func testSpacesSidebarCategory(t *testing.T, rctx request.CTX, ss store.Store, s SqlStore) {
+	saveChannelWithMember := func(t *testing.T, userID, teamID string, channelType model.ChannelType) *model.Channel {
+		t.Helper()
+
+		channel, err := ss.Channel().Save(rctx, &model.Channel{
+			TeamId:      teamID,
+			Type:        channelType,
+			Name:        NewTestID(),
+			DisplayName: NewTestID(),
+		}, 1000)
+		require.NoError(t, err)
+
+		_, err = ss.Channel().SaveMember(rctx, &model.ChannelMember{
+			ChannelId:   channel.Id,
+			UserId:      userID,
+			NotifyProps: model.GetDefaultChannelNotifyProps(),
+		})
+		require.NoError(t, err)
+
+		return channel
+	}
+
+	categoryOfType := func(t *testing.T, categories *model.OrderedSidebarCategories, categoryType model.SidebarCategoryType) *model.SidebarCategoryWithChannels {
+		t.Helper()
+
+		for _, category := range categories.Categories {
+			if category.Type == categoryType {
+				return category
+			}
+		}
+		require.Failf(t, "category not found", "no category of type %s", categoryType)
+		return nil
+	}
+
+	t.Run("should create the Spaces category with the initial categories, right above Channels", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		res, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+		require.Len(t, res.Categories, 4)
+
+		spaces := categoryOfType(t, res, model.SidebarCategorySpaces)
+		channels := categoryOfType(t, res, model.SidebarCategoryChannels)
+		favorites := categoryOfType(t, res, model.SidebarCategoryFavorites)
+
+		assert.Equal(t, "spaces_"+userID+"_"+team.Id, spaces.Id)
+		assert.Equal(t, model.SpacesCategoryId(userID, team.Id), spaces.Id)
+		assert.Equal(t, "Spaces", spaces.DisplayName)
+		assert.Equal(t, userID, spaces.UserId)
+		assert.Equal(t, team.Id, spaces.TeamId)
+		assert.Equal(t, model.SidebarCategorySortDefault, spaces.Sorting)
+		assert.Equal(t, int64(model.DefaultSidebarSortOrderSpaces), spaces.SortOrder)
+		assert.Greater(t, spaces.SortOrder, favorites.SortOrder)
+		assert.Less(t, spaces.SortOrder, channels.SortOrder)
+		assert.Equal(t, model.SidebarCategoryOrder{spaces.Id, channels.Id}, res.Order[1:3])
+		assert.True(t, model.IsValidCategoryId(spaces.Id))
+	})
+
+	t.Run("should add the missing Spaces category right above Channels wherever the user has moved it", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		initial, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+
+		custom, err := ss.Channel().CreateSidebarCategory(userID, team.Id, &model.SidebarCategoryWithChannels{
+			SidebarCategory: model.SidebarCategory{DisplayName: "custom"},
+		})
+		require.NoError(t, err)
+
+		favorites := categoryOfType(t, initial, model.SidebarCategoryFavorites)
+		channels := categoryOfType(t, initial, model.SidebarCategoryChannels)
+		dms := categoryOfType(t, initial, model.SidebarCategoryDirectMessages)
+
+		// A user who had categories before Spaces existed has none of this type, and has put Channels last
+		_, err = s.GetMaster().Exec("DELETE FROM SidebarCategories WHERE UserId = ? AND Type = ?", userID, model.SidebarCategorySpaces)
+		require.NoError(t, err)
+		require.NoError(t, ss.Channel().UpdateSidebarCategoryOrder(userID, team.Id, []string{favorites.Id, custom.Id, dms.Id, channels.Id}))
+
+		res, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+		assert.Equal(t, []string{
+			favorites.Id,
+			custom.Id,
+			dms.Id,
+			model.SpacesCategoryId(userID, team.Id),
+			channels.Id,
+		}, []string(res.Order))
+
+		// The other categories were left alone, and asking again changes nothing
+		again, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+		assert.Equal(t, res, again)
+	})
+
+	t.Run("should create the Spaces category once when it is missing and asked for at the same time", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		_, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+		_, err = s.GetMaster().Exec("DELETE FROM SidebarCategories WHERE UserId = ? AND Type = ?", userID, model.SidebarCategorySpaces)
+		require.NoError(t, err)
+
+		var wg sync.WaitGroup
+		errs := make([]error, 10)
+		for i := range errs {
+			wg.Go(func() {
+				_, errs[i] = ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+			})
+		}
+		wg.Wait()
+
+		for _, err := range errs {
+			assert.NoError(t, err)
+		}
+
+		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
+		require.NoError(t, err)
+		require.Len(t, res.Categories, 4)
+		assert.Equal(t, model.SpacesCategoryId(userID, team.Id), categoryOfType(t, res, model.SidebarCategorySpaces).Id)
+	})
+
+	t.Run("should not show orphaned channels in the Spaces category", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		_, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+
+		channel := saveChannelWithMember(t, userID, team.Id, model.ChannelTypeOpen)
+
+		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
+		require.NoError(t, err)
+		assert.Equal(t, []string{}, categoryOfType(t, res, model.SidebarCategorySpaces).Channels)
+		assert.Equal(t, []string{channel.Id}, categoryOfType(t, res, model.SidebarCategoryChannels).Channels)
+
+		spaces, err := ss.Channel().GetSidebarCategory(model.SpacesCategoryId(userID, team.Id))
+		require.NoError(t, err)
+		assert.Equal(t, []string{}, spaces.Channels)
+	})
+
+	t.Run("should keep the channels that the user has put in the Spaces category there", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		initial, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+
+		channel := saveChannelWithMember(t, userID, team.Id, model.ChannelTypeOpen)
+
+		spaces := categoryOfType(t, initial, model.SidebarCategorySpaces)
+		channels := categoryOfType(t, initial, model.SidebarCategoryChannels)
+		updated, _, err := ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
+			{SidebarCategory: spaces.SidebarCategory, Channels: []string{channel.Id}},
+			{SidebarCategory: channels.SidebarCategory, Channels: []string{}},
+		})
+		require.NoError(t, err)
+		assert.Equal(t, []string{channel.Id}, updated[0].Channels)
+		assert.Equal(t, []string{}, updated[1].Channels)
+
+		res, err := ss.Channel().GetSidebarCategoriesForTeamForUser(userID, team.Id)
+		require.NoError(t, err)
+		assert.Equal(t, []string{channel.Id}, categoryOfType(t, res, model.SidebarCategorySpaces).Channels)
+		assert.Equal(t, []string{}, categoryOfType(t, res, model.SidebarCategoryChannels).Channels)
+
+		orphans, err := ss.Channel().GetOrphanedSidebarChannelIDs(userID, team.Id)
+		require.NoError(t, err)
+		assert.Empty(t, orphans)
+	})
+
+	t.Run("should not allow the Spaces category to be deleted", func(t *testing.T) {
+		userID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID)
+
+		_, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+
+		err = ss.Channel().DeleteSidebarCategory(model.SpacesCategoryId(userID, team.Id))
+		var invalidInputErr *store.ErrInvalidInput
+		require.ErrorAs(t, err, &invalidInputErr)
+
+		_, err = ss.Channel().GetSidebarCategory(model.SpacesCategoryId(userID, team.Id))
+		require.NoError(t, err)
+	})
+
+	t.Run("GetOrphanedSidebarChannelIDs", func(t *testing.T) {
+		userID := model.NewId()
+		otherUserID := model.NewId()
+		team := setupTeam(t, rctx, ss, userID, otherUserID)
+		otherTeam := setupTeam(t, rctx, ss, userID)
+
+		initial, err := ss.Channel().CreateInitialSidebarCategories(rctx, userID, team.Id)
+		require.NoError(t, err)
+
+		open := saveChannelWithMember(t, userID, team.Id, model.ChannelTypeOpen)
+		private := saveChannelWithMember(t, userID, team.Id, model.ChannelTypePrivate)
+		placed := saveChannelWithMember(t, userID, team.Id, model.ChannelTypeOpen)
+		archived := saveChannelWithMember(t, userID, team.Id, model.ChannelTypeOpen)
+		saveChannelWithMember(t, userID, otherTeam.Id, model.ChannelTypeOpen)
+		saveChannelWithMember(t, otherUserID, team.Id, model.ChannelTypeOpen)
+		notMember, err := ss.Channel().Save(rctx, &model.Channel{TeamId: team.Id, Type: model.ChannelTypeOpen, Name: NewTestID(), DisplayName: NewTestID()}, 1000)
+		require.NoError(t, err)
+		require.NotEmpty(t, notMember.Id)
+
+		dm, err := ss.Channel().CreateDirectChannel(rctx, &model.User{Id: userID}, &model.User{Id: otherUserID})
+		require.NoError(t, err)
+		require.NotEmpty(t, dm.Id)
+
+		require.NoError(t, ss.Channel().Delete(archived.Id, model.GetMillis()))
+
+		spaces := categoryOfType(t, initial, model.SidebarCategorySpaces)
+		_, _, err = ss.Channel().UpdateSidebarCategories(userID, team.Id, []*model.SidebarCategoryWithChannels{
+			{SidebarCategory: spaces.SidebarCategory, Channels: []string{placed.Id}},
+		})
+		require.NoError(t, err)
+
+		orphans, err := ss.Channel().GetOrphanedSidebarChannelIDs(userID, team.Id)
+		require.NoError(t, err)
+		assert.ElementsMatch(t, []string{open.Id, private.Id}, orphans)
+
+		orphans, err = ss.Channel().GetOrphanedSidebarChannelIDs(model.NewId(), team.Id)
+		require.NoError(t, err)
+		assert.NotNil(t, orphans)
+		assert.Empty(t, orphans)
+	})
 }

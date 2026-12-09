@@ -16,6 +16,7 @@ import type {NewChannelFormResult, NewChannelFormState} from '@mattermost/types/
 
 import {setNewChannelWithBoardPreference} from 'mattermost-redux/actions/boards';
 import {createChannel} from 'mattermost-redux/actions/channels';
+import {addSpaceChildren} from 'mattermost-redux/actions/spaces';
 import Permissions from 'mattermost-redux/constants/permissions';
 import Preferences from 'mattermost-redux/constants/preferences';
 import {areManagedCategoriesEnabled, isChannelCategorySortingEnabled, makeGetSidebarCategoryNamesForTeam} from 'mattermost-redux/selectors/entities/channel_categories';
@@ -96,9 +97,17 @@ export type Props = {
     purposeLabel?: string;
     purposeHelpText?: string;
     categoryHelpText?: string;
+
+    /**
+     * Creates the channel inside this space and leaves the current view as it is, instead of opening
+     * the new channel. Without `channelTypePluginId` only the Public and Private types are offered.
+     * With it, that plugin's channel types are offered and receive `spaceId` in the form state passed
+     * to `onCreate`; a channel they return without this `space_id` is attached to the space here.
+     */
+    spaceId?: string;
 };
 
-const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, namePlaceholder, purposeLabel, purposeHelpText, categoryHelpText}: Props = {}) => {
+const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, namePlaceholder, purposeLabel, purposeHelpText, categoryHelpText, spaceId}: Props) => {
     const intl = useIntl();
     const {formatMessage} = intl;
 
@@ -114,6 +123,9 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
 
     const availableOptions = useSelector(
         (state: GlobalState) => (state.plugins.components.ChannelTypeOption || []).filter((o) => {
+            if (spaceId && !channelTypePluginId) {
+                return false;
+            }
             const offered = channelTypePluginId ? o.pluginId === channelTypePluginId : o.showInNewChannelModal !== false;
             if (!offered) {
                 return false;
@@ -290,6 +302,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
                 update_at: 0,
                 default_category_name: defaultCategoryName,
                 managed_category_name: managedCategoryName,
+                ...(spaceId ? {space_id: spaceId} : {}),
 
                 // Only send `discoverable: true` when the toggle is actually
                 // rendered (private + FF on + has permission) AND the user
@@ -327,7 +340,9 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
                         console.log(e.message);
                     }
                 }
-                dispatch(switchToChannel(newChannel!));
+                if (!spaceId) {
+                    dispatch(switchToChannel(newChannel!));
+                }
             } catch (e) {
                 // eslint-disable-next-line no-console
                 console.error('NewChannelModal builtin creation failed', e);
@@ -336,46 +351,62 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
         } else if (activePluginOption) {
             const genericError = formatMessage({id: 'channel_modal.error.generic', defaultMessage: 'Something went wrong. Please try again.'});
             setIsSubmitting(true);
-            let result: NewChannelFormResult | undefined;
+
+            // Stays set until the channel is also attached to its space, so the dialog cannot submit twice.
             try {
-                result = await activePluginOption.onCreate(formState);
-            } catch (e) {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} onCreate threw`, e);
-                setServerError(genericError);
+                let result: NewChannelFormResult | undefined;
+                try {
+                    result = await activePluginOption.onCreate(formState);
+                } catch (e) {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} onCreate threw`, e);
+                    setServerError(genericError);
+                }
+                if (!result || typeof result !== 'object') {
+                    return;
+                }
+                if (result.status === 'created' && !result.channel) {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                    setServerError(genericError);
+                    return;
+                }
+                if (result.status === 'error' && typeof result.message !== 'string') {
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
+                    setServerError(genericError);
+                    return;
+                }
+                switch (result.status) {
+                case 'created':
+                    if (spaceId) {
+                        // A plugin that ignores formState.spaceId creates the channel outside the space.
+                        if (result.channel.space_id !== spaceId) {
+                            const {data: childResults, error} = await dispatch(addSpaceChildren(spaceId, [result.channel.id]));
+                            const childError = childResults?.find((r) => r.channel_id === result.channel.id)?.error;
+                            if (error || !childResults || childError) {
+                                setServerError(formatMessage({id: 'channel_modal.error.add_to_space', defaultMessage: 'The channel was created but could not be added to the space. Add it from the space instead.', description: "Error shown in the 'Create channel' dialog opened from a space when a plugin created the channel but it could not be attached to the space."}));
+                                return;
+                            }
+                        }
+                    } else {
+                        dispatch(switchToChannel(result.channel));
+                    }
+                    handleOnModalCancel();
+                    break;
+                case 'deferred':
+                    handleOnModalCancel();
+                    break;
+                case 'error':
+                    setServerError(result.message);
+                    break;
+                default:
+                    // eslint-disable-next-line no-console
+                    console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned unrecognized status`, result);
+                    setServerError(genericError);
+                }
             } finally {
                 setIsSubmitting(false);
-            }
-            if (!result || typeof result !== 'object') {
-                return;
-            }
-            if (result.status === 'created' && !result.channel) {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
-                setServerError(genericError);
-                return;
-            }
-            if (result.status === 'error' && typeof result.message !== 'string') {
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned malformed result`, result);
-                setServerError(genericError);
-                return;
-            }
-            switch (result.status) {
-            case 'created':
-                dispatch(switchToChannel(result.channel));
-                handleOnModalCancel();
-                break;
-            case 'deferred':
-                handleOnModalCancel();
-                break;
-            case 'error':
-                setServerError(result.message);
-                break;
-            default:
-                // eslint-disable-next-line no-console
-                console.error(`ChannelTypeOption ${activePluginOption.pluginId}:${activePluginOption.id} returned unrecognized status`, result);
-                setServerError(genericError);
             }
         }
     };
@@ -502,7 +533,8 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
         managedCategoryName,
         classificationId: classificationEnabled ? selectedClassificationId : undefined,
         bannerText: classificationEnabled ? bannerText : undefined,
-    }), [currentTeamId, displayName, url, purpose, type, defaultCategoryName, managedCategoryName, classificationEnabled, selectedClassificationId, bannerText]);
+        spaceId,
+    }), [currentTeamId, displayName, url, purpose, type, defaultCategoryName, managedCategoryName, classificationEnabled, selectedClassificationId, bannerText, spaceId]);
 
     const newBoardInfoIcon = (
         <WithTooltip
@@ -548,6 +580,7 @@ const NewChannelModal = ({channelTypePluginId, modalHeaderText, nameLabel, nameP
             handleEnterKeyPress={handleOnModalConfirm}
             handleCancel={handleOnModalCancel}
             onExited={handleOnModalCancel}
+            isStacked={Boolean(spaceId)}
         >
             <div className='new-channel-modal-body'>
                 <ChannelNameFormField

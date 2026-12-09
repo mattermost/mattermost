@@ -16,9 +16,11 @@ import {ScheduledRecapChannelModes, ScheduledRecapTimePeriods} from '@mattermost
 
 import {getAgents} from 'mattermost-redux/actions/agents';
 import {createRecap, createScheduledRecap, updateScheduledRecap, getRecapLimitStatus as fetchRecapLimitStatus} from 'mattermost-redux/actions/recaps';
+import {fetchMissingSpaces} from 'mattermost-redux/actions/spaces';
 import {getAgents as getAgentsSelector, getDefaultAgent} from 'mattermost-redux/selectors/entities/agents';
 import {getMyChannels, getUnreadChannelIds} from 'mattermost-redux/selectors/entities/channels';
 import {getRecapLimitStatus} from 'mattermost-redux/selectors/entities/recaps';
+import {filterOutSpaceChannels, getSpaceChannelFilter} from 'mattermost-redux/selectors/entities/spaces';
 import {getCurrentRelativeTeamUrl} from 'mattermost-redux/selectors/entities/teams';
 import {getCurrentTimezone} from 'mattermost-redux/selectors/entities/timezone';
 import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
@@ -48,12 +50,19 @@ const CreateRecapModal = ({onExited, editScheduledRecap}: Props) => {
     const teamUrl = useSelector(getCurrentRelativeTeamUrl);
     const normalizedTeamUrl = teamUrl === '/' ? '' : teamUrl;
     const currentUserId = useSelector(getCurrentUserId);
-    const myChannels = useSelector(getMyChannels);
+    const allMyChannels = useSelector(getMyChannels);
+    const spaceFilter = useSelector(getSpaceChannelFilter);
+    const myChannels = useMemo(() => filterOutSpaceChannels(allMyChannels, spaceFilter), [allMyChannels, spaceFilter]);
     const unreadChannelIds = useSelector(getUnreadChannelIds);
     const agents = useSelector(getAgentsSelector);
     const limitStatus = useSelector(getRecapLimitStatus);
     const defaultAgent = useSelector(getDefaultAgent);
     const [preferredSelectedBotId, setPreferredSelectedBotId] = useSelectedAgent(agents);
+
+    // Channels of a team are left out until its space summaries have loaded, so a failed load is retried.
+    useEffect(() => {
+        dispatch(fetchMissingSpaces());
+    }, [dispatch]);
 
     const [currentStep, setCurrentStep] = useState(1);
     const [recapName, setRecapName] = useState('');

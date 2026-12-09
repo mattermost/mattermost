@@ -8,7 +8,7 @@ import type {ChannelType} from '@mattermost/types/channels';
 import LeaveChannelModal from 'components/leave_channel_modal/leave_channel_modal';
 
 import {renderWithContext, screen, userEvent, waitFor} from 'tests/react_testing_utils';
-import {boardChannelsState} from 'utils/channel_kind_test_utils';
+import {boardChannelsState, spaceChannelsState} from 'utils/channel_kind_test_utils';
 
 describe('components/LeaveChannelModal', () => {
     const channels = {
@@ -227,6 +227,37 @@ describe('components/LeaveChannelModal', () => {
 
         expect(screen.getByText(/Leave Board/)).toBeInTheDocument();
         expect(screen.getByText(/Are you sure you wish to leave the board/)).toBeInTheDocument();
+        expect(screen.queryByText(/channel/i)).not.toBeInTheDocument();
+    });
+
+    test('says space for a private space', () => {
+        renderWithContext(
+            <LeaveChannelModal
+                channel={channels['channel-1']}
+                onExited={jest.fn()}
+                actions={{leaveChannel: jest.fn()}}
+            />,
+            spaceChannelsState('team-1', 'channel-1'),
+        );
+
+        expect(screen.getByText(/Leave private space/)).toBeInTheDocument();
+        expect(screen.getByText(/Are you sure you wish to leave the private space/)).toBeInTheDocument();
+        expect(screen.getByRole('button', {name: 'Yes, leave space'})).toBeInTheDocument();
+        expect(screen.queryByText(/private channel/i)).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', {name: 'Yes, leave channel'})).not.toBeInTheDocument();
+    });
+
+    test('says space for a public space', () => {
+        renderWithContext(
+            <LeaveChannelModal
+                channel={channels['town-square']}
+                onExited={jest.fn()}
+                actions={{leaveChannel: jest.fn()}}
+            />,
+            spaceChannelsState('team-1', 'town-square-id'),
+        );
+
+        expect(screen.getByText(/Leave space/)).toBeInTheDocument();
         expect(screen.queryByText(/channel/i)).not.toBeInTheDocument();
     });
 

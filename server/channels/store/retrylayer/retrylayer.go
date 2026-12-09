@@ -1670,6 +1670,48 @@ func (s *RetryLayerChannelStore) ClearSidebarOnTeamLeave(userID string, teamID s
 
 }
 
+func (s *RetryLayerChannelStore) ClearSpaceId(spaceID string) error {
+
+	tries := 0
+	for {
+		err := s.ChannelStore.ClearSpaceId(spaceID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) ClearSpaceIdForChannel(channelID string, expectedSpaceID string) (bool, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.ClearSpaceIdForChannel(channelID, expectedSpaceID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerChannelStore) CountChannelAdminAssignmentsForChannelsMissingPropertyValue(groupID string, fieldID string) (int64, int64, error) {
 
 	tries := 0
@@ -2510,6 +2552,27 @@ func (s *RetryLayerChannelStore) GetChannelsWithUnreadsAndWithMentions(rctx requ
 
 }
 
+func (s *RetryLayerChannelStore) GetChildrenOfSpace(spaceID string) ([]*model.Channel, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.GetChildrenOfSpace(spaceID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerChannelStore) GetDeleted(teamID string, offset int, limit int, userID string, skipTeamMembershipCheck bool) (model.ChannelList, error) {
 
 	tries := 0
@@ -2941,6 +3004,27 @@ func (s *RetryLayerChannelStore) GetMoreChannels(teamID string, userID string, o
 	tries := 0
 	for {
 		result, err := s.ChannelStore.GetMoreChannels(teamID, userID, offset, limit)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) GetOrphanedSidebarChannelIDs(userID string, teamID string) ([]string, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.GetOrphanedSidebarChannelIDs(userID, teamID)
 		if err == nil {
 			return result, nil
 		}
@@ -3902,6 +3986,48 @@ func (s *RetryLayerChannelStore) SetShared(channelID string, shared bool) error 
 
 }
 
+func (s *RetryLayerChannelStore) SetSpaceId(channelIDs []string, spaceID string) error {
+
+	tries := 0
+	for {
+		err := s.ChannelStore.SetSpaceId(channelIDs, spaceID)
+		if err == nil {
+			return nil
+		}
+		if !isRepeatableError(err) {
+			return err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID string, spaceID string) ([]string, error) {
+
+	tries := 0
+	for {
+		result, err := s.ChannelStore.SetSpaceIdIfCurrent(channelIDs, expectedSpaceID, spaceID)
+		if err == nil {
+			return result, nil
+		}
+		if !isRepeatableError(err) {
+			return result, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
 func (s *RetryLayerChannelStore) Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error) {
 
 	tries := 0
@@ -3917,6 +4043,27 @@ func (s *RetryLayerChannelStore) Update(rctx request.CTX, channel *model.Channel
 		if tries >= 3 {
 			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
 			return result, err
+		}
+		timepkg.Sleep(100 * timepkg.Millisecond)
+	}
+
+}
+
+func (s *RetryLayerChannelStore) UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error) {
+
+	tries := 0
+	for {
+		result, resultVar1, err := s.ChannelStore.UpdateAndRemoveFromSpace(rctx, channel)
+		if err == nil {
+			return result, resultVar1, nil
+		}
+		if !isRepeatableError(err) {
+			return result, resultVar1, err
+		}
+		tries++
+		if tries >= 3 {
+			err = errors.Wrap(err, "giving up after 3 consecutive repeatable transaction failures")
+			return result, resultVar1, err
 		}
 		timepkg.Sleep(100 * timepkg.Millisecond)
 	}

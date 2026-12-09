@@ -1,17 +1,36 @@
 // Copyright (c) 2015-present Mattermost, Inc. All Rights Reserved.
 // See LICENSE.txt for license information.
 
+import React from 'react';
+
+import {AlertCircleOutlineIcon} from '@mattermost/compass-icons/components';
+import type {ChannelCategory} from '@mattermost/types/channel_categories';
+import type {ServerError} from '@mattermost/types/errors';
+
+import {ChannelCategoryTypes, ChannelTypes} from 'mattermost-redux/action_types';
 import {createCategory as createCategoryRedux, moveChannelsToCategory} from 'mattermost-redux/actions/channel_categories';
+import {patchChannel} from 'mattermost-redux/actions/channels';
+import {logError} from 'mattermost-redux/actions/errors';
+import {forceLogoutIfNecessary} from 'mattermost-redux/actions/helpers';
+import {addSpaceChildren, removeSpaceChild} from 'mattermost-redux/actions/spaces';
+import {Client4} from 'mattermost-redux/client';
 import {General} from 'mattermost-redux/constants';
 import {CategoryTypes} from 'mattermost-redux/constants/channel_categories';
-import {getCategory, makeGetChannelIdsForCategory} from 'mattermost-redux/selectors/entities/channel_categories';
-import {getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
+import {getCategory, getCategoryInTeamWithChannel, makeGetChannelIdsForCategory} from 'mattermost-redux/selectors/entities/channel_categories';
+import {getChannel, getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
+import {getCurrentUserId} from 'mattermost-redux/selectors/entities/users';
 import {insertMultipleWithoutDuplicates} from 'mattermost-redux/utils/array_utils';
 
-import {getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
+import {closeModal, openModal} from 'actions/views/modals';
+import {canManageSpaceMembership, getCategoriesForCurrentTeam, getChannelsInCategoryOrder, getDisplayedChannels, makeGetFilteredChannelIdsForCategory} from 'selectors/views/channel_sidebar';
 import {getProductRailFilter, toFullListIndex} from 'selectors/views/product_rail';
 
-import {ActionTypes} from 'utils/constants';
+import InfoToast from 'components/info_toast/info_toast';
+
+import {ActionTypes, ModalIdentifiers} from 'utils/constants';
+import {getIntl} from 'utils/i18n';
+import {resolveSidebarDrop} from 'utils/sidebar_drop';
+import type {SidebarDropParams, SidebarDropResult} from 'utils/sidebar_drop';
 
 import type {ActionFunc, ActionFuncAsync, DraggingState, GlobalState} from 'types/store';
 
@@ -231,5 +250,187 @@ export function multiSelectChannelTo(channelId: string): ActionFunc<unknown> {
             type: ActionTypes.MULTISELECT_CHANNEL_TO,
             data: inBetween,
         });
+    };
+}
+
+type SidebarDropMove = Extract<SidebarDropResult, {kind: 'reorder' | 'rejectedToBelow' | 'moveBlock' | 'join' | 'leave'}>;
+
+function getMovedChannelIds(result: SidebarDropMove): string[] {
+    if (result.kind === 'join' || result.kind === 'leave') {
+        return [result.channelId];
+    }
+    return result.channelIds;
+}
+
+// A selection moves together, but only the channels that can go in the category it lands in.
+function filterChannelsForCategory(state: GlobalState, category: ChannelCategory, channelIds: string[]): string[] {
+    if (channelIds.length < 2 || category.type === CategoryTypes.CUSTOM || category.type === CategoryTypes.FAVORITES) {
+        return channelIds;
+    }
+
+    return channelIds.filter((channelId) => {
+        const channel = getChannel(state, channelId);
+        const isDMGM = channel?.type === General.DM_CHANNEL || channel?.type === General.GM_CHANNEL;
+        return isDMGM ? category.type === CategoryTypes.DIRECT_MESSAGES : category.type !== CategoryTypes.DIRECT_MESSAGES;
+    });
+}
+
+function toServerError(error: unknown): ServerError {
+    if (error && typeof error === 'object' && 'message' in error) {
+        return error as ServerError;
+    }
+    return {message: String(error)};
+}
+
+// applySidebarDrop carries out what resolveSidebarDrop decided. The move between categories is applied right away, as
+// moveChannelsToCategory does, and so is the new space of the channel, so the sidebar shows the result while the server
+// answers. When the server refuses any part of it, everything that was applied is put back, on the client and on the
+// server, and the error is returned as {error} for the caller to show; it is also logged, like a failed move is.
+// The result is {data: true} when something changed, and {data: false} for a snapBack.
+export function applySidebarDrop(result: SidebarDropResult): ActionFuncAsync<boolean> {
+    return async (dispatch, getState) => {
+        if (result.kind === 'snapBack') {
+            return {data: false};
+        }
+
+        const state = getState();
+        const targetCategory = getCategory(state, result.categoryId);
+        if (!targetCategory) {
+            return {data: false};
+        }
+
+        const channelIds = filterChannelsForCategory(state, targetCategory, getMovedChannelIds(result));
+        if (channelIds.length === 0) {
+            return {data: false};
+        }
+
+        const {multiSelectedChannelIds} = state.views.channelSidebar;
+        if (channelIds.length > 1) {
+            channelIds.filter((channelId) => multiSelectedChannelIds.includes(channelId)).forEach((channelId) => dispatch(multiSelectChannelAdd(channelId)));
+        }
+
+        if (result.kind === 'reorder' || result.kind === 'rejectedToBelow' || result.kind === 'moveBlock') {
+            const moved = await dispatch(moveChannelsToCategory(result.categoryId, channelIds, result.index, true));
+            return moved.error ? {error: moved.error} : {data: true};
+        }
+
+        const channelId = result.channelId;
+        const originalChannel = getChannel(state, channelId);
+        const originalCategories: ChannelCategory[] = [targetCategory];
+        const sourceCategory = getCategoryInTeamWithChannel(state, targetCategory.team_id, channelId);
+        if (sourceCategory && sourceCategory.id !== targetCategory.id) {
+            originalCategories.push(sourceCategory);
+        }
+
+        const newSpaceId = result.kind === 'join' ? result.spaceId : '';
+        const leavingSpaceId = result.kind === 'leave' ? result.spaceId : undefined;
+
+        const showChannelInSpace = (spaceId: string) => {
+            const channel = getChannel(getState(), channelId);
+            if (channel && (channel.space_id ?? '') !== spaceId) {
+                dispatch({type: ChannelTypes.RECEIVED_CHANNEL, data: {...channel, space_id: spaceId}});
+            }
+        };
+
+        const revert = async () => {
+            dispatch({type: ChannelCategoryTypes.RECEIVED_CATEGORIES, data: originalCategories});
+            showChannelInSpace(originalChannel?.space_id ?? '');
+
+            try {
+                await Client4.updateChannelCategories(getCurrentUserId(getState()), targetCategory.team_id, originalCategories);
+            } catch (error) {
+                forceLogoutIfNecessary(error, dispatch, getState);
+                dispatch(logError(error));
+            }
+        };
+
+        // The channel is in its new space on the client first, so it does not show up in the category as an ordinary channel
+        // between the two requests.
+        showChannelInSpace(newSpaceId);
+
+        const moved = await dispatch(moveChannelsToCategory(result.categoryId, channelIds, result.index, true));
+        if (moved.error) {
+            showChannelInSpace(originalChannel?.space_id ?? '');
+            return {error: moved.error};
+        }
+
+        if (leavingSpaceId) {
+            const removed = await dispatch(removeSpaceChild(leavingSpaceId, channelId));
+            if (removed.error) {
+                await revert();
+                return {error: removed.error};
+            }
+        } else if (result.kind === 'join' && result.leaveSpaceId) {
+            // A single patch moves the channel between spaces only while it is still in the one it was read in, so a
+            // refusal leaves it where it was and there is nothing to undo on the server but the category move.
+            const patched = await dispatch(patchChannel(channelId, {space_id: result.spaceId}));
+            if (patched.error) {
+                await revert();
+                return {error: patched.error};
+            }
+        } else if (result.kind === 'join') {
+            const added = await dispatch(addSpaceChildren(result.spaceId, [channelId]));
+            const childError = added.data?.find((childResult) => childResult.channel_id === channelId)?.error;
+            if (added.error || childError) {
+                await revert();
+                return {error: added.error ?? toServerError({message: childError, server_error_id: childError})};
+            }
+        }
+
+        return {data: true};
+    };
+}
+
+function showSidebarNotice(message: string): ActionFunc<boolean> {
+    return (dispatch) => {
+        dispatch(openModal({
+            modalId: ModalIdentifiers.INFO_TOAST,
+            dialogType: InfoToast,
+            dialogProps: {
+                content: {
+                    icon: React.createElement(AlertCircleOutlineIcon, {size: 18}),
+                    message,
+                },
+                position: 'bottom-center',
+                onExited: () => {
+                    dispatch(closeModal(ModalIdentifiers.INFO_TOAST));
+                },
+            },
+        }));
+
+        return {data: true};
+    };
+}
+
+// dropInSidebar carries out the drop of a channel or a space in the sidebar: it works out what the drop means for the
+// user's permissions with resolveSidebarDrop and applies it with applySidebarDrop. When the server refuses the change, or
+// the drop of a channel on a space is not allowed, a notice says so. The result is what the drop did.
+export function dropInSidebar(params: Omit<SidebarDropParams, 'canManage'>): ActionFuncAsync<SidebarDropResult> {
+    return async (dispatch, getState) => {
+        const result = resolveSidebarDrop({
+            ...params,
+            canManage: (channelId) => canManageSpaceMembership(getState(), channelId),
+        });
+
+        const applied = await dispatch(applySidebarDrop(result));
+        if (applied.error) {
+            dispatch(showSidebarNotice(getIntl().formatMessage({
+                id: 'sidebar.space.dropFailed',
+                defaultMessage: 'Couldn\'t update the space. Try again.',
+                description: 'Notice that appears at the bottom of the screen when moving a channel into or out of a space, or moving a space, in the sidebar fails on the server. The change is put back. "Space" is the product\'s name for a group of related channels, boards and playbook runs; keep "space" as a product term.',
+            })));
+            return {error: applied.error};
+        }
+
+        // A channel dropped on a space it can't join, or inside the space's channels, stays out of the space.
+        if (result.kind === 'rejectedToBelow' || (result.kind === 'snapBack' && params.combineTargetId)) {
+            dispatch(showSidebarNotice(getIntl().formatMessage({
+                id: 'sidebar.space.dropNotAllowed',
+                defaultMessage: 'You don\'t have permission to add this channel to the space.',
+                description: 'Notice that appears at the bottom of the screen when someone drops a channel on a space in the sidebar but lacks the permission to manage the channel or the space, so the channel is not added to the space. "Space" is the product\'s name for a group of related channels, boards and playbook runs; keep "space" as a product term.',
+            })));
+        }
+
+        return {data: result};
     };
 }

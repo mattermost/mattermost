@@ -6,6 +6,7 @@ import type {ConnectedProps} from 'react-redux';
 import type {RouteComponentProps} from 'react-router-dom';
 
 import {fetchAllMyTeamsChannels, fetchAllMyChannelMembers, fetchChannelsAndMembers, unsetActiveChannelOnServer} from 'mattermost-redux/actions/channels';
+import {fetchSpacesForMyTeams} from 'mattermost-redux/actions/spaces';
 import {getCurrentChannelId} from 'mattermost-redux/selectors/entities/channels';
 import {getLicense, getConfig} from 'mattermost-redux/selectors/entities/general';
 import {getCurrentTeamId, getMyTeams} from 'mattermost-redux/selectors/entities/teams';
@@ -58,6 +59,7 @@ const mapDispatchToProps = {
     fetchChannelsAndMembers,
     fetchAllMyTeamsChannels,
     fetchAllMyChannelMembers,
+    fetchSpacesForMyTeams,
     markAsReadOnFocus,
     initializeTeam,
     joinTeam,

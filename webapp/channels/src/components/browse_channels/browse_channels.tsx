@@ -22,13 +22,13 @@ import RequestJoinChannelModal from 'components/request_join_channel_modal/reque
 import SearchableChannelList from 'components/searchable_channel_list';
 
 import {getHistory} from 'utils/browser_history';
-import type {KindMessages} from 'utils/channel_kind';
+import type {ListKind, ListKindMessages} from 'utils/channel_kind';
 import Constants, {ModalIdentifiers, RHSStates, StoragePrefixes} from 'utils/constants';
 import {getRelativeChannelURL} from 'utils/url';
 import {localizeMessage} from 'utils/utils';
 
 import type {ModalData} from 'types/actions';
-import type {ChannelKind, SidebarBrowseOrAddChannelMenuAction} from 'types/store/plugins';
+import type {SidebarBrowseOrAddChannelMenuAction} from 'types/store/plugins';
 import type {RhsState} from 'types/store/rhs';
 
 import './browse_channels.scss';
@@ -36,7 +36,7 @@ import './browse_channels.scss';
 const CHANNELS_CHUNK_SIZE = 50;
 const CHANNELS_PER_PAGE = 50;
 /* eslint-disable formatjs/enforce-placeholders -- no placeholders */
-const kindMessages: Record<'title' | 'create', KindMessages> = {
+const kindMessages: Record<'title' | 'create', ListKindMessages> = {
     title: {
         channel: defineMessage({id: 'more_channels.title', defaultMessage: 'Browse Channels'}),
         board: defineMessage({id: 'more_channels.title.board', defaultMessage: 'Browse Boards'}),
@@ -117,7 +117,7 @@ export type Props = {
      * creates one through the board plugin's own "Create new board" item; the Boards item of the
      * product rail opens it so.
      */
-    kind?: ChannelKind;
+    kind?: ListKind;
 
     /** The ids of the loaded channels a plugin calls boards, which 'board' narrows the lists to. */
     boardChannelIds: Set<string>;

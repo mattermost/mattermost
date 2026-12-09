@@ -227,12 +227,30 @@ type ChannelStore interface {
 	CreateDirectChannel(rctx request.CTX, userID *model.User, otherUserID *model.User, channelOptions ...model.ChannelOption) (*model.Channel, error)
 	SaveDirectChannel(rctx request.CTX, channel *model.Channel, member1 *model.ChannelMember, member2 *model.ChannelMember) (*model.Channel, error)
 	Update(rctx request.CTX, channel *model.Channel) (*model.Channel, error)
+	// UpdateAndRemoveFromSpace is Update that also takes the channel out of its space in the same
+	// transaction, and returns the ID of the space it was in, or an empty one. Nothing is changed when
+	// the update fails.
+	UpdateAndRemoveFromSpace(rctx request.CTX, channel *model.Channel) (*model.Channel, string, error)
 	UpdateSidebarChannelCategoryOnMove(channel *model.Channel, newTeamID string) error
 	ClearSidebarOnTeamLeave(userID, teamID string) error
 	PermanentDeleteSidebarByUser(userID string) error
 	Get(id string, allowFromCache bool) (*model.Channel, error)
 	GetChannelOfType(rctx request.CTX, id string, channelType model.ChannelType) (*model.Channel, error)
 	GetMany(ids []string, allowFromCache bool) (model.ChannelList, error)
+	// GetChildrenOfSpace returns the non-deleted channels that belong to the space, ordered by display name.
+	GetChildrenOfSpace(spaceID string) ([]*model.Channel, error)
+	// SetSpaceId sets the space of the given channels and bumps their UpdateAt. An empty spaceID removes
+	// the channels from their space.
+	SetSpaceId(channelIDs []string, spaceID string) error
+	// SetSpaceIdIfCurrent is SetSpaceId for the channels whose space is still expectedSpaceID, an
+	// empty one meaning no space. It returns the IDs of the channels it changed, so that a caller
+	// that checked the space of a channel earlier learns which ones changed in the meantime.
+	SetSpaceIdIfCurrent(channelIDs []string, expectedSpaceID, spaceID string) ([]string, error)
+	// ClearSpaceIdForChannel takes the channel out of its space only while that space is still
+	// expectedSpaceID. It reports whether it did.
+	ClearSpaceIdForChannel(channelID, expectedSpaceID string) (bool, error)
+	// ClearSpaceId removes every channel that references spaceID from that space.
+	ClearSpaceId(spaceID string) error
 	InvalidateChannel(id string)
 	InvalidateChannelByName(teamID, name string)
 	Delete(channelID string, timestamp int64) error
@@ -366,6 +384,9 @@ type ChannelStore interface {
 	GetSidebarCategories(userID string, teamID string) (*model.OrderedSidebarCategories, error)
 	GetSidebarCategory(categoryID string) (*model.SidebarCategoryWithChannels, error)
 	GetSidebarCategoryOrder(userID, teamID string) ([]string, error)
+	// GetOrphanedSidebarChannelIDs returns the IDs of the open and private channels of the user on the team that are
+	// not explicitly in any sidebar category. The store shows them in the Channels category.
+	GetOrphanedSidebarChannelIDs(userID, teamID string) ([]string, error)
 	CreateSidebarCategory(userID, teamID string, newCategory *model.SidebarCategoryWithChannels) (*model.SidebarCategoryWithChannels, error)
 	UpdateSidebarCategoryOrder(userID, teamID string, categoryOrder []string) error
 	UpdateSidebarCategories(userID, teamID string, categories []*model.SidebarCategoryWithChannels) ([]*model.SidebarCategoryWithChannels, []*model.SidebarCategoryWithChannels, error)
@@ -1562,12 +1583,14 @@ type TemporaryPostStore interface {
 // Paginate whether to paginate the results.
 // Page page requested, if results are paginated.
 // PerPage number of results per page, if paginated.
+// ExcludeChannelIds leaves the channels with these IDs out of the results and their count.
 type ChannelSearchOpts struct {
 	Term                               string
 	NotAssociatedToGroup               string
 	IncludeDeleted                     bool
 	Deleted                            bool
 	ExcludeChannelNames                []string
+	ExcludeChannelIds                  []string
 	TeamIds                            []string
 	GroupConstrained                   bool
 	ExcludeGroupConstrained            bool

@@ -8,6 +8,7 @@ import type {GlobalState} from '@mattermost/types/store';
 import {createSelector} from 'mattermost-redux/selectors/create_selector';
 import {getMyChannels} from 'mattermost-redux/selectors/entities/channels';
 import {getCurrentUserLocale} from 'mattermost-redux/selectors/entities/i18n';
+import {filterOutSpaceChannels, getSpaceChannelFilter} from 'mattermost-redux/selectors/entities/spaces';
 import {sortChannelsByTypeAndDisplayName} from 'mattermost-redux/utils/channel_utils';
 
 import ChannelSelect from './channel_select';
@@ -15,9 +16,10 @@ import ChannelSelect from './channel_select';
 const getMyChannelsSorted = createSelector(
     'getMyChannelsSorted',
     getMyChannels,
+    getSpaceChannelFilter,
     getCurrentUserLocale,
-    (channels, locale) => {
-        const activeChannels = channels.filter((channel) => channel.delete_at === 0);
+    (channels, spaceFilter, locale) => {
+        const activeChannels = filterOutSpaceChannels(channels, spaceFilter).filter((channel) => channel.delete_at === 0);
         return [...activeChannels].sort(sortChannelsByTypeAndDisplayName.bind(null, locale));
     },
 );

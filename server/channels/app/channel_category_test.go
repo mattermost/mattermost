@@ -919,6 +919,7 @@ func TestSidebarCategoryStoreErrorClassification(t *testing.T) {
 		// wraps not-found stays on the not-found branch.
 		var cause error = store.NewErrInvalidInput("SidebarCategories", "id", "x").Wrap(store.NewErrNotFound("SidebarCategories", model.NewId()))
 		channel := &storemocks.ChannelStore{}
+		channel.On("GetSidebarCategoryOrder", mock.Anything, mock.Anything).Return([]string{}, nil).Once()
 		channel.On("UpdateSidebarCategoryOrder", mock.Anything, mock.Anything, mock.Anything).Return(cause).Once()
 		bindChannel(channel)
 		got := th.App.UpdateSidebarCategoryOrder(th.Context, model.NewId(), model.NewId(), []string{model.NewId()})
@@ -926,6 +927,7 @@ func TestSidebarCategoryStoreErrorClassification(t *testing.T) {
 
 		cause = notFound()
 		channel = &storemocks.ChannelStore{}
+		channel.On("GetSidebarCategoryOrder", mock.Anything, mock.Anything).Return([]string{}, nil).Once()
 		channel.On("UpdateSidebarCategoryOrder", mock.Anything, mock.Anything, mock.Anything).Return(cause).Once()
 		bindChannel(channel)
 		got = th.App.UpdateSidebarCategoryOrder(th.Context, model.NewId(), model.NewId(), []string{model.NewId()})
@@ -933,6 +935,7 @@ func TestSidebarCategoryStoreErrorClassification(t *testing.T) {
 
 		cause = invalidInput()
 		channel = &storemocks.ChannelStore{}
+		channel.On("GetSidebarCategoryOrder", mock.Anything, mock.Anything).Return([]string{}, nil).Once()
 		channel.On("UpdateSidebarCategoryOrder", mock.Anything, mock.Anything, mock.Anything).Return(cause).Once()
 		bindChannel(channel)
 		got = th.App.UpdateSidebarCategoryOrder(th.Context, model.NewId(), model.NewId(), []string{model.NewId()})
@@ -940,7 +943,15 @@ func TestSidebarCategoryStoreErrorClassification(t *testing.T) {
 
 		cause = plain()
 		channel = &storemocks.ChannelStore{}
+		channel.On("GetSidebarCategoryOrder", mock.Anything, mock.Anything).Return([]string{}, nil).Once()
 		channel.On("UpdateSidebarCategoryOrder", mock.Anything, mock.Anything, mock.Anything).Return(cause).Once()
+		bindChannel(channel)
+		got = th.App.UpdateSidebarCategoryOrder(th.Context, model.NewId(), model.NewId(), []string{model.NewId()})
+		requireMapped(t, got, http.StatusInternalServerError, cause)
+
+		cause = plain()
+		channel = &storemocks.ChannelStore{}
+		channel.On("GetSidebarCategoryOrder", mock.Anything, mock.Anything).Return(([]string)(nil), cause).Once()
 		bindChannel(channel)
 		got = th.App.UpdateSidebarCategoryOrder(th.Context, model.NewId(), model.NewId(), []string{model.NewId()})
 		requireMapped(t, got, http.StatusInternalServerError, cause)

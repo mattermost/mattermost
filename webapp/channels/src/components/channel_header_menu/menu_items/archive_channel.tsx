@@ -62,6 +62,10 @@ const messages = {
             id: 'channel_header.delete.board',
             defaultMessage: 'Archive Board',
         }),
+        space: defineMessage({
+            id: 'channel_header.delete.space',
+            defaultMessage: 'Archive space',
+        }),
     },
 } satisfies Record<string, KindMessages>;
 

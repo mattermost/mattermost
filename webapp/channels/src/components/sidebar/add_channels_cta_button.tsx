@@ -23,7 +23,7 @@ import * as Menu from 'components/menu';
 import NewChannelModal from 'components/new_channel_modal/new_channel_modal';
 
 import {useProductRailKind} from 'hooks/useProductRailKind';
-import type {KindMessages} from 'utils/channel_kind';
+import type {ListKindMessages} from 'utils/channel_kind';
 import {channelKindMessages} from 'utils/channel_kind_messages';
 import {ModalIdentifiers, Preferences, Touched} from 'utils/constants';
 
@@ -34,7 +34,7 @@ const anchorOrigin = {vertical: 'bottom', horizontal: 'left'} as const;
 const transformOrigin = {vertical: 'top', horizontal: -20} as const;
 
 /* eslint-disable formatjs/enforce-placeholders -- no placeholders */
-const browseMessages: KindMessages = {
+const browseMessages: ListKindMessages = {
     channel: defineMessage({id: 'sidebar_left.add_channel_dropdown.browseChannels', defaultMessage: 'Browse channels'}),
     board: defineMessage({id: 'sidebar_left.add_channel_dropdown.browseChannels.board', defaultMessage: 'Browse boards'}),
 };

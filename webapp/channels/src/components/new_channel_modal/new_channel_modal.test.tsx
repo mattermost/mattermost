@@ -8,6 +8,7 @@ import type {PropertyField} from '@mattermost/types/properties';
 import type {DeepPartial} from '@mattermost/types/utilities';
 
 import {createChannel} from 'mattermost-redux/actions/channels';
+import {addSpaceChildren} from 'mattermost-redux/actions/spaces';
 import {Client4} from 'mattermost-redux/client';
 import Permissions from 'mattermost-redux/constants/permissions';
 
@@ -49,6 +50,10 @@ jest.mock('plugins/pluggable', () => ({
 }));
 
 jest.mock('mattermost-redux/actions/channels');
+jest.mock('mattermost-redux/actions/spaces', () => ({
+    ...jest.requireActual('mattermost-redux/actions/spaces'),
+    addSpaceChildren: jest.fn(),
+}));
 jest.mock('components/common/hooks/useClassificationMarkings', () => ({
     __esModule: true,
     default: jest.fn(() => ({available: false, loading: false, channelField: null, levels: []})),
@@ -591,6 +596,42 @@ describe('components/new_channel_modal', () => {
             expect(payload).not.toHaveProperty('discoverable');
         });
     });
+
+    test('creates the channel in the given space and stays on the current view', async () => {
+        const {switchToChannel} = require('actions/views/channel');
+        (switchToChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id', name: 'new-channel'}}));
+
+        renderWithContext(
+            <NewChannelModal spaceId='space_id'/>,
+            initialState,
+        );
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'New channel');
+        await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
+
+        await waitFor(() => expect(createChannel).toHaveBeenCalledTimes(1));
+        expect((createChannel as jest.Mock).mock.calls[0][0]).toMatchObject({space_id: 'space_id', display_name: 'New channel'});
+        expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL);
+        expect(switchToChannel).not.toHaveBeenCalled();
+    });
+
+    test('does not send a space when none is given', async () => {
+        (createChannel as jest.Mock).mockClear();
+        (createChannel as jest.Mock).mockReturnValue(() => Promise.resolve({data: {id: 'new_channel_id', name: 'new-channel'}}));
+
+        renderWithContext(
+            <NewChannelModal/>,
+            initialState,
+        );
+
+        await userEvent.type(screen.getByPlaceholderText('Enter a name for your new channel'), 'New channel');
+        await userEvent.click(screen.getByRole('button', {name: 'Create channel'}));
+
+        await waitFor(() => expect(createChannel).toHaveBeenCalledTimes(1));
+        expect((createChannel as jest.Mock).mock.calls[0][0]).not.toHaveProperty('space_id');
+    });
 });
 
 describe('components/new_channel_modal - plugin channel-type options', () => {
@@ -803,6 +844,167 @@ describe('components/new_channel_modal - plugin channel-type options', () => {
         expect(screen.queryByText('Public board')).not.toBeInTheDocument();
         expect(screen.getByText('Private board').closest('button')).toHaveClass('selected');
         await waitFor(() => expect(screen.getByRole('button', {name: 'Create board'})).toBeEnabled());
+    });
+
+    describe('opened for a space', () => {
+        const spaceBoardState = (onCreate: jest.Mock, pluginId = 'test-plugin') => {
+            const withOptions = stateWithPluginOnlyOptions(onCreate);
+            return {
+                ...withOptions,
+                plugins: {
+                    ...withOptions.plugins,
+                    components: {
+                        ChannelTypeOption: withOptions.plugins!.components!.ChannelTypeOption!.map((o) => ({...o, pluginId})),
+                    },
+                },
+            } as DeepPartial<GlobalState>;
+        };
+
+        const createBoard = async () => {
+            await userEvent.type(screen.getByRole('textbox', {name: 'Board name'}), 'Roadmap');
+            await userEvent.click(screen.getByRole('button', {name: 'Create board'}));
+        };
+
+        beforeEach(() => {
+            (addSpaceChildren as jest.Mock).mockReset();
+            (addSpaceChildren as jest.Mock).mockReturnValue(() => Promise.resolve({data: [{channel_id: 'new_channel_id'}]}));
+        });
+
+        test('offers the plugin\'s channel types and passes spaceId to onCreate', async () => {
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: {...mockChannel, space_id: 'space_id'}});
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            expect(screen.queryByText('Public Channel')).not.toBeInTheDocument();
+            expect(screen.getByText('Public board').closest('button')).toHaveClass('selected');
+            expect(screen.getByText('Private board')).toBeInTheDocument();
+
+            await createBoard();
+
+            await waitFor(() => expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({type: 'public-board', displayName: 'Roadmap', spaceId: 'space_id'})));
+        });
+
+        test('still restricts to Public and Private channels when no plugin is named', () => {
+            renderWithContext(<NewChannelModal spaceId='space_id'/>, stateWithOption());
+
+            expect(screen.getByText('Public Channel')).toBeInTheDocument();
+            expect(screen.queryByText('Plugin Channel')).not.toBeInTheDocument();
+        });
+
+        test('does not pass a space outside the space flow', async () => {
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+
+            await waitFor(() => expect(onCreate).toHaveBeenCalled());
+            expect(onCreate.mock.calls[0][0].spaceId).toBeUndefined();
+        });
+
+        test('attaches a returned channel that is not in the space, stays on the current view and closes', async () => {
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
+            switchToChannel.mockClear();
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+
+            await waitFor(() => expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL));
+            expect(addSpaceChildren).toHaveBeenCalledTimes(1);
+            expect(addSpaceChildren).toHaveBeenCalledWith('space_id', ['new_channel_id']);
+            expect(switchToChannel).not.toHaveBeenCalled();
+        });
+
+        test('does not attach a returned channel that is already in the space', async () => {
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: {...mockChannel, space_id: 'space_id'}});
+            switchToChannel.mockClear();
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+
+            await waitFor(() => expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL));
+            expect(addSpaceChildren).not.toHaveBeenCalled();
+            expect(switchToChannel).not.toHaveBeenCalled();
+        });
+
+        test('does not create a second channel while the channel is being attached to the space', async () => {
+            let resolveAttach!: (value: any) => void;
+            (addSpaceChildren as jest.Mock).mockReturnValue(() => new Promise((resolve) => {
+                resolveAttach = resolve;
+            }));
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+            await waitFor(() => expect(addSpaceChildren).toHaveBeenCalledTimes(1));
+
+            const createButton = screen.getByRole('button', {name: /create board|creating/i});
+            expect(createButton).toBeDisabled();
+            await userEvent.click(createButton);
+            await userEvent.type(screen.getByRole('textbox', {name: 'Board name'}), '{enter}');
+            expect(onCreate).toHaveBeenCalledTimes(1);
+            expect(closeModal).not.toHaveBeenCalled();
+
+            await act(async () => {
+                resolveAttach({data: [{channel_id: 'new_channel_id'}]});
+            });
+
+            await waitFor(() => expect(closeModal).toHaveBeenCalledWith(ModalIdentifiers.NEW_CHANNEL_MODAL));
+            expect(onCreate).toHaveBeenCalledTimes(1);
+        });
+
+        test.each([
+            ['the request fails', {error: new Error('boom')}],
+            ['the server rejects that channel', {data: [{channel_id: 'new_channel_id', error: 'api.space.child.forbidden'}]}],
+        ])('shows an error and stays open when the attach fails because %s', async (_name, response) => {
+            (addSpaceChildren as jest.Mock).mockReturnValue(() => Promise.resolve(response));
+            const onCreate = jest.fn().mockResolvedValue({status: 'created', channel: mockChannel});
+            renderWithContext(
+                <NewChannelModal
+                    channelTypePluginId='test-plugin'
+                    spaceId='space_id'
+                    nameLabel='Board name'
+                />,
+                spaceBoardState(onCreate),
+            );
+
+            await createBoard();
+
+            expect(await screen.findByText('The channel was created but could not be added to the space. Add it from the space instead.')).toBeInTheDocument();
+            expect(closeModal).not.toHaveBeenCalled();
+        });
     });
 
     test('plugin channel-type option rendering - three buttons with available option', async () => {

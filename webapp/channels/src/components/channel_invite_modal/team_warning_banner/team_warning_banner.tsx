@@ -217,6 +217,10 @@ const messages = {
             id: 'channel_invite.invite_team_members.guests.messageOverflow.board',
             defaultMessage: '{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the board. Once they\'ve joined the team, you can add them to this board.',
         }),
+        space: defineMessage({
+            id: 'channel_invite.invite_team_members.guests.messageOverflow.space',
+            defaultMessage: '{firstUser} and {others} are guest users and need to first be invited to the team before you can add them to the space. Once they have joined the team, you can add them to this space.',
+        }),
     },
     guests: {
         channel: defineMessage({
@@ -226,6 +230,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_invite.invite_team_members.guests.message.board',
             defaultMessage: "{count, plural, =1 {{firstUser} is a guest user and needs} other {{users} are guest users and need}} to first be invited to the team before you can add them to the board. Once they've joined the team, you can add them to this board.",
+        }),
+        space: defineMessage({
+            id: 'channel_invite.invite_team_members.guests.message.space',
+            defaultMessage: "{count, plural, =1 {{firstUser} is a guest user and needs} other {{users} are guest users and need}} to first be invited to the team before you can add them to the space. Once they've joined the team, you can add them to this space.",
         }),
     },
     usersOverflow: {
@@ -237,6 +245,10 @@ const messages = {
             id: 'channel_invite.invite_team_members.messageOverflow.board',
             defaultMessage: 'You can add {firstUser} and {others} to this board once they are members of the {team} team.',
         }),
+        space: defineMessage({
+            id: 'channel_invite.invite_team_members.messageOverflow.space',
+            defaultMessage: 'You can add {firstUser} and {others} to this space once they are members of the {team} team.',
+        }),
     },
     users: {
         channel: defineMessage({
@@ -246,6 +258,10 @@ const messages = {
         board: defineMessage({
             id: 'channel_invite.invite_team_members.message.board',
             defaultMessage: 'You can add {count, plural, =1 {{firstUser}} other {{users}}} to this board once they are members of the {team} team.',
+        }),
+        space: defineMessage({
+            id: 'channel_invite.invite_team_members.message.space',
+            defaultMessage: 'You can add {count, plural, =1 {{firstUser}} other {{users}}} to this space once they are members of the {team} team.',
         }),
     },
 } satisfies Record<string, KindMessages>;

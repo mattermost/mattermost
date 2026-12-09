@@ -1444,6 +1444,7 @@ func searchChannelsForAccessControlPolicy(c *Context, w http.ResponseWriter, r *
 		ExcludeGroupConstrained:     true,
 		TeamIds:                     teamIds,
 		ParentAccessControlPolicyId: policyID,
+		ExcludeSpaces:               !c.Params.IncludeSpaces,
 	}
 
 	channels, total, appErr := c.App.SearchAllChannels(c.AppContext, props.Term, opts)

@@ -961,3 +961,55 @@ describe('makeGetFilteredChannelIdsForCategory', () => {
         expect(getFilteredChannelIdsForCategory(state, category1)).toEqual([readChannel.id]);
     });
 });
+
+describe('canManageSpaceMembership', () => {
+    const state = {
+        entities: {
+            general: {config: {}, license: {}},
+            users: {
+                currentUserId: 'user1',
+                profiles: {user1: {id: 'user1', roles: 'system_user'}},
+            },
+            roles: {
+                roles: {
+                    system_user: {permissions: ['manage_public_channel_properties']},
+                    private_manager: {permissions: ['manage_private_channel_properties']},
+                },
+            },
+            channels: {
+                channels: {
+                    openChannel: TestHelper.getChannelMock({id: 'openChannel', team_id: 'team1', type: 'O'}),
+                    privateChannel: TestHelper.getChannelMock({id: 'privateChannel', team_id: 'team1', type: 'P'}),
+                    dmChannel: TestHelper.getChannelMock({id: 'dmChannel', team_id: '', type: 'D'}),
+                },
+                myMembers: {
+                    openChannel: {channel_id: 'openChannel', user_id: 'user1', roles: ''},
+                    privateChannel: {channel_id: 'privateChannel', user_id: 'user1', roles: 'private_manager'},
+                    dmChannel: {channel_id: 'dmChannel', user_id: 'user1', roles: ''},
+                },
+                roles: {
+                    privateChannel: new Set(['private_manager']),
+                },
+            },
+            teams: {currentTeamId: 'team1', myMembers: {}},
+            spaces: {summariesById: {}},
+        },
+    } as unknown as GlobalState;
+
+    test.each([
+        ['an open channel, with the permission to manage open channels', 'openChannel', true],
+        ['a private channel, with the permission to manage private channels', 'privateChannel', true],
+        ['a direct message, which can not be managed', 'dmChannel', false],
+        ['a channel that is not known', 'nothing', false],
+    ])('%s', (_name, channelId, expected) => {
+        expect(Selectors.canManageSpaceMembership(state, channelId)).toBe(expected);
+    });
+
+    test('a channel of a type the user has no permission for', () => {
+        const withoutPermissions = mergeObjects(state, {
+            entities: {roles: {roles: {system_user: {permissions: []}}}},
+        });
+
+        expect(Selectors.canManageSpaceMembership(withoutPermissions, 'openChannel')).toBe(false);
+    });
+});
