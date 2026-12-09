@@ -131,6 +131,7 @@ type State = {
     loadError: LoadError;
     createWarnings?: BotCreateWarnings;
     page: number;
+    createdTokens: Record<string, UserAccessToken>;
 };
 
 // BackstageList owns the search text, so the bots on the shown page are only known while it renders.
@@ -153,6 +154,7 @@ export default class Bots extends React.PureComponent<Props, State> {
             loadError: 'none',
             createWarnings: props.location ? parseBotCreateWarnings(props.location.search) : undefined,
             page: 0,
+            createdTokens: {},
         };
     }
 
@@ -222,6 +224,17 @@ export default class Bots extends React.PureComponent<Props, State> {
                 this.props.actions.getUserAccessTokensForUser(userId);
             }
         }
+    };
+
+    private handleTokenCreated = (botUserId: string, token: UserAccessToken): void => {
+        this.setState((state) => ({createdTokens: {...state.createdTokens, [botUserId]: token}}));
+    };
+
+    private handleTokenDismissed = (botUserId: string): void => {
+        this.setState((state) => {
+            const {[botUserId]: dismissed, ...createdTokens} = state.createdTokens;
+            return dismissed ? {createdTokens} : null;
+        });
     };
 
     private resetPage = (): void => {
@@ -356,6 +369,9 @@ export default class Bots extends React.PureComponent<Props, State> {
                 team={this.props.team}
                 fromApp={this.props.appsBotIDs.includes(bot.user_id)}
                 maxLifetimeDays={this.props.maxLifetimeDays}
+                createdToken={this.state.createdTokens[bot.user_id]}
+                onTokenCreated={this.handleTokenCreated}
+                onTokenDismissed={this.handleTokenDismissed}
             />
         );
     };

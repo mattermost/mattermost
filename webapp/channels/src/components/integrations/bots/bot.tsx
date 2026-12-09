@@ -36,8 +36,6 @@ import WarningIcon from 'components/widgets/icons/fa_warning_icon';
 
 import * as Utils from 'utils/utils';
 
-import {clearCreatedBotToken, peekCreatedBotToken, stashCreatedBotToken} from './bot_created_token';
-
 const copyTokenMessage = defineMessage({id: 'integrations.copy_token', defaultMessage: 'Copy Token'});
 
 export function matchesFilter(bot: BotType, filter?: string, owner?: UserProfile): boolean {
@@ -94,6 +92,13 @@ type Props = {
 
     maxLifetimeDays: number;
 
+    /**
+    * A newly created token whose secret has not been dismissed yet. The parent keeps it so it survives this row unmounting.
+    */
+    createdToken?: UserAccessToken;
+    onTokenCreated?: (botUserId: string, token: UserAccessToken) => void;
+    onTokenDismissed?: (botUserId: string) => void;
+
     actions: {
 
         /**
@@ -138,17 +143,13 @@ type State = {
 };
 
 export default class Bot extends React.PureComponent<Props, State> {
-    private unmounted = false;
-
     public constructor(props: Props) {
         super(props);
 
-        const createdToken = peekCreatedBotToken(props.bot.user_id);
-
         this.state = {
             confirmingId: '',
-            creatingTokenState: createdToken ? 'CREATED' : 'CLOSED',
-            token: createdToken || {},
+            creatingTokenState: props.createdToken ? 'CREATED' : 'CLOSED',
+            token: props.createdToken || {},
             error: '',
             serverError: '',
             expiryPreset: this.defaultExpiryPreset(),
@@ -160,22 +161,15 @@ export default class Bot extends React.PureComponent<Props, State> {
         };
     }
 
-    public componentDidMount(): void {
-        clearCreatedBotToken(this.props.bot.user_id);
-    }
-
-    public componentWillUnmount(): void {
-        this.unmounted = true;
-        if (this.state.creatingTokenState === 'CREATED') {
-            stashCreatedBotToken(this.props.bot.user_id, this.state.token as UserAccessToken);
+    public componentDidUpdate(prevProps: Props): void {
+        const {createdToken} = this.props;
+        if (createdToken && createdToken !== prevProps.createdToken && createdToken !== this.state.token) {
+            this.setState({creatingTokenState: 'CREATED', token: createdToken});
         }
     }
 
     showCreatedToken = (token: UserAccessToken): void => {
-        if (this.unmounted) {
-            stashCreatedBotToken(this.props.bot.user_id, token);
-            return;
-        }
+        this.props.onTokenCreated?.(this.props.bot.user_id, token);
         this.setState({creatingTokenState: 'CREATED', token, regeneratingTokenId: '', saving: false});
     };
 
@@ -267,6 +261,7 @@ export default class Bot extends React.PureComponent<Props, State> {
     };
 
     closeCreateToken = (): void => {
+        this.props.onTokenDismissed?.(this.props.bot.user_id);
         this.setState({
             creatingTokenState: 'CLOSED',
             token: {
