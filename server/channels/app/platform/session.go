@@ -353,16 +353,18 @@ func (ps *PlatformService) RevokeAllSessions(rctx request.CTX, userID string) ([
 		return sessions, fmt.Errorf("%s: %w", err.Error(), DeleteTokenError)
 	}
 
-	removed, err := ps.RemoveOAuthSessionsWithoutGrant(rctx, userID)
-	return append(sessions, removed...), err
+	// Sweep again for OAuth sessions: a refresh that ran after the loop listed sessions and
+	// before the grant delete created a new session the loop never saw.
+	removed, sweepErr := ps.RemoveOAuthSessionsForUser(rctx, userID)
+	return append(sessions, removed...), sweepErr
 }
 
-// RemoveOAuthSessionsWithoutGrant removes the user's OAuth sessions. Call it only after the user's
-// grants are deleted: a refresh that finished after the caller listed sessions leaves a new
-// session the caller never saw, and one still running fails on the missing grant and removes
-// its own session, so any OAuth session left has no grant. Returns the removed sessions, also
-// on error, so the caller can still notify their devices.
-func (ps *PlatformService) RemoveOAuthSessionsWithoutGrant(rctx request.CTX, userID string) ([]*model.Session, error) {
+// RemoveOAuthSessionsForUser removes every OAuth session the user has, without checking grants.
+// Call it only after the user's grants are deleted, to catch a session that a refresh created
+// after the caller listed sessions. A refresh still running then fails on the missing grant and
+// removes its own session. Returns the removed sessions, also on error, so the caller can still
+// notify their devices.
+func (ps *PlatformService) RemoveOAuthSessionsForUser(rctx request.CTX, userID string) ([]*model.Session, error) {
 	sessions, err := ps.Store.Session().GetSessions(rctx, userID)
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", err.Error(), GetSessionError)

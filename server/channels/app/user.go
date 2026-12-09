@@ -1815,8 +1815,15 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 			// GetTokenError means the grant row is no longer under this token, for example a
 			// concurrent refresh moved it. Carry on: the grant delete and the OAuth session sweep
 			// below remove what's left.
-			if err := a.RevokeSession(rctx, session); err != nil && !errors.Is(err, platform.GetTokenError) {
-				return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+			if err := a.RevokeSession(rctx, session); err != nil {
+				if !errors.Is(err, platform.GetTokenError) {
+					return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
+				}
+				// RevokeSession skips the wipe when it fails, and the sweep won't return this
+				// session if its row is already gone.
+				a.Srv().Go(func() {
+					a.sendMobileWipeSignal(rctx, session)
+				})
 			}
 		}
 
@@ -1829,8 +1836,10 @@ func (a *App) revokeSessionsForPasswordUpdate(rctx request.CTX, user *model.User
 			return model.NewAppError("UpdatePassword", "api.user.update_password.failed.app_error", nil, "", http.StatusInternalServerError).Wrap(err)
 		}
 
-		// The current session is never OAuth, so this can't remove it.
-		removed, rmErr := a.Srv().Platform().RemoveOAuthSessionsWithoutGrant(rctx, user.Id)
+		// Sweep again for OAuth sessions: an oauth refresh that ran after the loop listed sessions and
+		// before the grant delete created a new session the loop never saw. None of the user's
+		// OAuth sessions has a grant now.
+		removed, rmErr := a.Srv().Platform().RemoveOAuthSessionsForUser(rctx, user.Id)
 		if len(removed) > 0 {
 			a.Srv().Go(func() {
 				a.sendMobileWipeSignal(rctx, removed...)
