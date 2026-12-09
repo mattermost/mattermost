@@ -120,7 +120,7 @@ const msg = defineMessages({
     clearLevelTitle: {id: 'admin.classification_markings.clear_level.title', defaultMessage: 'Clear the server classification level?'},
     clearLevelMessage: {
         id: 'admin.classification_markings.clear_level.message',
-        defaultMessage: 'The Channels limit stops applying, so channels can be marked at any level until a server level is set again. The change is recorded in the audit log.',
+        defaultMessage: 'The Channels limit stops applying, so channels can be marked at any level until a server level is set again.',
     },
     clearLevelConfirm: {id: 'admin.classification_markings.clear_level.confirm', defaultMessage: 'Clear level'},
     conflictClearance: {id: 'admin.classification_markings.conflict.clearance', defaultMessage: 'A user attribute named "{name}" already exists but is not linked to these classification levels. Rename or remove it in Attribute Management to enable the clearance attribute.'},
