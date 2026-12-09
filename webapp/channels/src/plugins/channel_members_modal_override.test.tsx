@@ -7,7 +7,7 @@ import type {DeepPartial} from '@mattermost/types/utilities';
 
 import * as modalActions from 'actions/views/modals';
 import * as rhsActions from 'actions/views/rhs';
-import {getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
+import {clearLoggedChannelMembersModalOverrideErrors, getChannelMembersModalOverride} from 'selectors/channel_members_modal_override';
 
 import AddChannelMembers from 'components/channel_header_menu/menu_items/add_channel_members';
 import OpenMembersRHS from 'components/channel_header_menu/menu_items/open_members_rhs';
@@ -51,6 +51,10 @@ function makeStateWithOverride(overrides: ChannelMembersModalOverrideRegistratio
 }
 
 describe('getChannelMembersModalOverride selector', () => {
+    beforeEach(() => {
+        clearLoggedChannelMembersModalOverrideErrors();
+    });
+
     it('returns undefined when no overrides are registered', () => {
         const state = {plugins: {components: {ChannelMembersModalOverride: []}}} as unknown as GlobalState;
         expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
@@ -83,6 +87,7 @@ describe('getChannelMembersModalOverride selector', () => {
     });
 
     it('returns undefined when the matcher throws', () => {
+        const consoleSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
         const throwingRegistration: ChannelMembersModalOverrideRegistration = {
             ...boardOverrideRegistration,
             matcher: () => {
@@ -91,6 +96,7 @@ describe('getChannelMembersModalOverride selector', () => {
         };
         const state = {plugins: {components: {ChannelMembersModalOverride: [throwingRegistration]}}} as unknown as GlobalState;
         expect(getChannelMembersModalOverride(state, boardChannel)).toBeUndefined();
+        consoleSpy.mockRestore();
     });
 });
 
