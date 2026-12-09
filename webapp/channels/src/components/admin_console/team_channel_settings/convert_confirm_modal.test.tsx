@@ -153,6 +153,28 @@ describe('admin_console/team_channel_settings/ConvertConfirmModal', () => {
         expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
     });
 
+    test('leaves confirm enabled for a set_on_create attribute the caller has a pending value for', () => {
+        const level = {...attributeField('level'), mutability: 'set_on_create' as const};
+        mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [level], createOnly: [level], enabled: true, loading: false});
+
+        const {rerender} = renderWithContext(
+            <ConvertConfirmModal
+                {...baseProps}
+                pendingValues={{level: 'option1'}}
+            />,
+        );
+        expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeEnabled();
+        expect(screen.queryByText(/can only be set when a channel is created/)).not.toBeInTheDocument();
+
+        rerender(
+            <ConvertConfirmModal
+                {...baseProps}
+                pendingValues={{level: null}}
+            />,
+        );
+        expect(screen.getByRole('button', {name: 'Yes, convert to private channel'})).toBeDisabled();
+    });
+
     test('names a missing attribute whose options were withheld and disables confirm', () => {
         const program = {...attributeField('program'), attrs: {required: true, display_name: 'Program', options_omitted: true}};
         mockUseRequiredChannelAttributesToAsk.mockReturnValue({fields: [], cannotSet: [program], createOnly: [program], enabled: true, loading: false});
